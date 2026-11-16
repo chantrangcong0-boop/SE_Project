@@ -1,0 +1,38 @@
+{
+  "checkedAtUtc": "2026-11-16T11:31:32.509485+00:00",
+  "mysqlVersion": "8.4.13",
+  "javaVersion": "25.0.5.0.3",
+  "schemaValidation": "passed, ddl-auto=validate on real MySQL",
+  "defaultTtlSeconds": 1800,
+  "expiryTest": {
+    "isolatedServerPort": 18081,
+    "configuredTtlSeconds": 1,
+    "beforeExpiryStatus": 200,
+    "afterExpiryStatus": 401,
+    "afterExpiryBody": {
+      "code": "UNAUTHENTICATED",
+      "message": "Vui lòng đăng nhập."
+    },
+    "passed": true
+  },
+  "logCheck": {
+    "demoPasswordsFound": false,
+    "fullSeedHashesFound": false,
+    "dedicatedTestTokensFound": false,
+    "passed": true
+  },
+  "databaseEvidence": [
+    "id\tusername\trole_code\thash_prefix\thash_length",
+    "1\tdemo_bql\tBQL\t$2b$12$\t60",
+    "2\tdemo_ketoan\tACCOUNTANT\t$2b$12$\t60",
+    "id\tcode\tarea_m2",
+    "101\tA101\t70.00",
+    "id\tapartment_id",
+    "1001\t101",
+    "1002\t101"
+  ],
+  "notes": [
+    "No production T7 write controller or T8 UI is asserted by this evidence.",
+    "Production default TTL remains 1800 seconds."
+  ]
+}
