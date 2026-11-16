@@ -1,59 +1,103 @@
+import { useEffect, useState } from 'react'
+import './App.css'
+import { Icon } from './components/Icon.jsx'
+import { apartmentDataSource, dataSourceInfo } from './data/apartmentDataSource.js'
+import { ApartmentDetailPage } from './pages/ApartmentDetailPage.jsx'
+import { ApartmentListPage } from './pages/ApartmentListPage.jsx'
 
-import { useEffect, useState } from "react";
+function readApartmentIdFromUrl() {
+  const rawId = new URLSearchParams(window.location.search).get('apartmentId')
+  if (!rawId) return null
 
-function App() {
-  const [apartments, setApartments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    fetch("http://localhost:8080/api/test/apartments")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Không lấy được dữ liệu căn hộ");
-        }
-        return response.json();
-      })
-      .then((data) => {
-        setApartments(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError(err.message);
-        setLoading(false);
-      });
-  }, []);
-
-  return (
-    <div style={{ padding: "30px", fontFamily: "Arial" }}>
-      <h1>🏢 Hệ thống quản lý chung cư An Cư</h1>
-      <h2>Danh sách căn hộ</h2>
-
-      {loading && <p>Đang tải dữ liệu...</p>}
-      {error && <p style={{ color: "red" }}>Lỗi: {error}</p>}
-
-      {!loading && !error && (
-        <table border="1" cellPadding="12" cellSpacing="0">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Mã căn hộ</th>
-              <th>Diện tích (m²)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {apartments.map((apartment) => (
-              <tr key={apartment.id}>
-                <td>{apartment.id}</td>
-                <td>{apartment.code}</td>
-                <td>{apartment.areaM2}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
-  );
+  const apartmentId = Number(rawId)
+  return Number.isSafeInteger(apartmentId) && apartmentId > 0 ? apartmentId : null
 }
 
-export default App;
+function App() {
+  const [selectedApartmentId, setSelectedApartmentId] = useState(readApartmentIdFromUrl)
+
+  useEffect(() => {
+    const handlePopState = () => setSelectedApartmentId(readApartmentIdFromUrl())
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  const openApartment = (apartmentId) => {
+    const url = new URL(window.location.href)
+    url.searchParams.set('apartmentId', String(apartmentId))
+    window.history.pushState({}, '', url)
+    setSelectedApartmentId(apartmentId)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const returnToList = () => {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('apartmentId')
+    window.history.pushState({}, '', url)
+    setSelectedApartmentId(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <div className="header-inner">
+          <a className="brand" href="/" aria-label="An Cư - Trang danh sách căn hộ">
+            <span className="brand-mark" aria-hidden="true">
+              <Icon name="building" size={24} />
+            </span>
+            <span>
+              <strong>AN CƯ</strong>
+              <small>Quản lý chung cư</small>
+            </span>
+          </a>
+
+          <div
+            className={`source-badge source-badge--${dataSourceInfo.mode}`}
+            title={dataSourceInfo.description}
+          >
+            <Icon name="database" size={16} />
+            <span>{dataSourceInfo.label}</span>
+          </div>
+        </div>
+      </header>
+
+      <div className="workspace">
+        <aside className="side-navigation" aria-label="Điều hướng chính">
+          <p className="nav-label">Quản lý</p>
+          <button className="nav-item nav-item--active" type="button">
+            <Icon name="building" size={19} />
+            <span>Căn hộ</span>
+          </button>
+          <div className="nav-note">
+            <Icon name="info" size={18} />
+            <p>
+              <strong>Sprint 1 · T8</strong>
+              <span>Danh sách và cư dân</span>
+            </p>
+          </div>
+        </aside>
+
+        <main className="main-content">
+          {selectedApartmentId === null ? (
+            <ApartmentListPage dataSource={apartmentDataSource} onOpenApartment={openApartment} />
+          ) : (
+            <ApartmentDetailPage
+              key={selectedApartmentId}
+              apartmentId={selectedApartmentId}
+              dataSource={apartmentDataSource}
+              onBack={returnToList}
+            />
+          )}
+        </main>
+      </div>
+
+      <footer className="app-footer">
+        <p>Thiết kế giao diện tạm thời · Cần đối chiếu wireframe T4 khi được bàn giao.</p>
+        <p>T8 Frontend · Hệ thống quản lý chung cư An Cư</p>
+      </footer>
+    </div>
+  )
+}
+
+export default App
