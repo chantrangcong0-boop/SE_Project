@@ -67,19 +67,23 @@ export function ApartmentListPage({ dataSource, onOpenApartment }) {
     <div className="page-container">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Quản lý căn hộ</p>
-          <h1>Danh sách căn hộ</h1>
+          <p className="eyebrow">Căn hộ & cư dân</p>
+          <h1>Quản lý căn hộ</h1>
           <p className="page-description">
             Tra cứu thông tin cơ bản và cư dân đang liên kết với từng căn hộ.
           </p>
         </div>
-        <div className="page-context" aria-label="Phạm vi chức năng">
-          <Icon name="info" size={18} />
-          <span>Phạm vi Sprint 1</span>
+        <div className="page-context" aria-label="Số căn hộ trong kết quả hiện tại">
+          <Icon name="building" size={22} />
+          <div><strong>{state.status === 'success' || state.status === 'empty' ? state.apartments.length : '—'}</strong><span>{appliedQuery ? 'Kết quả tìm kiếm' : 'Căn hộ trong danh sách'}</span></div>
         </div>
       </div>
 
-      <ApartmentSearch
+      <section className="content-card" aria-labelledby="apartment-list-title" aria-busy={state.status === 'loading'}>
+        <div className="card-header">
+          <div className="section-heading"><span className="section-icon"><Icon name="building" size={20} /></span><div><h2 id="apartment-list-title">Danh sách căn hộ</h2><p>Tra cứu hồ sơ và mở chi tiết để xem cư dân.</p></div></div>
+        </div>
+        <ApartmentSearch
         value={inputValue}
         onChange={setInputValue}
         onSubmit={submitSearch}
@@ -87,14 +91,10 @@ export function ApartmentListPage({ dataSource, onOpenApartment }) {
         isLoading={state.status === 'loading'}
       />
 
-      <section className="content-card" aria-labelledby="apartment-list-title">
-        <div className="card-header">
-          <div>
-            <h2 id="apartment-list-title">Căn hộ</h2>
-            <p aria-live="polite">
-              {state.status === 'loading' ? 'Đang cập nhật dữ liệu...' : resultLabel}
+        <div className="results-toolbar">
+            <p role="status">
+              {state.status === 'loading' ? 'Đang tải danh sách...' : state.status === 'error' ? 'Chưa tải được dữ liệu' : resultLabel}
             </p>
-          </div>
           {appliedQuery && (
             <span className="filter-chip">
               <Icon name="search" size={14} />
@@ -126,6 +126,7 @@ export function ApartmentListPage({ dataSource, onOpenApartment }) {
         {state.status === 'success' && (
           <ApartmentTable apartments={state.apartments} onOpenApartment={onOpenApartment} />
         )}
+        {state.status === 'success' && <div className="table-footer"><Icon name="info" size={15} /><span>Chọn “Xem chi tiết” để tra cứu thông tin căn hộ và cư dân liên quan.</span></div>}
       </section>
     </div>
   )

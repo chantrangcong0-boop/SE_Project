@@ -57,13 +57,14 @@ export function ErrorState({ title, message, onRetry, onBack }) {
   )
 }
 
-export function EmptyState({ title, message, actionLabel, onAction, icon = 'search' }) {
+export function EmptyState({ title, message, actionLabel, onAction, icon = 'search', variant = 'empty' }) {
   return (
-    <section className="state-card state-card--empty" aria-live="polite">
+    <section className={`state-card state-card--${variant}`} aria-live="polite">
       <span className="state-icon">
         <Icon name={icon} size={27} />
       </span>
       <div>
+        {variant === 'not-found' && <p className="eyebrow">Hồ sơ không tồn tại</p>}
         <h2>{title}</h2>
         <p>{message}</p>
         {onAction && (

@@ -82,6 +82,7 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack }) {
           actionLabel="Quay lại danh sách"
           onAction={onBack}
           icon="building"
+          variant="not-found"
         />
       )}
 
@@ -98,24 +99,30 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack }) {
             </div>
           </div>
 
-          <section className="detail-summary" aria-label="Thông tin căn hộ">
-            <article>
-              <span>Mã căn hộ</span>
-              <strong>{state.apartment.code}</strong>
-            </article>
-            <article>
-              <span>Diện tích</span>
-              <strong>{areaFormatter.format(state.apartment.areaM2)} m²</strong>
-            </article>
-            <article>
-              <span>Mã hồ sơ</span>
-              <strong>#{state.apartment.id}</strong>
-            </article>
+          <div className="detail-layout">
+          <section className="content-card property-card" aria-labelledby="property-title">
+            <div className="property-visual" aria-hidden="true"><Icon name="building" size={54} /><span>{state.apartment.code}</span></div>
+            <div className="card-header"><div><p className="eyebrow">Hồ sơ căn hộ</p><h2 id="property-title">Thông tin cơ bản</h2></div></div>
+          <dl className="detail-summary">
+            <div>
+              <dt>Mã căn hộ</dt>
+              <dd>{state.apartment.code}</dd>
+            </div>
+            <div>
+              <dt>Diện tích</dt>
+              <dd>{areaFormatter.format(state.apartment.areaM2)} m²</dd>
+            </div>
+            <div>
+              <dt>Mã hồ sơ</dt>
+              <dd>#{state.apartment.id}</dd>
+            </div>
+          </dl>
           </section>
 
           <section className="content-card residents-card" aria-labelledby="residents-title">
             <div className="card-header">
               <div>
+                <p className="eyebrow">Cư dân liên quan</p>
                 <h2 id="residents-title">Danh sách cư dân</h2>
                 <p>
                   {state.residents.length > 0
@@ -130,6 +137,7 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack }) {
             </div>
             <ResidentList residents={state.residents} />
           </section>
+          </div>
         </>
       )}
     </div>

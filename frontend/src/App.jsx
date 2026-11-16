@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { Icon } from './components/Icon.jsx'
 import { apartmentDataSource, dataSourceInfo } from './data/apartmentDataSource.js'
@@ -15,6 +15,15 @@ function readApartmentIdFromUrl() {
 
 function App() {
   const [selectedApartmentId, setSelectedApartmentId] = useState(readApartmentIdFromUrl)
+  const mainRef = useRef(null)
+  const previousId = useRef(selectedApartmentId)
+
+  useEffect(() => {
+    if (previousId.current !== selectedApartmentId) {
+      mainRef.current?.focus({ preventScroll: true })
+      previousId.current = selectedApartmentId
+    }
+  }, [selectedApartmentId])
 
   useEffect(() => {
     const handlePopState = () => setSelectedApartmentId(readApartmentIdFromUrl())
@@ -27,7 +36,7 @@ function App() {
     url.searchParams.set('apartmentId', String(apartmentId))
     window.history.pushState({}, '', url)
     setSelectedApartmentId(apartmentId)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
   const returnToList = () => {
@@ -35,53 +44,66 @@ function App() {
     url.searchParams.delete('apartmentId')
     window.history.pushState({}, '', url)
     setSelectedApartmentId(null)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">Đến nội dung chính</a>
       <header className="app-header">
         <div className="header-inner">
-          <a className="brand" href="/" aria-label="An Cư - Trang danh sách căn hộ">
+          <a className="brand" href="?" aria-label="An Cư - Trang danh sách căn hộ">
             <span className="brand-mark" aria-hidden="true">
               <Icon name="building" size={24} />
             </span>
             <span>
               <strong>AN CƯ</strong>
-              <small>Quản lý chung cư</small>
+              <small>Không gian sống. Quản lý thông minh.</small>
             </span>
           </a>
 
+          <div className="header-context">
+            <span className="workspace-label">Không gian quản lý</span>
           <div
             className={`source-badge source-badge--${dataSourceInfo.mode}`}
             title={dataSourceInfo.description}
           >
             <Icon name="database" size={16} />
-            <span>{dataSourceInfo.label}</span>
+            <span>{dataSourceInfo.mode === 'mock' ? 'MOCK · Dữ liệu mẫu' : dataSourceInfo.label}</span>
+          </div>
           </div>
         </div>
       </header>
 
       <div className="workspace">
         <aside className="side-navigation" aria-label="Điều hướng chính">
-          <p className="nav-label">Quản lý</p>
-          <button className="nav-item nav-item--active" type="button">
+          <div className="sidebar-heading"><span className="sidebar-monogram">AC</span><div><strong>An Cư</strong><span>Quản lý chung cư</span></div></div>
+          <p className="nav-label">Không gian làm việc</p>
+          <nav aria-label="Quản lý chung cư">
+          <button className="nav-item nav-item--active" type="button" onClick={returnToList} aria-current={selectedApartmentId === null ? 'page' : undefined}>
             <Icon name="building" size={19} />
             <span>Căn hộ</span>
+            <Icon name="chevronRight" size={16} />
           </button>
+          </nav>
           <div className="nav-note">
             <Icon name="info" size={18} />
             <p>
-              <strong>Sprint 1 · T8</strong>
-              <span>Danh sách và cư dân</span>
+              <strong>Thông tin tập trung</strong>
+              <span>Tra cứu căn hộ và cư dân trong cùng một không gian.</span>
             </p>
           </div>
         </aside>
 
-        <main className="main-content">
-          {selectedApartmentId === null ? (
+        <main className="main-content" id="main-content" tabIndex={-1} ref={mainRef}>
+          <nav className="breadcrumbs" aria-label="Đường dẫn">
+            <span>Không gian quản lý</span><Icon name="chevronRight" size={14} />
+            {selectedApartmentId === null ? <span aria-current="page">Căn hộ</span> : <><button type="button" onClick={returnToList}>Căn hộ</button><Icon name="chevronRight" size={14} /><span aria-current="page">Chi tiết #{selectedApartmentId}</span></>}
+          </nav>
+          <div hidden={selectedApartmentId !== null}>
             <ApartmentListPage dataSource={apartmentDataSource} onOpenApartment={openApartment} />
-          ) : (
+          </div>
+          {selectedApartmentId !== null && (
             <ApartmentDetailPage
               key={selectedApartmentId}
               apartmentId={selectedApartmentId}
@@ -93,8 +115,8 @@ function App() {
       </div>
 
       <footer className="app-footer">
-        <p>Thiết kế giao diện tạm thời · Cần đối chiếu wireframe T4 khi được bàn giao.</p>
-        <p>T8 Frontend · Hệ thống quản lý chung cư An Cư</p>
+        <p>An Cư <span> / </span> Quản lý căn hộ & cư dân</p>
+        <p>Giao diện đề xuất · Chờ đối chiếu wireframe T4</p>
       </footer>
     </div>
   )
