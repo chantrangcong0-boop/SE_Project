@@ -61,8 +61,8 @@ class AuthFlowTest {
         jdbc.update("DELETE FROM residents");
         jdbc.update("DELETE FROM apartments");
         jdbc.update("DELETE FROM app_users");
-        jdbc.update("INSERT INTO apartments VALUES (101, 'A101', 70), (102, 'A102', 65)");
-        jdbc.update("INSERT INTO residents VALUES (1001,101,'Test resident 1'),(1002,101,'Test resident 2')");
+        jdbc.update("INSERT INTO apartments(id, code, area_m2) VALUES (101, 'A101', 70), (102, 'A102', 65)");
+        jdbc.update("INSERT INTO residents(id, apartment_id, full_name) VALUES (1001,101,'Test resident 1'),(1002,101,'Test resident 2')");
         String hash = passwords.encode(PASS);
         jdbc.update("INSERT INTO app_users(id,username,password_hash,role_code) VALUES (1,'bql_test',?,'BQL'),(2,'kt_test',?,'ACCOUNTANT')", hash, hash);
     }
