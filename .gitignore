@@ -1,0 +1,28 @@
+
+# Node.js / React
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+
+# Java / Spring Boot
+target/
+*.class
+*.jar
+*.war
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Local secrets
+application-local.properties
