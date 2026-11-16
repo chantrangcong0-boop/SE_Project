@@ -1,0 +1,93 @@
+package com.example.backend.security;
+
+import java.time.Clock;
+import java.util.List;
+import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+@Configuration
+@EnableWebSecurity
+@EnableScheduling
+public class SecurityConfig {
+    @Bean
+    Clock authClock() { return Clock.systemUTC(); }
+
+    @Bean
+    PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(12); }
+
+    @Bean
+    UserDetailsService disabledDefaultUser() {
+        // AuthService performs database authentication. Do not generate an unrelated demo password.
+        return username -> { throw new UsernameNotFoundException("Use the JSON login endpoint"); };
+    }
+
+    @Bean
+    SecurityFilterChain apiSecurity(HttpSecurity http, TokenStore tokens,
+            RestAuthenticationEntryPoint entryPoint, RestAccessDeniedHandler denied,
+            @Qualifier("corsConfigurationSource") CorsConfigurationSource cors) throws Exception {
+        http
+            // This API accepts only explicit Bearer headers, never session cookies.
+            .csrf(AbstractHttpConfigurer::disable)
+            .cors(c -> c.configurationSource(cors))
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .requestCache(AbstractHttpConfigurer::disable)
+            .formLogin(AbstractHttpConfigurer::disable)
+            .httpBasic(AbstractHttpConfigurer::disable)
+            .logout(AbstractHttpConfigurer::disable)
+            .headers(h -> h.cacheControl(c -> c.disable()).addHeaderWriter((request, response) -> {
+                if (request.getRequestURI().startsWith(request.getContextPath() + "/api/")) {
+                    response.setHeader("Cache-Control", "no-store");
+                }
+            }))
+            .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(denied))
+            .authorizeHttpRequests(a -> a
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/apartments", "/api/v1/apartments/**",
+                        "/api/test/apartments", "/api/test/apartments/**")
+                    .hasAnyRole("BQL", "ACCOUNTANT")
+                // These rules protect T7's write endpoints when they are added. They do not create endpoints.
+                .requestMatchers(HttpMethod.POST, "/api/v1/apartments", "/api/v1/apartments/*/residents")
+                    .hasRole("BQL")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/apartments/*",
+                        "/api/v1/apartments/*/residents/*")
+                    .hasRole("BQL")
+                .anyRequest().denyAll())
+            .addFilterBefore(new BearerTokenFilter(tokens), UsernamePasswordAuthenticationFilter.class);
+        return http.build();
+    }
+
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.auth.allowed-origins:http://localhost:5173,http://127.0.0.1:5173}") List<String> origins) {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(origins);
+        config.setAllowedMethods(List.of("GET", "POST", "PATCH", "OPTIONS"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setExposedHeaders(List.of("WWW-Authenticate"));
+        config.setAllowCredentials(false);
+        config.setMaxAge(3600L);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", config);
+        return source;
+    }
+}

@@ -1,0 +1,479 @@
+{
+  "checkedAtUtc": "2026-11-16T11:30:18.196120+00:00",
+  "baseUrl": "http://127.0.0.1:18080",
+  "database": "real database used by the running backend",
+  "scope": "T6 Auth; 404 for permitted /api/v1 data routes means T7 is not installed. No T8 UI claim.",
+  "passed": 26,
+  "total": 26,
+  "results": [
+    {
+      "test": "AC-01.1 seed login BQL",
+      "expectedStatus": [
+        200
+      ],
+      "actualStatus": 200,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "accessToken": "[REDACTED]",
+        "tokenType": "Bearer",
+        "expiresIn": 1800,
+        "user": {
+          "id": 1,
+          "username": "demo_bql",
+          "role": "BQL"
+        }
+      }
+    },
+    {
+      "test": "AC-01.2 seed login ACCOUNTANT",
+      "expectedStatus": [
+        200
+      ],
+      "actualStatus": 200,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "accessToken": "[REDACTED]",
+        "tokenType": "Bearer",
+        "expiresIn": 1800,
+        "user": {
+          "id": 2,
+          "username": "demo_ketoan",
+          "role": "ACCOUNTANT"
+        }
+      }
+    },
+    {
+      "test": "AC-01.3 wrong password",
+      "expectedStatus": [
+        401
+      ],
+      "actualStatus": 401,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Tài khoản hoặc mật khẩu không đúng."
+      }
+    },
+    {
+      "test": "AC-01.3 unknown account has identical error",
+      "expectedStatus": [
+        401
+      ],
+      "actualStatus": 401,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Tài khoản hoặc mật khẩu không đúng."
+      }
+    },
+    {
+      "test": "AC-01.4 / schema missing username",
+      "expectedStatus": [
+        400
+      ],
+      "actualStatus": 400,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "VALIDATION_ERROR",
+        "message": "Vui lòng nhập tài khoản.",
+        "field": "username"
+      }
+    },
+    {
+      "test": "AC-01.4 / schema missing password",
+      "expectedStatus": [
+        400
+      ],
+      "actualStatus": 400,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "VALIDATION_ERROR",
+        "message": "Vui lòng nhập mật khẩu.",
+        "field": "password"
+      }
+    },
+    {
+      "test": "AC-01.4 / schema blank username",
+      "expectedStatus": [
+        400
+      ],
+      "actualStatus": 400,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "VALIDATION_ERROR",
+        "message": "Vui lòng nhập tài khoản.",
+        "field": "username"
+      }
+    },
+    {
+      "test": "AC-01.4 / schema blank password",
+      "expectedStatus": [
+        400
+      ],
+      "actualStatus": 400,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "VALIDATION_ERROR",
+        "message": "Vui lòng nhập mật khẩu.",
+        "field": "password"
+      }
+    },
+    {
+      "test": "AC-01.4 / schema username too long",
+      "expectedStatus": [
+        400
+      ],
+      "actualStatus": 400,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "VALIDATION_ERROR",
+        "message": "Tài khoản không được dài quá 64 ký tự.",
+        "field": "username"
+      }
+    },
+    {
+      "test": "contract malformed JSON",
+      "expectedStatus": [
+        400
+      ],
+      "actualStatus": 400,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "VALIDATION_ERROR",
+        "message": "Yêu cầu phải có nội dung JSON hợp lệ."
+      }
+    },
+    {
+      "test": "contract null body",
+      "expectedStatus": [
+        400
+      ],
+      "actualStatus": 400,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "VALIDATION_ERROR",
+        "message": "Yêu cầu phải có nội dung JSON hợp lệ."
+      }
+    },
+    {
+      "test": "contract number password",
+      "expectedStatus": [
+        400
+      ],
+      "actualStatus": 400,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "VALIDATION_ERROR",
+        "message": "Yêu cầu phải có nội dung JSON hợp lệ."
+      }
+    },
+    {
+      "test": "contract unknown property",
+      "expectedStatus": [
+        400
+      ],
+      "actualStatus": 400,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "VALIDATION_ERROR",
+        "message": "Yêu cầu phải có nội dung JSON hợp lệ."
+      }
+    },
+    {
+      "test": "contract duplicate property",
+      "expectedStatus": [
+        400
+      ],
+      "actualStatus": 400,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "VALIDATION_ERROR",
+        "message": "Yêu cầu phải có nội dung JSON hợp lệ."
+      }
+    },
+    {
+      "test": "AC-02.1 unauthenticated /api/test/apartments",
+      "expectedStatus": [
+        401
+      ],
+      "actualStatus": 401,
+      "passed": true,
+      "headers": {
+        "www-authenticate": "Bearer",
+        "cache-control": "no-store",
+        "content-type": "application/json;charset=UTF-8"
+      },
+      "body": {
+        "code": "UNAUTHENTICATED",
+        "message": "Vui lòng đăng nhập."
+      }
+    },
+    {
+      "test": "AC-02.1 unauthenticated /api/v1/apartments",
+      "expectedStatus": [
+        401
+      ],
+      "actualStatus": 401,
+      "passed": true,
+      "headers": {
+        "www-authenticate": "Bearer",
+        "cache-control": "no-store",
+        "content-type": "application/json;charset=UTF-8"
+      },
+      "body": {
+        "code": "UNAUTHENTICATED",
+        "message": "Vui lòng đăng nhập."
+      }
+    },
+    {
+      "test": "AC-02.1 unauthenticated /api/v1/apartments/101",
+      "expectedStatus": [
+        401
+      ],
+      "actualStatus": 401,
+      "passed": true,
+      "headers": {
+        "www-authenticate": "Bearer",
+        "cache-control": "no-store",
+        "content-type": "application/json;charset=UTF-8"
+      },
+      "body": {
+        "code": "UNAUTHENTICATED",
+        "message": "Vui lòng đăng nhập."
+      }
+    },
+    {
+      "test": "AC-02.1 unauthenticated /api/v1/apartments/101/residents",
+      "expectedStatus": [
+        401
+      ],
+      "actualStatus": 401,
+      "passed": true,
+      "headers": {
+        "www-authenticate": "Bearer",
+        "cache-control": "no-store",
+        "content-type": "application/json;charset=UTF-8"
+      },
+      "body": {
+        "code": "UNAUTHENTICATED",
+        "message": "Vui lòng đăng nhập."
+      }
+    },
+    {
+      "test": "invalid token",
+      "expectedStatus": [
+        401
+      ],
+      "actualStatus": 401,
+      "passed": true,
+      "headers": {
+        "www-authenticate": "Bearer",
+        "cache-control": "no-store",
+        "content-type": "application/json;charset=UTF-8"
+      },
+      "body": {
+        "code": "UNAUTHENTICATED",
+        "message": "Vui lòng đăng nhập."
+      }
+    },
+    {
+      "test": "AC-02.2 unauthenticated write",
+      "expectedStatus": [
+        401
+      ],
+      "actualStatus": 401,
+      "passed": true,
+      "headers": {
+        "www-authenticate": "Bearer",
+        "cache-control": "no-store",
+        "content-type": "application/json;charset=UTF-8"
+      },
+      "body": {
+        "code": "UNAUTHENTICATED",
+        "message": "Vui lòng đăng nhập."
+      }
+    },
+    {
+      "test": "AC-02.3 real database read demo_bql",
+      "expectedStatus": [
+        200
+      ],
+      "actualStatus": 200,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": [
+        {
+          "id": 101,
+          "code": "A101",
+          "areaM2": 70.0
+        },
+        {
+          "id": 102,
+          "code": "A102",
+          "areaM2": 62.5
+        },
+        {
+          "id": 103,
+          "code": "B201",
+          "areaM2": 82.0
+        }
+      ]
+    },
+    {
+      "test": "AC-02.3 real database read demo_ketoan",
+      "expectedStatus": [
+        200
+      ],
+      "actualStatus": 200,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": [
+        {
+          "id": 101,
+          "code": "A101",
+          "areaM2": 70.0
+        },
+        {
+          "id": 102,
+          "code": "A102",
+          "areaM2": 62.5
+        },
+        {
+          "id": 103,
+          "code": "B201",
+          "areaM2": 82.0
+        }
+      ]
+    },
+    {
+      "test": "T6.2 accountant PATCH is rejected before T7 controller",
+      "expectedStatus": [
+        403
+      ],
+      "actualStatus": 403,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json;charset=UTF-8"
+      },
+      "body": {
+        "code": "FORBIDDEN",
+        "message": "Bạn không có quyền thực hiện thao tác này."
+      }
+    },
+    {
+      "test": "T6.2 A101 unchanged after rejected write",
+      "expectedStatus": [
+        200
+      ],
+      "actualStatus": 200,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": [
+        {
+          "id": 101,
+          "code": "A101",
+          "areaM2": 70.0
+        }
+      ]
+    },
+    {
+      "test": "T6.2 wrong role checked before missing ID",
+      "expectedStatus": [
+        403
+      ],
+      "actualStatus": 403,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json;charset=UTF-8"
+      },
+      "body": {
+        "code": "FORBIDDEN",
+        "message": "Bạn không có quyền thực hiện thao tác này."
+      }
+    },
+    {
+      "test": "T6.2 BQL passes security; T7 controller status",
+      "expectedStatus": [
+        200,
+        404
+      ],
+      "actualStatus": 404,
+      "passed": true,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "code": "NOT_FOUND",
+        "message": "Không tìm thấy tài nguyên."
+      }
+    }
+  ]
+}

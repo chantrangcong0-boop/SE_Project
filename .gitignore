@@ -26,3 +26,7 @@ Thumbs.db
 
 # Local secrets
 application-local.properties
+
+# Python HTTP verification helper
+__pycache__/
+*.py[cod]

@@ -1,0 +1,97 @@
+{
+  "checkedAtUtc": "2026-11-16T11:36:54.451363+00:00",
+  "backend": [
+    {
+      "suite": "com.example.backend.auth.AuthFlowTest",
+      "tests": 46,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "testCases": [
+        "ac021AllReadPathsIncludingLegacyApiRequireAuthentication(String)[1]",
+        "ac021AllReadPathsIncludingLegacyApiRequireAuthentication(String)[2]",
+        "ac021AllReadPathsIncludingLegacyApiRequireAuthentication(String)[3]",
+        "ac021AllReadPathsIncludingLegacyApiRequireAuthentication(String)[4]",
+        "ac021AllReadPathsIncludingLegacyApiRequireAuthentication(String)[5]",
+        "ac021AllReadPathsIncludingLegacyApiRequireAuthentication(String)[6]",
+        "accountantCannotWriteResidentsOrCreateApartments",
+        "invalidAuthorizationCannotReadData(String)[1]",
+        "invalidAuthorizationCannotReadData(String)[2]",
+        "invalidAuthorizationCannotReadData(String)[3]",
+        "invalidAuthorizationCannotReadData(String)[4]",
+        "invalidAuthorizationCannotReadData(String)[5]",
+        "enforcesCaseSensitiveUsernameAndMaximumLength",
+        "ignoresCookiesAndQueryTokensAndRejectsDuplicateAuthorizationHeaders",
+        "jsonErrorsAndLogsDoNotExposeSecrets(CapturedOutput)",
+        "rejectsInvalidJsonTypesAndUnknownProperties(String)[1]",
+        "rejectsInvalidJsonTypesAndUnknownProperties(String)[2]",
+        "rejectsInvalidJsonTypesAndUnknownProperties(String)[3]",
+        "rejectsInvalidJsonTypesAndUnknownProperties(String)[4]",
+        "rejectsInvalidJsonTypesAndUnknownProperties(String)[5]",
+        "rejectsInvalidJsonTypesAndUnknownProperties(String)[6]",
+        "rejectsInvalidJsonTypesAndUnknownProperties(String)[7]",
+        "rejectsInvalidJsonTypesAndUnknownProperties(String)[8]",
+        "rejectsInvalidJsonTypesAndUnknownProperties(String)[9]",
+        "rejectsInvalidJsonTypesAndUnknownProperties(String)[10]",
+        "ac024AccountantWriteIsForbiddenAndApartmentAndResidentsRemainUnchanged",
+        "checksPermissionBeforeLookingUpData",
+        "trimsUsernameButNeverPassword",
+        "ac014MissingOrBlankUsername(String)[1]",
+        "ac014MissingOrBlankUsername(String)[2]",
+        "ac014MissingOrBlankUsername(String)[3]",
+        "ac014MissingOrBlankUsername(String)[4]",
+        "ac014MissingOrBlankUsername(String)[5]",
+        "allowsCorsPreflightForFrontendAndIncludesAuthChallengeOnCrossOrigin401",
+        "doesNotAuthenticateUnsupportedDatabaseRolesOrMalformedHashes",
+        "expiredTokensAreRejectedByTheHttpFilter",
+        "ac011BqlLoginAndAc012AccountantLogin",
+        "deniesUnlistedEndpointsEvenForBql",
+        "ac023BqlCanReachTheTestOnlyWriteController",
+        "ac014MissingOrBlankPassword(String)[1]",
+        "ac014MissingOrBlankPassword(String)[2]",
+        "ac014MissingOrBlankPassword(String)[3]",
+        "ac014MissingOrBlankPassword(String)[4]",
+        "ac023BothRolesCanReadButAuthenticationDoesNotPersistToTheNextRequest",
+        "ac022UnauthenticatedWritesAreBlockedBeforeBodyParsing",
+        "ac013WrongPasswordAndUnknownUsernameHaveIdenticalResponses"
+      ]
+    },
+    {
+      "suite": "com.example.backend.BackendApplicationTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "testCases": [
+        "contextLoads"
+      ]
+    },
+    {
+      "suite": "com.example.backend.security.TokenStoreTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "testCases": [
+        "rejectsUnknownMalformedAndRestartedSessions",
+        "credentialObjectsCannotAccidentallyLogSecrets",
+        "purgesExpiredUnusedSessions",
+        "expiresAtTheExactBoundaryWithoutSlidingOnAccess",
+        "refusesInvalidTtl",
+        "issuesIndependentRandomTokensAndStoresOnlyDigests"
+      ]
+    }
+  ],
+  "frontend": {
+    "command": "node --test src/api/auth.test.js",
+    "tests": 8,
+    "failures": 0,
+    "output": "✔ login uses the contract and sends Bearer on later API calls (20.508ms)\n✔ expired sessions are discarded and no longer sent (0.4826ms)\n✔ 401 clears the session and preserves the backend error (0.8537ms)\n✔ 403 preserves login and returns the permission message (0.5286ms)\n✔ field validation errors remain available for form inputs (0.3421ms)\n✔ refuses external URLs so session tokens are not sent elsewhere (0.1966ms)\n✔ forgetting a pending login prevents its response restoring the session (0.3995ms)\n✔ a stale 401 does not clear a newer login (0.5341ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 99.0154\n"
+  },
+  "buildChecks": {
+    "mavenPackage": "passed",
+    "frontendBuild": "passed",
+    "frontendLint": "passed"
+  },
+  "notes": "Test fixtures use isolated H2/fake passwords; real MySQL seed authentication is recorded separately."
+}
