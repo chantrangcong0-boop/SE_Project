@@ -40,6 +40,10 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack }) {
         setState({ status: 'success', apartment, residents, error: null })
       } catch (error) {
         if (!active || error.name === 'AbortError') return
+        if (error.status === 404 && error.code === 'APARTMENT_NOT_FOUND') {
+          setState({ status: 'not-found', apartment: null, residents: [], error: null })
+          return
+        }
         setState({ status: 'error', apartment: null, residents: [], error })
       }
     }
@@ -69,6 +73,7 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack }) {
       {state.status === 'error' && (
         <ErrorState
           title="Không thể tải chi tiết căn hộ"
+          error={state.error}
           message={state.error?.message || 'Đã xảy ra lỗi không xác định.'}
           onRetry={retry}
           onBack={onBack}

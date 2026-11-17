@@ -1,5 +1,5 @@
-import { createApartmentApiAdapter } from '../api/apartmentApiAdapter.js'
-import { createMockApartmentAdapter } from '../mocks/mockApartmentAdapter.js'
+import { authSession } from '../auth/authSession.js'
+import { createApartmentDataSource } from './createApartmentDataSource.js'
 
 const requestedMode = String(import.meta.env.VITE_APARTMENT_DATA_SOURCE || 'mock')
   .trim()
@@ -11,23 +11,9 @@ const mockOptions = {
   failRequests: import.meta.env.VITE_MOCK_FAILURE_MODE === 'always',
 }
 
-let apartmentDataSource
-let dataSourceInfo
-
-if (requestedMode === 'api') {
-  apartmentDataSource = createApartmentApiAdapter()
-  dataSourceInfo = {
-    mode: 'api',
-    label: 'API chưa cấu hình',
-    description: 'Đã chọn API mode nhưng contract T7 chưa được bàn giao.',
-  }
-} else {
-  apartmentDataSource = createMockApartmentAdapter(mockOptions)
-  dataSourceInfo = {
-    mode: 'mock',
-    label: 'Dữ liệu mẫu',
-    description: 'Đang dùng dữ liệu từ SQL seed để frontend chạy độc lập.',
-  }
-}
+const { adapter: apartmentDataSource, info: dataSourceInfo } = createApartmentDataSource(requestedMode, {
+  request: authSession.request,
+  mockOptions,
+})
 
 export { apartmentDataSource, dataSourceInfo }

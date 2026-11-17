@@ -1,4 +1,5 @@
 import { Icon } from './Icon.jsx'
+import { errorPresentation } from '../api/errorPresentation.js'
 
 export function TableSkeleton() {
   return (
@@ -30,17 +31,18 @@ export function DetailSkeleton() {
   )
 }
 
-export function ErrorState({ title, message, onRetry, onBack }) {
+export function ErrorState({ title, message, error, onRetry, onBack, backLabel = 'Quay lại danh sách' }) {
+  const presentation = error ? errorPresentation(error) : null
   return (
     <section className="state-card state-card--error" role="alert">
       <span className="state-icon state-icon--error">
         <Icon name="alert" size={26} />
       </span>
       <div>
-        <h2>{title}</h2>
-        <p>{message}</p>
+        <h2>{presentation?.title || title}</h2>
+        <p>{presentation?.message || message}</p>
         <div className="state-actions">
-          {onRetry && (
+          {onRetry && presentation?.retry !== false && (
             <button className="button button--primary" type="button" onClick={onRetry}>
               <Icon name="refresh" size={17} />
               Thử lại
@@ -48,7 +50,7 @@ export function ErrorState({ title, message, onRetry, onBack }) {
           )}
           {onBack && (
             <button className="button button--secondary" type="button" onClick={onBack}>
-              Quay lại danh sách
+              {backLabel}
             </button>
           )}
         </div>

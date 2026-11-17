@@ -107,6 +107,7 @@ export function ApartmentListPage({ dataSource, onOpenApartment }) {
         {state.status === 'error' && (
           <ErrorState
             title="Không thể tải danh sách căn hộ"
+            error={state.error}
             message={state.error?.message || 'Đã xảy ra lỗi không xác định.'}
             onRetry={retry}
           />

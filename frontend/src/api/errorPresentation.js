@@ -1,0 +1,18 @@
+export function errorPresentation(error, { login = false } = {}) {
+  if (error?.code === 'INVALID_RESPONSE') {
+    return { title: 'Dữ liệu phản hồi không hợp lệ', message: 'Chưa thể hiển thị dữ liệu từ máy chủ. Vui lòng thử lại hoặc liên hệ nhóm hỗ trợ.', retry: true }
+  }
+  switch (error?.status) {
+    case 400:
+      return { title: 'Thông tin chưa hợp lệ', message: login ? 'Vui lòng kiểm tra tài khoản và mật khẩu đã nhập.' : 'Vui lòng kiểm tra mã căn hộ (tối đa 32 ký tự) hoặc ID đã nhập.', retry: false }
+    case 401:
+      return { title: login ? 'Đăng nhập không thành công' : 'Phiên đăng nhập không hợp lệ', message: login ? 'Tài khoản hoặc mật khẩu không đúng.' : 'Vui lòng đăng nhập lại để tiếp tục.', retry: false }
+    case 403:
+      return { title: 'Không đủ quyền truy cập', message: 'Tài khoản của bạn không được phép thực hiện thao tác này. Vui lòng liên hệ Ban quản lý.', retry: false }
+    case 404:
+      return { title: 'Không tìm thấy tài nguyên', message: 'Máy chủ không tìm thấy tài nguyên được yêu cầu.', retry: false }
+    default:
+      if (error?.status >= 500) return { title: 'Dịch vụ tạm thời gián đoạn', message: 'Máy chủ chưa thể xử lý yêu cầu. Vui lòng thử lại sau.', retry: true }
+      return { title: 'Không thể tải dữ liệu', message: 'Không thể kết nối với dịch vụ. Vui lòng kiểm tra kết nối và thử lại.', retry: true }
+  }
+}

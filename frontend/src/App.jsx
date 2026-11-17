@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import './App.css'
 import { Icon } from './components/Icon.jsx'
 import { apartmentDataSource, dataSourceInfo } from './data/apartmentDataSource.js'
 import { ApartmentDetailPage } from './pages/ApartmentDetailPage.jsx'
 import { ApartmentListPage } from './pages/ApartmentListPage.jsx'
+import { LoginPage } from './pages/LoginPage.jsx'
+import { authSession, canReadApartments, roleLabels } from './auth/authSession.js'
+import { ErrorState } from './components/AsyncState.jsx'
 
 function readApartmentIdFromUrl() {
   const rawId = new URLSearchParams(window.location.search).get('apartmentId')
@@ -13,7 +16,7 @@ function readApartmentIdFromUrl() {
   return Number.isSafeInteger(apartmentId) && apartmentId > 0 ? apartmentId : null
 }
 
-function App() {
+function Dashboard({ user }) {
   const [selectedApartmentId, setSelectedApartmentId] = useState(readApartmentIdFromUrl)
   const mainRef = useRef(null)
   const previousId = useRef(selectedApartmentId)
@@ -71,6 +74,7 @@ function App() {
             <Icon name="database" size={16} />
             <span>{dataSourceInfo.mode === 'mock' ? 'MOCK · Dữ liệu mẫu' : dataSourceInfo.label}</span>
           </div>
+          {user && <div className="account-controls"><div><strong>{user.username}</strong><span>{roleLabels[user.role]}</span></div><button className="button button--secondary" type="button" onClick={authSession.logout}>Đăng xuất</button></div>}
           </div>
         </div>
       </header>
@@ -120,6 +124,30 @@ function App() {
       </footer>
     </div>
   )
+}
+
+function App() {
+  const session = useSyncExternalStore(authSession.subscribe, authSession.getSnapshot)
+  useEffect(() => {
+    if (dataSourceInfo.mode !== 'api') return
+    const timer = window.setInterval(authSession.checkSession, 1000)
+    window.addEventListener('focus', authSession.checkSession)
+    document.addEventListener('visibilitychange', authSession.checkSession)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', authSession.checkSession)
+      document.removeEventListener('visibilitychange', authSession.checkSession)
+    }
+  }, [])
+
+  if (dataSourceInfo.mode === 'mock') return <Dashboard />
+  if (session.status !== 'authenticated') {
+    return <LoginPage session={session} onLogin={authSession.login} />
+  }
+  if (!canReadApartments(session.user)) {
+    return <ErrorState title="Không đủ quyền truy cập" message="Tài khoản này không có quyền xem căn hộ." onBack={authSession.logout} backLabel="Đăng xuất" />
+  }
+  return <Dashboard user={session.user} />
 }
 
 export default App

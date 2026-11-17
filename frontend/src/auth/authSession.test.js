@@ -1,0 +1,93 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createAuthClient, ApiError } from '../api/auth.js'
+import { createAuthSession, canReadApartments } from './authSession.js'
+
+const user = { id: 1, username: 'test-user', role: 'BQL' }
+const response = (body, status = 200) => new Response(JSON.stringify(body), { status })
+const loginResponse = () => response({ accessToken: 'test-only-token', expiresIn: 2, user })
+
+test('UI lifecycle publishes login and logout without storing credentials or tokens', async () => {
+  const session = createAuthSession(createAuthClient(async () => loginResponse()))
+  const events = []
+  const unsubscribe = session.subscribe(() => events.push(session.getSnapshot().status))
+  assert.equal(session.getSnapshot().status, 'anonymous')
+  await session.login('test-user', 'test-only-password')
+  assert.deepEqual(session.getSnapshot().user, user)
+  assert.ok(!('token' in session.getSnapshot()))
+  session.logout()
+  assert.deepEqual(events, ['authenticating', 'authenticated', 'anonymous'])
+  unsubscribe()
+})
+
+test('TTL expiry returns UI to login and blocks further transport calls', async () => {
+  let now = 0
+  let calls = 0
+  const session = createAuthSession(createAuthClient(async () => { calls++; return loginResponse() }, () => now))
+  await session.login('test-user', 'test-only-password')
+  now = 2000
+  session.checkSession()
+  assert.equal(session.getSnapshot().status, 'anonymous')
+  assert.match(session.getSnapshot().notice, /hết hạn/)
+  await assert.rejects(session.request('/api/v1/apartments'), { status: 401 })
+  assert.equal(calls, 1)
+})
+
+test('401 signs out, 403 keeps user authenticated', async () => {
+  for (const status of [401, 403]) {
+    const session = createAuthSession(createAuthClient(async (path) => path.endsWith('/login') ? loginResponse() : response({}, status)))
+    await session.login('test-user', 'test-only-password')
+    await assert.rejects(session.request('/api/v1/apartments'), { status })
+    assert.equal(session.getSnapshot().status, status === 401 ? 'anonymous' : 'authenticated')
+  }
+})
+
+test('login 400/401/403/network errors return to anonymous and remain available to form', async () => {
+  for (const error of [new ApiError(400), new ApiError(401), new ApiError(403), new TypeError('offline')]) {
+    const session = createAuthSession(createAuthClient(async () => { throw error }))
+    await assert.rejects(session.login('test-user', 'test-only-password'), (caught) => caught === error)
+    assert.equal(session.getSnapshot().status, 'anonymous')
+  }
+})
+
+test('logout during pending login prevents the response restoring UI or token', async () => {
+  let finish
+  const client = createAuthClient(() => new Promise((resolve) => { finish = resolve }))
+  const session = createAuthSession(client)
+  const pending = session.login('test-user', 'test-only-password')
+  session.logout()
+  finish(loginResponse())
+  await pending
+  assert.equal(session.getSnapshot().status, 'anonymous')
+  assert.equal(client.currentUser(), null)
+})
+
+test('a stale 401 cannot sign out a newer UI session', async () => {
+  let finish
+  const session = createAuthSession(createAuthClient(async (path) => path.endsWith('/login') ? loginResponse() : new Promise((resolve) => { finish = resolve })))
+  await session.login('test-user', 'test-only-password')
+  const pending = session.request('/api/v1/apartments')
+  await session.login('test-user', 'test-only-password')
+  finish(response({}, 401))
+  await assert.rejects(pending, { status: 401 })
+  assert.equal(session.getSnapshot().status, 'authenticated')
+})
+
+test('both approved roles can read; no inferred write permissions', () => {
+  assert.equal(canReadApartments({ role: 'BQL' }), true)
+  assert.equal(canReadApartments({ role: 'ACCOUNTANT' }), true)
+  assert.equal(canReadApartments({ role: 'OTHER' }), false)
+  assert.equal(canReadApartments(null), false)
+})
+
+test('older login completion cannot overwrite a newer login user', async () => {
+  const pending = []
+  const session = createAuthSession(createAuthClient(() => new Promise((resolve) => pending.push(resolve))))
+  const older = session.login('older', 'test-only-password')
+  const newer = session.login('newer', 'test-only-password')
+  pending[1](response({ accessToken: 'newer-test-token', expiresIn: 1800, user: { ...user, username: 'newer' } }))
+  await newer
+  pending[0](loginResponse())
+  await older
+  assert.equal(session.getSnapshot().user.username, 'newer')
+})

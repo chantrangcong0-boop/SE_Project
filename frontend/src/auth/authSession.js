@@ -1,0 +1,65 @@
+import { ApiError, authClient } from '../api/auth.js'
+
+export const roleLabels = Object.freeze({ BQL: 'Ban quản lý', ACCOUNTANT: 'Kế toán' })
+export const canReadApartments = (user) => Object.hasOwn(roleLabels, user?.role ?? '')
+
+// UI lifecycle only. T6's client remains the sole owner of tokens and requests.
+export function createAuthSession(client) {
+  let revision = 0
+  let snapshot = { status: client.currentUser() ? 'authenticated' : 'anonymous', user: client.currentUser(), notice: '' }
+  const listeners = new Set()
+  function publish(next) {
+    snapshot = next
+    listeners.forEach((listener) => listener())
+  }
+  function expire() {
+    revision += 1
+    publish({ status: 'anonymous', user: null, notice: 'Phiên đăng nhập đã hết hạn hoặc không còn hợp lệ. Vui lòng đăng nhập lại.' })
+  }
+  function checkSession() {
+    if (snapshot.status === 'authenticated' && !client.currentUser()) expire()
+  }
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    checkSession,
+    async login(username, password) {
+      const attempt = ++revision
+      publish({ status: 'authenticating', user: null, notice: '' })
+      try {
+        await client.login(username, password)
+        if (attempt !== revision) return
+        const user = client.currentUser()
+        if (!user) throw new ApiError(401, { code: 'UNAUTHENTICATED' })
+        publish({ status: 'authenticated', user, notice: '' })
+      } catch (error) {
+        if (attempt !== revision) return
+        publish({ status: 'anonymous', user: null, notice: '' })
+        throw error
+      }
+    },
+    logout() {
+      revision += 1
+      client.clearSession()
+      publish({ status: 'anonymous', user: null, notice: 'Bạn đã đăng xuất trên trình duyệt này.' })
+    },
+    async request(path, options) {
+      checkSession()
+      if (snapshot.status !== 'authenticated') throw new ApiError(401, { code: 'UNAUTHENTICATED' })
+      const requestRevision = revision
+      try {
+        return await client.request(path, options)
+      } catch (error) {
+        if (error.status === 401 && requestRevision === revision && !client.currentUser()) {
+          expire()
+        }
+        throw error
+      }
+    },
+  }
+}
+
+export const authSession = createAuthSession(authClient)
