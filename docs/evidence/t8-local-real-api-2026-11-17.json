@@ -1,0 +1,231 @@
+{
+  "timestamp": "2026-11-16T19:05:43.020Z",
+  "baseUrl": "http://127.0.0.1:5173",
+  "transport": "real HTTP via Vite -> Spring Boot -> configured database",
+  "backend": {
+    "java": "25.0.5",
+    "springBoot": "4.0.9",
+    "database": "MySQL 8.4.13",
+    "schema": "an_cu_sprint1",
+    "access": "Dedicated DB identity: SELECT only"
+  },
+  "automated": {
+    "frontend": 34,
+    "backend": 58,
+    "failures": 0
+  },
+  "results": [
+    {
+      "name": "Frontend HTTP",
+      "status": "PASS"
+    },
+    {
+      "name": "Frontend API mode",
+      "status": "PASS"
+    },
+    {
+      "name": "BQL: login + T6/T8 session",
+      "status": "PASS"
+    },
+    {
+      "name": "BQL: apartment list",
+      "status": "PASS"
+    },
+    {
+      "name": "BQL: exact search, trim/case",
+      "status": "PASS"
+    },
+    {
+      "name": "BQL: A10/Z999 empty",
+      "status": "PASS"
+    },
+    {
+      "name": "BQL: A101 detail and residents",
+      "status": "PASS"
+    },
+    {
+      "name": "BQL: A102 exists, no residents",
+      "status": "PASS"
+    },
+    {
+      "name": "BQL: B201 no cross-apartment residents",
+      "status": "PASS"
+    },
+    {
+      "name": "BQL: missing apartment 999",
+      "status": "PASS"
+    },
+    {
+      "name": "BQL: validation 400",
+      "status": "PASS"
+    },
+    {
+      "name": "BQL: frontend logout forgets session",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNTANT: login + T6/T8 session",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNTANT: apartment list",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNTANT: exact search, trim/case",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNTANT: A10/Z999 empty",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNTANT: A101 detail and residents",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNTANT: A102 exists, no residents",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNTANT: B201 no cross-apartment residents",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNTANT: missing apartment 999",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNTANT: validation 400",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNTANT: denied PATCH 403, data unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNTANT: frontend logout forgets session",
+      "status": "PASS"
+    },
+    {
+      "name": "Wrong application password -> 401",
+      "status": "PASS"
+    },
+    {
+      "name": "Missing auth -> backend 401 through proxy",
+      "status": "PASS"
+    }
+  ],
+  "browser": {
+    "passed": [
+      "Missing-field validation",
+      "BQL login",
+      "Apartment list",
+      "Search A101",
+      "A101 with two residents",
+      "Back preserves filter",
+      "Clear search",
+      "A102 exists with no residents",
+      "Frontend logout",
+      "Rendered UI ID999",
+      "Rendered automatic expiry redirect",
+      "Clean-profile login console sample",
+      "Exact DevTools 375px login/list/detail"
+    ],
+    "notTested": [
+      "Physical mobile device",
+      "Exhaustive browser/viewport matrix beyond the observed cases"
+    ]
+  },
+  "followUp": {
+    "date": "2026-11-17",
+    "checks": [
+      {
+        "name": "Mobile-like CSS viewport ~380px (774px Chrome window at 200% zoom), search and stacked detail/residents",
+        "status": "PASS",
+        "limitation": "Desktop reflow test, not physical mobile device or exact 375px emulation"
+      },
+      {
+        "name": "UI transport outage and retry",
+        "status": "PASS",
+        "method": "Temporary TCP proxy interrupts connection while backend session stays alive; retry reloads three apartments"
+      },
+      {
+        "name": "Actual server expiry and T8 session state",
+        "status": "PASS",
+        "method": "Runtime TTL 30 seconds; authenticated read before expiry; expired token gets 401; session becomes anonymous"
+      },
+      {
+        "name": "Rendered UI for apartment ID999",
+        "status": "BLOCKED",
+        "reason": "Computer Use stopped because current browser URL could not be reliably determined"
+      },
+      {
+        "name": "Rendered automatic login transition after expiry",
+        "status": "BLOCKED",
+        "reason": "Browser control stopped; HTTP/session state verified separately"
+      },
+      {
+        "name": "Console completely error-free",
+        "status": "FAIL",
+        "detail": "Observed runtime.lastError: Could not establish connection. Receiving end does not exist. Extension origin suspected, not confirmed. No React exception observed in inspected sample."
+      }
+    ],
+    "restored": {
+      "backendPort": 8080,
+      "tokenTtlSeconds": 1800,
+      "temporaryProxyStopped": true,
+      "httpSuite": {
+        "pass": 25,
+        "fail": 0
+      },
+      "frontendTests": {
+        "pass": 34,
+        "fail": 0
+      },
+      "lint": "PASS",
+      "apiBuild": "PASS"
+    },
+    "databaseProvisioningDuringFollowUp": false
+  },
+  "finalReview": {
+    "date": "2026-11-17",
+    "checks": [
+      {
+        "name": "Rendered UI ID999",
+        "status": "PASS",
+        "observation": "Not-found heading, apartment record #999 absent, back action available in clean QA Chrome"
+      },
+      {
+        "name": "Rendered automatic expiry redirect",
+        "status": "PASS",
+        "observation": "Actual TTL30 login automatically returns to login form with expired-session notice; backend restored to TTL1800"
+      },
+      {
+        "name": "Chrome console without extensions",
+        "status": "PASS",
+        "scope": "Observed login page console in profile launched with --disable-extensions: only React DevTools informational message; no error/warning observed"
+      },
+      {
+        "name": "Responsive viewport 375px",
+        "status": "PASS",
+        "method": "Chrome DevTools Responsive Width=375",
+        "scope": "Login, dashboard header/search/cards, open A101, stacked information and both residents; no horizontal overflow observed"
+      },
+      {
+        "name": "Physical mobile device",
+        "status": "NOT TESTED"
+      }
+    ],
+    "priorFollowUpIsHistorical": true,
+    "codeChangedDuringFinalReview": false,
+    "databaseProvisioningDuringFinalReview": false,
+    "testRerun": "Not needed: only documentation/evidence changed; prior 58 backend, 34 frontend, lint/build and 25 real HTTP passes retained",
+    "git": {
+      "branch": "feature/t8-integration",
+      "committed": false,
+      "pushed": false,
+      "approvalRequired": true
+    }
+  }
+}
