@@ -75,12 +75,15 @@ Mở Terminal thứ hai trong thư mục frontend.
 
 Chạy:
 
-    npm install
+    npm ci
+    $env:VITE_APARTMENT_DATA_SOURCE = 'api'
     npm run dev
 
 Frontend chạy tại:
 
 http://localhost:5173
+
+Xem [hướng dẫn chạy với MySQL và tài khoản demo](docs/LOCAL_RUN_T8.md), [rà soát Sprint 1](docs/sprint-1/demo-readiness.md) và [cách chạy smoke test API](tests/api/README.md).
 
 ## 8. API thử nghiệm
 
