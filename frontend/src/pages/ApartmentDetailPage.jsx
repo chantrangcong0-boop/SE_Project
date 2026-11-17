@@ -89,7 +89,7 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
   }
 
   return (
-    <div className="page-container">
+    <div className="page-container apartment-detail">
       <button className="back-button" type="button" onClick={onBack}>
         <Icon name="arrowLeft" size={18} />
         Quay lại danh sách
@@ -120,83 +120,67 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
 
       {state.status === 'success' && (
         <>
-          <div className="detail-heading">
-            <div className="detail-title-mark" aria-hidden="true">
-              <Icon name="building" size={27} />
-            </div>
-            <div>
-              <p className="eyebrow">Chi tiết căn hộ</p>
-              <h1>{state.apartment.code}</h1>
-              <p className="page-description">Thông tin căn hộ và cư dân liên quan.</p>
-            </div>
-          </div>
-
-          <div className="detail-layout">
-          <section className="content-card property-card" aria-labelledby="property-title">
-            <div className="property-visual" aria-hidden="true"><Icon name="building" size={54} /><span>{state.apartment.code}</span></div>
-            <div className="card-header"><div><p className="eyebrow">Hồ sơ căn hộ</p><h2 id="property-title">Thông tin cơ bản</h2></div></div>
-          <dl className="detail-summary">
-            <div>
-              <dt>Mã căn hộ</dt>
-              <dd>{state.apartment.code}</dd>
-            </div>
-            <div>
-              <dt>Diện tích</dt>
-              <dd>{areaFormatter.format(state.apartment.areaM2)} m²</dd>
-            </div>
-            <div>
-              <dt>Mã hồ sơ</dt>
-              <dd>#{state.apartment.id}</dd>
-            </div>
-          </dl>
-            {canManage && (
-              <div className="apartment-detail-actions">
-                {deleteError && <p className="field-error" role="alert">{deleteError}</p>}
-                {editing ? (
-                  <ApartmentForm
-                    apartment={state.apartment}
-                    onSave={(value, options) => dataSource.updateApartment(apartmentId, value, options)}
-                    onCancel={() => setEditing(false)}
-                    onSaved={(apartment) => {
-                      setState((current) => ({ ...current, apartment }))
-                      setEditing(false)
-                      onApartmentsChanged()
-                    }}
-                  />
-                ) : (
-                  <>
-                    <div className="apartment-actions">
-                      <button className="button button--secondary" type="button" disabled={deleting}
-                        onClick={() => { setDeleteError(''); setEditing(true) }}>Sửa diện tích</button>
-                      <button className="button button--danger" type="button" disabled={deleting || state.residents.length > 0}
-                        onClick={deleteApartment}>{deleting ? 'Đang xóa…' : 'Xóa căn hộ'}</button>
-                    </div>
-                    {state.residents.length > 0 && <p className="search-hint">Chỉ có thể xóa căn hộ chưa có cư dân.</p>}
-                  </>
-                )}
+          <section className="apartment-overview" aria-labelledby="apartment-title">
+            <div className="apartment-overview-top">
+              <div className="apartment-identity">
+                <span className="apartment-identity-icon"><Icon name="building" size={29} /></span>
+                <div>
+                  <p>Căn hộ</p>
+                  <h1 id="apartment-title">{state.apartment.code}</h1>
+                </div>
               </div>
-            )}
+              {canManage && !editing && (
+                <div className="apartment-overview-actions">
+                  <div className="apartment-actions">
+                    <button className="button button--secondary" type="button" disabled={deleting}
+                      onClick={() => { setDeleteError(''); setEditing(true) }}>Sửa diện tích</button>
+                    <button className="button button--danger" type="button" disabled={deleting || state.residents.length > 0}
+                      aria-describedby={state.residents.length > 0 ? 'apartment-delete-hint' : undefined}
+                      onClick={deleteApartment}>{deleting ? 'Đang xóa…' : 'Xóa căn hộ'}</button>
+                  </div>
+                  {state.residents.length > 0 && <p id="apartment-delete-hint">Chỉ có thể xóa căn hộ chưa có cư dân.</p>}
+                  {deleteError && <p className="field-error" role="alert">{deleteError}</p>}
+                </div>
+              )}
+            </div>
+            <dl className="apartment-facts">
+              <div>
+                <dt>Diện tích</dt>
+                <dd>{areaFormatter.format(state.apartment.areaM2)} <span>m²</span></dd>
+              </div>
+              <div>
+                <dt>Cư dân</dt>
+                <dd>{state.residents.length} <span>người</span></dd>
+              </div>
+              <div>
+                <dt>Mã hồ sơ</dt>
+                <dd>#{state.apartment.id}</dd>
+              </div>
+            </dl>
           </section>
 
+          {canManage && editing && (
+            <div className="content-card apartment-editor">
+              <ApartmentForm
+                apartment={state.apartment}
+                onSave={(value, options) => dataSource.updateApartment(apartmentId, value, options)}
+                onCancel={() => setEditing(false)}
+                onSaved={(apartment) => {
+                  setState((current) => ({ ...current, apartment }))
+                  setEditing(false)
+                  onApartmentsChanged()
+                }}
+              />
+            </div>
+          )}
+
           <section className="content-card residents-card" aria-labelledby="residents-title">
-            <div className="card-header">
-              <div>
-                <p className="eyebrow">Cư dân liên quan</p>
-                <h2 id="residents-title">Danh sách cư dân</h2>
-                <p>
-                  {state.residents.length > 0
-                    ? `${state.residents.length} cư dân đang liên kết với căn hộ`
-                    : 'Chưa có dữ liệu cư dân liên kết'}
-                </p>
-              </div>
-              <span className="resident-count" aria-hidden="true">
-                <Icon name="users" size={17} />
-                {state.residents.length}
-              </span>
+            <div className="card-header section-heading">
+              <span className="section-icon"><Icon name="users" size={19} /></span>
+              <h2 id="residents-title">Danh sách cư dân</h2>
             </div>
             <ResidentList residents={state.residents} />
           </section>
-          </div>
         </>
       )}
     </div>

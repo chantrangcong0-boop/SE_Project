@@ -104,10 +104,12 @@ function Dashboard({ user }) {
         </aside>
 
         <main className="main-content" id="main-content" tabIndex={-1} ref={mainRef}>
-          <nav className="breadcrumbs" aria-label="Đường dẫn">
-            <span>Không gian quản lý</span><Icon name="chevronRight" size={14} />
-            {selectedApartmentId === null ? <span aria-current="page">Căn hộ</span> : <><button type="button" onClick={returnToList}>Căn hộ</button><Icon name="chevronRight" size={14} /><span aria-current="page">Chi tiết #{selectedApartmentId}</span></>}
-          </nav>
+          {selectedApartmentId === null && (
+            <nav className="breadcrumbs" aria-label="Đường dẫn">
+              <span>Không gian quản lý</span><Icon name="chevronRight" size={14} />
+              <span aria-current="page">Căn hộ</span>
+            </nav>
+          )}
           <div hidden={selectedApartmentId !== null}>
             <ApartmentListPage
               dataSource={apartmentDataSource}

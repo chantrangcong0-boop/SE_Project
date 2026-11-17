@@ -21,11 +21,7 @@ export function DetailSkeleton() {
   return (
     <div className="detail-skeleton" aria-label="Đang tải chi tiết căn hộ" role="status">
       <span className="sr-only">Đang tải chi tiết căn hộ...</span>
-      <div className="skeleton-block skeleton-block--title" aria-hidden="true" />
-      <div className="skeleton-grid" aria-hidden="true">
-        <span className="skeleton-block skeleton-block--panel" />
-        <span className="skeleton-block skeleton-block--panel" />
-      </div>
+      <div className="skeleton-block skeleton-block--panel" aria-hidden="true" />
       <div className="skeleton-block skeleton-block--content" aria-hidden="true" />
     </div>
   )
