@@ -1,12 +1,18 @@
 package com.example.backend.apartment;
 
+import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.util.List;
+import java.util.Locale;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.example.backend.common.ApiException;
 
 @Service
 public class ApartmentService {
+    private static final BigDecimal MAX_AREA = new BigDecimal("999999.99");
     private final ApartmentRepository apartments;
     private final ResidentRepository residents;
 
@@ -19,14 +25,18 @@ public class ApartmentService {
         if (code == null) {
             return apartments.findAllByOrderByCodeAscIdAsc().stream().map(ApartmentDto::from).toList();
         }
-        String normalized = code.strip();
+        return apartments.findByCodeIgnoreCase(normalizeCode(code)).stream().map(ApartmentDto::from).toList();
+    }
+
+    private String normalizeCode(String code) {
+        String normalized = code == null ? "" : code.strip();
         if (normalized.isEmpty()) {
             throw ApiException.validation("code", "Vui lòng nhập mã căn hộ.");
         }
         if (normalized.length() > 32) {
             throw ApiException.validation("code", "Mã căn hộ tối đa 32 ký tự sau khi bỏ khoảng trắng đầu/cuối.");
         }
-        return apartments.findByCodeIgnoreCase(normalized).stream().map(ApartmentDto::from).toList();
+        return normalized;
     }
 
     public ApartmentDto get(long apartmentId) {
@@ -38,8 +48,74 @@ public class ApartmentService {
         return residents.findAllByApartmentIdOrderByIdAsc(apartmentId).stream().map(ResidentDto::from).toList();
     }
 
+    @Transactional
+    public ApartmentDto create(String code, BigDecimal areaM2) {
+        String normalized = normalizeCode(code == null ? null : code.toUpperCase(Locale.ROOT));
+        BigDecimal area = validateArea(areaM2);
+        if (apartments.findByCodeIgnoreCase(normalized).isPresent()) {
+            throw duplicateCode();
+        }
+        try {
+            return ApartmentDto.from(apartments.saveAndFlush(new Apartment(normalized, area)));
+        } catch (DataIntegrityViolationException ex) {
+            // The unique key also catches simultaneous attempts to create the same code.
+            if (ex.getMostSpecificCause() instanceof SQLException sql
+                    && (sql.getErrorCode() == 1062 || "23505".equals(sql.getSQLState()))) {
+                throw duplicateCode();
+            }
+            throw ex;
+        }
+    }
+
+    @Transactional
+    public ApartmentDto update(long apartmentId, BigDecimal areaM2) {
+        Apartment apartment = apartments.findOneById(apartmentId).orElseThrow(this::notFound);
+        apartment.setAreaM2(validateArea(areaM2));
+        return ApartmentDto.from(apartment);
+    }
+
+    @Transactional
+    public void delete(long apartmentId) {
+        Apartment apartment = apartments.findOneById(apartmentId).orElseThrow(this::notFound);
+        if (residents.existsByApartmentId(apartmentId)) {
+            throw apartmentHasResidents();
+        }
+        try {
+            apartments.delete(apartment);
+            apartments.flush();
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getMostSpecificCause() instanceof SQLException sql
+                    && (sql.getErrorCode() == 1451 || "23503".equals(sql.getSQLState()))) {
+                throw apartmentHasResidents();
+            }
+            throw ex;
+        }
+    }
+
+    private BigDecimal validateArea(BigDecimal value) {
+        if (value == null) {
+            throw ApiException.validation("areaM2", "Vui lòng nhập diện tích.");
+        }
+        if (value.signum() <= 0 || value.compareTo(MAX_AREA) > 0 || value.stripTrailingZeros().scale() > 2) {
+            throw ApiException.validation("areaM2", "Diện tích phải lớn hơn 0, tối đa 999999,99 m² và có tối đa 2 chữ số thập phân.");
+        }
+        return value.setScale(2);
+    }
+
     private Apartment requireApartment(long apartmentId) {
-        return apartments.findById(apartmentId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
-                "APARTMENT_NOT_FOUND", "Không tìm thấy căn hộ.", null));
+        return apartments.findById(apartmentId).orElseThrow(this::notFound);
+    }
+
+    private ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "APARTMENT_NOT_FOUND", "Không tìm thấy căn hộ.", null);
+    }
+
+    private ApiException duplicateCode() {
+        return new ApiException(HttpStatus.CONFLICT, "DUPLICATE_APARTMENT_CODE", "Mã căn hộ đã tồn tại.", "code");
+    }
+
+    private ApiException apartmentHasResidents() {
+        return new ApiException(HttpStatus.CONFLICT, "APARTMENT_HAS_RESIDENTS",
+                "Chỉ có thể xóa căn hộ chưa có cư dân.", null);
     }
 }

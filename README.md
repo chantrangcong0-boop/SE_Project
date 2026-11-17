@@ -52,7 +52,7 @@ Thiết lập JDK 25 nếu máy đang dùng phiên bản Java khác:
     $env:JAVA_HOME="C:\Program Files\Java\jdk-25.0.5.0.2"
     $env:Path="$env:JAVA_HOME\bin;$env:Path"
 
-Khai báo tài khoản MySQL đã được cấp quyền đọc dữ liệu:
+Khai báo tài khoản MySQL có quyền `SELECT` trên database và quyền `INSERT`, `UPDATE`, `DELETE` trên bảng `apartments`:
 
     $env:DB_USER="an_cu_app"
 

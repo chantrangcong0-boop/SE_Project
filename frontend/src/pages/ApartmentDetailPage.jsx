@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { errorPresentation } from '../api/errorPresentation.js'
+import { ApartmentForm } from '../components/ApartmentForm.jsx'
 import { DetailSkeleton, EmptyState, ErrorState } from '../components/AsyncState.jsx'
 import { Icon } from '../components/Icon.jsx'
 import { ResidentList } from '../components/ResidentList.jsx'
@@ -8,14 +10,20 @@ const areaFormatter = new Intl.NumberFormat('vi-VN', {
   maximumFractionDigits: 2,
 })
 
-export function ApartmentDetailPage({ apartmentId, dataSource, onBack }) {
+export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartmentsChanged, canManage }) {
   const [reloadKey, setReloadKey] = useState(0)
+  const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const deleteRequest = useRef(null)
   const [state, setState] = useState({
     status: 'loading',
     apartment: null,
     residents: [],
     error: null,
   })
+
+  useEffect(() => () => deleteRequest.current?.abort(), [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -59,6 +67,25 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack }) {
   const retry = () => {
     setState({ status: 'loading', apartment: null, residents: [], error: null })
     setReloadKey((value) => value + 1)
+  }
+
+  async function deleteApartment() {
+    if (deleteRequest.current || !window.confirm('Bạn muốn xóa căn hộ ' + state.apartment.code + '?')) return
+    const controller = new AbortController()
+    deleteRequest.current = controller
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await dataSource.deleteApartment(apartmentId, { signal: controller.signal })
+      if (controller.signal.aborted) return
+      onApartmentsChanged()
+      onBack()
+    } catch (error) {
+      if (!controller.signal.aborted) setDeleteError(errorPresentation(error).message)
+    } finally {
+      deleteRequest.current = null
+      if (!controller.signal.aborted) setDeleting(false)
+    }
   }
 
   return (
@@ -122,6 +149,33 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack }) {
               <dd>#{state.apartment.id}</dd>
             </div>
           </dl>
+            {canManage && (
+              <div className="apartment-detail-actions">
+                {deleteError && <p className="field-error" role="alert">{deleteError}</p>}
+                {editing ? (
+                  <ApartmentForm
+                    apartment={state.apartment}
+                    onSave={(value, options) => dataSource.updateApartment(apartmentId, value, options)}
+                    onCancel={() => setEditing(false)}
+                    onSaved={(apartment) => {
+                      setState((current) => ({ ...current, apartment }))
+                      setEditing(false)
+                      onApartmentsChanged()
+                    }}
+                  />
+                ) : (
+                  <>
+                    <div className="apartment-actions">
+                      <button className="button button--secondary" type="button" disabled={deleting}
+                        onClick={() => { setDeleteError(''); setEditing(true) }}>Sửa diện tích</button>
+                      <button className="button button--danger" type="button" disabled={deleting || state.residents.length > 0}
+                        onClick={deleteApartment}>{deleting ? 'Đang xóa…' : 'Xóa căn hộ'}</button>
+                    </div>
+                    {state.residents.length > 0 && <p className="search-hint">Chỉ có thể xóa căn hộ chưa có cư dân.</p>}
+                  </>
+                )}
+              </div>
+            )}
           </section>
 
           <section className="content-card residents-card" aria-labelledby="residents-title">

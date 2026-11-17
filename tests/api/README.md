@@ -21,4 +21,4 @@ Backend mặc định ở `http://127.0.0.1:8080`. Đặt `AN_CU_API_URL` nếu 
 | AC-06.1–06.2 | Chi tiết A101 có diện tích 70 m². ID 999 trả 404. |
 | AC-09.1–09.3 | A101 có cư dân 1001 và 1002, A102 rỗng, B201 chỉ có 1003, căn thiếu trả 404. |
 
-Ca PATCH kiểm tra hàng rào phân quyền của backend. API sửa căn hộ cho BQL còn là hạng mục có điều kiện. Bộ test Java với MockMvc và H2 nằm trong `backend/src/test`, chạy bằng `.\mvnw.cmd test` từ thư mục `backend`.
+Ca PATCH kiểm tra quyền của Kế toán. Bộ test Java với MockMvc và H2 kiểm tra cả luồng BQL tạo, sửa và xóa căn hộ. Chạy bằng `.\mvnw.cmd test` từ thư mục `backend`.

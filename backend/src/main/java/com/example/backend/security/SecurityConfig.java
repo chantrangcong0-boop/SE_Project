@@ -65,11 +65,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/apartments", "/api/v1/apartments/**",
                         "/api/test/apartments", "/api/test/apartments/**")
                     .hasAnyRole("BQL", "ACCOUNTANT")
-                // These rules protect T7's write endpoints when they are added. They do not create endpoints.
                 .requestMatchers(HttpMethod.POST, "/api/v1/apartments", "/api/v1/apartments/*/residents")
                     .hasRole("BQL")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/apartments/*",
                         "/api/v1/apartments/*/residents/*")
+                    .hasRole("BQL")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/apartments/*")
                     .hasRole("BQL")
                 .anyRequest().denyAll())
             .addFilterBefore(new BearerTokenFilter(tokens), UsernamePasswordAuthenticationFilter.class);
@@ -81,7 +82,7 @@ public class SecurityConfig {
             @Value("${app.auth.allowed-origins:http://localhost:5173,http://127.0.0.1:5173}") List<String> origins) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(origins);
-        config.setAllowedMethods(List.of("GET", "POST", "PATCH", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setExposedHeaders(List.of("WWW-Authenticate"));
         config.setAllowCredentials(false);

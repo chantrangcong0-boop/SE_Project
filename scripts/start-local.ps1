@@ -36,7 +36,7 @@ $dialog.TopMost = $true
 $dialog.FormBorderStyle = 'FixedDialog'
 $dialog.MaximizeBox = $false
 $label = New-Object Windows.Forms.Label
-$label.Text = 'Existing MySQL admin for local setup; backend uses a SELECT-only account.'
+$label.Text = 'Existing MySQL admin for setup; backend can read and manage apartments.'
 $label.SetBounds(18, 15, 430, 35)
 $userLabel = New-Object Windows.Forms.Label
 $userLabel.Text = 'MySQL user'
@@ -183,11 +183,12 @@ if (Test-Path -LiteralPath $secretPath) {
     $rng.Dispose()
     $generatedPassword = [Convert]::ToBase64String($bytes) + 'aA1!'
     $applicationCredential = [PSCredential]::new($applicationUser, (ConvertTo-SecureString $generatedPassword -AsPlainText -Force))
-    $null = Invoke-LocalSql "CREATE USER '$applicationUser'@'localhost' IDENTIFIED BY '$generatedPassword'; GRANT SELECT ON an_cu_sprint1.* TO '$applicationUser'@'localhost';"
+    $null = Invoke-LocalSql "CREATE USER '$applicationUser'@'localhost' IDENTIFIED BY '$generatedPassword';"
     $null = New-Item -ItemType Directory -Path $secretDirectory -Force
     $applicationCredential | Export-Clixml -LiteralPath $secretPath -NoClobber
     $generatedPassword = $null
 }
+$null = Invoke-LocalSql "GRANT SELECT ON an_cu_sprint1.* TO '$applicationUser'@'localhost'; GRANT INSERT, UPDATE, DELETE ON an_cu_sprint1.apartments TO '$applicationUser'@'localhost';"
 $credential = $applicationCredential
 $null = Invoke-LocalSql 'SELECT COUNT(*) FROM an_cu_sprint1.apartments;'
 Write-Output 'DATABASE: application identity verified; credentials encrypted with Windows DPAPI outside Git.'

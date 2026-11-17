@@ -22,6 +22,10 @@ function idPath(id) {
   return basePath + '/' + encodeURIComponent(id)
 }
 
+function jsonWrite(method, value, options) {
+  return { ...options, method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }
+}
+
 // T7_HANDOVER.md: plain JSON arrays/objects, no response envelope.
 export function createApartmentApiAdapter(request) {
   if (typeof request !== 'function') throw new TypeError('Cần request có xác thực từ T6.')
@@ -50,6 +54,17 @@ export function createApartmentApiAdapter(request) {
             value.apartmentId !== Number(id) || typeof value.fullName !== 'string' || !value.fullName.trim()) throw invalidResponse()
         return { id: value.id, apartmentId: value.apartmentId, fullName: value.fullName }
       })
+    },
+    async createApartment(value, options = {}) {
+      return apartmentDto(await request(basePath, jsonWrite('POST', value, options)))
+    },
+    async updateApartment(id, value, options = {}) {
+      const apartment = apartmentDto(await request(idPath(id), jsonWrite('PATCH', value, options)))
+      if (apartment.id !== Number(id)) throw invalidResponse()
+      return apartment
+    },
+    async deleteApartment(id, options = {}) {
+      await request(idPath(id), { ...options, method: 'DELETE' })
     },
   }
 }

@@ -1,4 +1,13 @@
 export function errorPresentation(error, { login = false } = {}) {
+  if (error?.code === 'DUPLICATE_APARTMENT_CODE') {
+    return { title: 'Trùng mã căn hộ', message: 'Mã căn hộ đã tồn tại. Vui lòng nhập mã khác.', retry: false }
+  }
+  if (error?.code === 'APARTMENT_HAS_RESIDENTS') {
+    return { title: 'Căn hộ đang có cư dân', message: 'Chỉ có thể xóa căn hộ chưa có cư dân.', retry: false }
+  }
+  if (error?.status === 400 && error.field === 'areaM2') {
+    return { title: 'Diện tích chưa hợp lệ', message: 'Nhập diện tích từ 0,01 đến 999999,99 m², tối đa 2 chữ số thập phân.', retry: false }
+  }
   if (error?.code === 'INVALID_RESPONSE') {
     return { title: 'Dữ liệu phản hồi không hợp lệ', message: 'Chưa thể hiển thị dữ liệu từ máy chủ. Vui lòng thử lại hoặc liên hệ nhóm hỗ trợ.', retry: true }
   }

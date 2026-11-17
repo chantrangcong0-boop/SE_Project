@@ -10,7 +10,7 @@
 | T7.4 — AuthN/AuthZ | Hoàn thành cho API đọc | Tái sử dụng opaque Bearer session T6; BQL và ACCOUNTANT đều được đọc. |
 | T7.5 — Bàn giao | Hoàn thành có điều kiện | Có code, test, hợp đồng gọi API; cần chạy lại MySQL/JDK 25 chuẩn. |
 
-Không tạo endpoint ghi căn hộ/cư dân.
+BQL có thể thêm căn hộ, sửa diện tích và xóa căn hộ chưa có cư dân. Kế toán có quyền đọc. API cư dân hỗ trợ tra cứu.
 
 ## API đã triển khai
 
@@ -20,6 +20,9 @@ Không tạo endpoint ghi căn hộ/cư dân.
 | GET | `/api/v1/apartments?code=...` | Tìm toàn bộ mã sau `strip`; không phân biệt hoa/thường. |
 | GET | `/api/v1/apartments/{apartmentId}` | Xem căn hộ theo ID. |
 | GET | `/api/v1/apartments/{apartmentId}/residents` | Xem cư dân của một căn, sắp xếp ID cư dân. |
+| POST | `/api/v1/apartments` | BQL gửi `{"code":"A109","areaM2":65.5}`. Thành công trả 201 và `Location`. Mã trùng trả 409 `DUPLICATE_APARTMENT_CODE`. |
+| PATCH | `/api/v1/apartments/{apartmentId}` | BQL gửi `{"areaM2":71.5}`. Thành công trả 200 và hồ sơ đã lưu. Mã căn hộ được giữ cố định. |
+| DELETE | `/api/v1/apartments/{apartmentId}` | BQL xác nhận xóa căn chưa có cư dân. Thành công trả 204. Căn đang có cư dân trả 409 `APARTMENT_HAS_RESIDENTS`. |
 
 Responses thành công là JSON thuần, không bọc `data`, có `Cache-Control: no-store`.
 

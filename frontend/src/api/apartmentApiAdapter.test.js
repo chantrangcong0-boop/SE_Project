@@ -9,6 +9,23 @@ const apartment = { id: 101, code: 'A101', areaM2: 70 }
 const resident = { id: 1001, apartmentId: 101, fullName: 'Cư dân mẫu A101-01' }
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
 
+test('apartment writes use the authenticated transport and the correct method and body', async () => {
+  const calls = []
+  const adapter = createApartmentApiAdapter(async (path, options) => {
+    calls.push([path, options.method, options.body && JSON.parse(options.body), options.headers])
+    return { ...apartment, areaM2: 71.25 }
+  })
+  assert.equal((await adapter.createApartment({ code: 'A101', areaM2: 71.25 })).id, 101)
+  assert.equal((await adapter.updateApartment(101, { areaM2: 71.25 })).areaM2, 71.25)
+  await adapter.deleteApartment(101)
+  const headers = { 'Content-Type': 'application/json' }
+  assert.deepEqual(calls, [
+    ['/api/v1/apartments', 'POST', { code: 'A101', areaM2: 71.25 }, headers],
+    ['/api/v1/apartments/101', 'PATCH', { areaM2: 71.25 }, headers],
+    ['/api/v1/apartments/101', 'DELETE', undefined, undefined],
+  ])
+})
+
 test('T7 mapping: list, encoded exact search, detail and residents; forwards cancellation', async () => {
   const calls = []
   const signal = new AbortController().signal

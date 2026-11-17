@@ -18,6 +18,8 @@ function readApartmentIdFromUrl() {
 
 function Dashboard({ user }) {
   const [selectedApartmentId, setSelectedApartmentId] = useState(readApartmentIdFromUrl)
+  const [apartmentsRevision, setApartmentsRevision] = useState(0)
+  const canManageApartments = user?.role === 'BQL'
   const mainRef = useRef(null)
   const previousId = useRef(selectedApartmentId)
 
@@ -49,6 +51,8 @@ function Dashboard({ user }) {
     setSelectedApartmentId(null)
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
+
+  const refreshApartments = () => setApartmentsRevision((value) => value + 1)
 
   return (
     <div className="app-shell">
@@ -105,14 +109,22 @@ function Dashboard({ user }) {
             {selectedApartmentId === null ? <span aria-current="page">Căn hộ</span> : <><button type="button" onClick={returnToList}>Căn hộ</button><Icon name="chevronRight" size={14} /><span aria-current="page">Chi tiết #{selectedApartmentId}</span></>}
           </nav>
           <div hidden={selectedApartmentId !== null}>
-            <ApartmentListPage dataSource={apartmentDataSource} onOpenApartment={openApartment} />
+            <ApartmentListPage
+              dataSource={apartmentDataSource}
+              canManage={canManageApartments}
+              revision={apartmentsRevision}
+              onOpenApartment={openApartment}
+              onApartmentsChanged={refreshApartments}
+            />
           </div>
           {selectedApartmentId !== null && (
             <ApartmentDetailPage
               key={selectedApartmentId}
               apartmentId={selectedApartmentId}
               dataSource={apartmentDataSource}
+              canManage={canManageApartments}
               onBack={returnToList}
+              onApartmentsChanged={refreshApartments}
             />
           )}
         </main>

@@ -92,13 +92,12 @@ Root chỉ dùng provisioning. Không lưu mật khẩu root. Runner:
    seed thiếu theo PK. Dừng nếu phát hiện xung đột unique ID, không UPDATE/DELETE/ALTER.
    Nếu cấu trúc không tương thích hoặc quyền thiếu, phải phối hợp người quản lý DB.
 4. Không chạy lại seed toàn bộ trên DB đã có. 03_queries.sql là tài liệu truy vấn, không migration.
-5. Tạo tài khoản MySQL an_cu_t8_app chỉ SELECT nếu chưa có. Password ngẫu nhiên được mã hóa
+5. Tạo tài khoản MySQL an_cu_t8_app nếu chưa có. Password ngẫu nhiên được mã hóa
    DPAPI trong %LOCALAPPDATA%\AnCuLocal\mysql-app.credential.xml, ngoài Git; không ghi đè tài khoản cũ.
-6. Chạy JAR backend bằng tài khoản SELECT với ddl-auto=none và Vite API mode.
+6. Cấp SELECT trên database và INSERT, UPDATE, DELETE trên bảng apartments cho an_cu_t8_app. Chạy JAR backend với ddl-auto=none và Vite API mode.
 7. Chạy scripts/verify-local.mjs qua Vite proxy, không mock.
 
-Tài khoản chỉ có SELECT chạy backend được khi DB đã đầy đủ, nhưng không thể tạo schema
-hoặc bổ sung seed. Không dùng quyền quản trị nếu không cần.
+Tài khoản ứng dụng dùng quyền ghi trên bảng apartments. Các bước tạo schema và nạp seed dùng tài khoản quản trị.
 Mật khẩu chỉ đi qua bộ nhớ/environment của tiến trình backend/MySQL client,
 không xuất hiện trong command arguments hoặc file cấu hình.
 

@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
+import { ApartmentForm } from '../components/ApartmentForm.jsx'
 import { ApartmentSearch } from '../components/ApartmentSearch.jsx'
 import { ApartmentTable } from '../components/ApartmentTable.jsx'
 import { EmptyState, ErrorState, TableSkeleton } from '../components/AsyncState.jsx'
 import { Icon } from '../components/Icon.jsx'
 import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 
-export function ApartmentListPage({ dataSource, onOpenApartment }) {
+export function ApartmentListPage({ dataSource, onOpenApartment, onApartmentsChanged, canManage, revision }) {
   const [inputValue, setInputValue] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  const [creating, setCreating] = useState(false)
   const [state, setState] = useState({ status: 'loading', apartments: [], error: null })
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export function ApartmentListPage({ dataSource, onOpenApartment }) {
       active = false
       controller.abort()
     }
-  }, [appliedQuery, dataSource, reloadKey])
+  }, [appliedQuery, dataSource, reloadKey, revision])
 
   const submitSearch = (event) => {
     event.preventDefault()
@@ -80,9 +82,23 @@ export function ApartmentListPage({ dataSource, onOpenApartment }) {
       </div>
 
       <section className="content-card" aria-labelledby="apartment-list-title" aria-busy={state.status === 'loading'}>
-        <div className="card-header">
+        <div className="card-header apartment-list-header">
           <div className="section-heading"><span className="section-icon"><Icon name="building" size={20} /></span><div><h2 id="apartment-list-title">Danh sách căn hộ</h2><p>Tra cứu hồ sơ và mở chi tiết để xem cư dân.</p></div></div>
+          {canManage && !creating && (
+            <button className="button button--primary" type="button" onClick={() => setCreating(true)}>Thêm căn hộ</button>
+          )}
         </div>
+        {canManage && creating && (
+          <ApartmentForm
+            onSave={dataSource.createApartment}
+            onCancel={() => setCreating(false)}
+            onSaved={(apartment) => {
+              setCreating(false)
+              onApartmentsChanged()
+              onOpenApartment(apartment.id)
+            }}
+          />
+        )}
         <ApartmentSearch
         value={inputValue}
         onChange={setInputValue}

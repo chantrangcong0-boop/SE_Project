@@ -21,7 +21,7 @@
 
 Các giới hạn cần nói rõ khi trình bày.
 
-- US-07–US-08 được xếp có điều kiện. US-10–US-11 chưa chốt. Backend hiện có API đọc. Ca Kế toán bị 403 minh họa kiểm tra quyền ở backend. Khả năng BQL lưu thay đổi vẫn chờ phạm vi được xác nhận và endpoint ghi được triển khai.
+- BQL có thể thêm căn hộ, sửa diện tích và xóa căn chưa có cư dân. Kế toán chỉ có quyền đọc. Khi demo thao tác xóa, dùng căn hộ thử vừa tạo. US-10–US-11 về thêm và sửa cư dân vẫn chờ chốt.
 - Nút Đăng xuất của T8 xóa phiên trên trình duyệt. Thu hồi token ngay trên server theo AC-03.2 còn chờ Q-06.
 - Tìm với mã rỗng trong UI T8 hiện đưa về danh sách. API trả 400 khi nhận mã chỉ có khoảng trắng. AC-05.3 về thông báo trên UI còn chờ Q-08.
 

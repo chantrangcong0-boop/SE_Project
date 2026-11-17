@@ -35,7 +35,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.json.JsonMapper;
-import com.example.backend.common.ApiException;
 import com.example.backend.security.TokenStore;
 
 @SpringBootTest
@@ -224,7 +223,7 @@ class AuthFlowTest {
     }
 
     @Test
-    void ac023BqlCanReachTheTestOnlyWriteController() throws Exception {
+    void ac023BqlCanUpdateTheApartment() throws Exception {
         mvc.perform(patch("/api/v1/apartments/101").header("Authorization", "Bearer " + login("bql_test"))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"areaM2\":71.5}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.areaM2").value(71.5));
@@ -303,25 +302,11 @@ class AuthFlowTest {
     static class Fixtures {
         @Bean @Primary PasswordEncoder fastTestPasswords() { return new BCryptPasswordEncoder(4); }
         @Bean @Primary MutableClock testClock() { return new MutableClock(); }
-        @Bean WriteProbe writeProbe(JdbcTemplate jdbc) { return new WriteProbe(jdbc); }
+        @Bean FailureProbe failureProbe() { return new FailureProbe(); }
     }
 
-    // This controller is a security integration fixture, never part of the production application/T7.
     @RestController
-    static class WriteProbe {
-        private final JdbcTemplate jdbc;
-        WriteProbe(JdbcTemplate jdbc) { this.jdbc = jdbc; }
-
-        @PatchMapping("/api/v1/apartments/{id}")
-        Map<String, Object> update(@PathVariable long id, @RequestBody Map<String, Double> body) {
-            int changed = jdbc.update("UPDATE apartments SET area_m2=? WHERE id=?", body.get("areaM2"), id);
-            if (changed == 0) {
-                throw new ApiException(org.springframework.http.HttpStatus.NOT_FOUND,
-                        "APARTMENT_NOT_FOUND", "Không tìm thấy căn hộ.", null);
-            }
-            return Map.of("id", id, "areaM2", body.get("areaM2"));
-        }
-
+    static class FailureProbe {
         @GetMapping("/api/v1/apartments/failure")
         void failure() { throw new IllegalStateException("sensitive-internal-marker"); }
     }

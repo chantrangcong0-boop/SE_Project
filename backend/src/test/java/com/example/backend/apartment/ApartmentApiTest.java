@@ -1,11 +1,14 @@
 package com.example.backend.apartment;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -118,6 +121,65 @@ class ApartmentApiTest {
             mvc.perform(get(path).header("Authorization", "Bearer " + "a".repeat(43)))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
         }
+    }
+
+    @Test
+    void bqlCanCreateUpdateAndDeleteAnEmptyApartment() throws Exception {
+        String authorization = bearer("bql");
+        var created = mvc.perform(post("/api/v1/apartments").header("Authorization", authorization)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"code":" a,104 ","areaM2":62.5}
+                        """))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value("A,104"))
+            .andExpect(jsonPath("$.areaM2").value(62.5)).andReturn().getResponse();
+        String path = created.getHeader("Location");
+        mvc.perform(get("/api/v1/apartments").param("code", "a,104").header("Authorization", authorization))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].code").value("A,104"));
+        mvc.perform(patch(path).header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                        {"areaM2":71.25}
+                        """))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("A,104"))
+            .andExpect(jsonPath("$.areaM2").value(71.25));
+        mvc.perform(get(path).header("Authorization", bearer("accountant")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.areaM2").value(71.25));
+        mvc.perform(delete(path).header("Authorization", authorization))
+            .andExpect(status().isNoContent());
+        mvc.perform(get(path).header("Authorization", authorization))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void rejectsDuplicateCodeInvalidAreaAndCodeChanges() throws Exception {
+        String authorization = bearer("bql");
+        mvc.perform(post("/api/v1/apartments").header("Authorization", authorization)
+                    .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"code":" a101 ","areaM2":70}
+                        """))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_APARTMENT_CODE"));
+        for (String body : List.of("{}", "{\"areaM2\":0}", "{\"areaM2\":1.001}",
+                "{\"areaM2\":1000000}", "{\"areaM2\":\"71.5\"}", "{\"code\":\"NEW\",\"areaM2\":71}")) {
+            mvc.perform(patch("/api/v1/apartments/101").header("Authorization", authorization)
+                    .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        }
+        mvc.perform(get("/api/v1/apartments/101").header("Authorization", authorization))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("A101"))
+            .andExpect(jsonPath("$.areaM2").value(70));
+    }
+
+    @Test
+    void deletePreservesResidentsAndRequiresBql() throws Exception {
+        String path = "/api/v1/apartments/101";
+        mvc.perform(delete(path)).andExpect(status().isUnauthorized());
+        mvc.perform(delete(path).header("Authorization", bearer("accountant"))).andExpect(status().isForbidden());
+        String authorization = bearer("bql");
+        mvc.perform(delete(path).header("Authorization", authorization))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APARTMENT_HAS_RESIDENTS"));
+        mvc.perform(get(path + "/residents").header("Authorization", authorization))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(delete("/api/v1/apartments/999").header("Authorization", authorization))
+            .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("APARTMENT_NOT_FOUND"));
     }
 
     private String bearer(String username) throws Exception {
