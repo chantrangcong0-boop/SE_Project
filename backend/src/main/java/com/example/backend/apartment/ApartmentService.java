@@ -86,6 +86,10 @@ public class ApartmentService {
         } catch (DataIntegrityViolationException ex) {
             if (ex.getMostSpecificCause() instanceof SQLException sql
                     && (sql.getErrorCode() == 1451 || "23503".equals(sql.getSQLState()))) {
+                if (sql.getMessage().toLowerCase(java.util.Locale.ROOT).contains("fk_billing_targets_apartment")) {
+                    throw new ApiException(HttpStatus.CONFLICT, "APARTMENT_HAS_BILLING_TARGETS",
+                            "Không thể xóa căn hộ đang được dùng để tính phí.", null);
+                }
                 throw apartmentHasResidents();
             }
             throw ex;
