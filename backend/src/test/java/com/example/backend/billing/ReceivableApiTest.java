@@ -1,0 +1,231 @@
+package com.example.backend.billing;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import javax.sql.DataSource;
+import com.example.backend.auth.UserDto;
+import com.example.backend.security.TokenStore;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:sprint2;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class ReceivableApiTest {
+    private static final String ROOT = "/api/v1/receivables";
+    private static final String DEMO = "{\"periodId\":1,\"feeTypeId\":1}";
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired DataSource dataSource;
+    @Autowired TokenStore tokens;
+
+    @BeforeAll
+    void migrate() {
+        var migration = new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql"));
+        new ResourceDatabasePopulator(migration).execute(dataSource);
+    }
+
+    @BeforeEach
+    void seed() {
+        for (String table : List.of("receivables", "billing_targets", "billing_period_fees", "billing_periods",
+                "fee_rates", "fee_types", "app_users", "apartments")) {
+            jdbc.update("DELETE FROM " + table);
+        }
+        jdbc.update("INSERT INTO apartments (id,code,area_m2) VALUES (101,'A101',70),(102,'A102',62.50)");
+        jdbc.update("INSERT INTO app_users (id,username,password_hash,role_code) VALUES "
+                + "(1,'bql','unused','BQL'),(2,'accountant','unused','ACCOUNTANT')");
+        jdbc.update("INSERT INTO fee_types (id,code,name,calculation_method) VALUES "
+                + "(1,'DEMO-AREA','Area','per_m2'),(2,'DEMO-FIXED','Fixed','fixed')");
+        jdbc.update("INSERT INTO fee_rates (id,fee_type_id,unit_price_vnd,effective_from) VALUES "
+                + "(1,1,7000,'2000-01-01'),(2,2,120000,'2000-01-01')");
+        jdbc.update("INSERT INTO billing_periods VALUES "
+                + "(1,'2026-10','2026-10-01','2026-11-01','OPEN'),(2,'2026-11','2026-11-01','2026-12-01','OPEN')");
+        jdbc.update("INSERT INTO billing_period_fees VALUES (1,1),(1,2),(2,1)");
+        jdbc.update("INSERT INTO billing_targets VALUES (1,1,101),(1,1,102),(1,2,101),(2,1,101)");
+    }
+
+    @Test
+    void tc203A101PreviewIssueAndStoredSnapshot() throws Exception {
+        String auth = bearer(2, "accountant", "ACCOUNTANT");
+        call("/preview", DEMO, auth).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].apartmentCode").value("A101"))
+                .andExpect(jsonPath("$.items[0].areaM2").value(70))
+                .andExpect(jsonPath("$.items[0].amountVnd").value(490000))
+                .andExpect(jsonPath("$.items[1].amountVnd").value(437500))
+                .andExpect(jsonPath("$.issues").isEmpty())
+                .andExpect(jsonPath("$.totalVnd").value(927500));
+        assertEquals(0, count());
+        call("/issue", DEMO, auth).andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].apartmentId").value(101))
+                .andExpect(jsonPath("$[0].periodCode").value("2026-10"))
+                .andExpect(jsonPath("$[0].feeCode").value("DEMO-AREA"))
+                .andExpect(jsonPath("$[0].issuedBy").value(2))
+                .andExpect(jsonPath("$[0].issuedAt").isString())
+                .andExpect(jsonPath("$[0].status").value("UNPAID"));
+        assertEquals(2, count());
+        assertEquals(new BigDecimal("490000"), jdbc.queryForObject(
+                "SELECT amount_vnd FROM receivables WHERE apartment_id=101", BigDecimal.class));
+        jdbc.update("UPDATE apartments SET area_m2=72 WHERE id=101");
+        jdbc.update("UPDATE fee_rates SET unit_price_vnd=8000 WHERE id=1");
+        mvc.perform(get(ROOT).param("periodId", "1").header("Authorization", auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].areaM2").value(70))
+                .andExpect(jsonPath("$[0].unitPriceVnd").value(7000))
+                .andExpect(jsonPath("$[0].amountVnd").value(490000));
+        mvc.perform(get(ROOT).param("periodId", "2").header("Authorization", auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void tc204RepeatReturnsConflictAndKeepsOriginalRows() throws Exception {
+        String auth = bearer(1, "bql", "BQL");
+        call("/issue", DEMO, auth).andExpect(status().isCreated());
+        List<Long> initialIds = jdbc.queryForList("SELECT id FROM receivables ORDER BY id", Long.class);
+        call("/issue", DEMO, auth).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ALREADY_ISSUED"));
+        assertEquals(initialIds, jdbc.queryForList("SELECT id FROM receivables ORDER BY id", Long.class));
+        call("/issue", "{\"periodId\":2,\"feeTypeId\":1}", auth).andExpect(status().isCreated());
+        assertEquals(3, count());
+    }
+
+    @Test
+    void tc205ConcurrentRequestsAndDatabaseUniqueness() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String accountant = bearer(2, "accountant", "ACCOUNTANT");
+        var barrier = new CyclicBarrier(2);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return call("/issue", DEMO, bql).andReturn().getResponse().getStatus();
+            });
+            var second = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return call("/issue", DEMO, accountant).andReturn().getResponse().getStatus();
+            });
+            assertEquals(List.of(201, 409), List.of(first.get(15, TimeUnit.SECONDS),
+                    second.get(15, TimeUnit.SECONDS)).stream().sorted().toList());
+        }
+        assertEquals(2, count());
+        assertThrows(DuplicateKeyException.class, () -> jdbc.update("""
+                INSERT INTO receivables (billing_period_id,fee_type_id,apartment_id,fee_rate_id,calculation_method,
+                  area_m2,unit_price_vnd,amount_vnd,issued_at_utc,issued_by,status)
+                SELECT billing_period_id,fee_type_id,apartment_id,fee_rate_id,calculation_method,
+                  area_m2,unit_price_vnd,amount_vnd,issued_at_utc,issued_by,status
+                FROM receivables WHERE apartment_id = 101
+                """));
+        assertEquals(2, count());
+    }
+
+    @Test
+    void tc206RolesAllowedAndMissingOrUnauthorizedRoleDenied() throws Exception {
+        mvc.perform(post(ROOT + "/issue").contentType(MediaType.APPLICATION_JSON).content(DEMO))
+                .andExpect(status().isUnauthorized());
+        call("/issue", DEMO, bearer(1, "restricted", "OTHER")).andExpect(status().isForbidden());
+        assertEquals(0, count());
+        call("/issue", DEMO, bearer(1, "bql", "BQL")).andExpect(status().isCreated());
+        call("/issue", "{\"periodId\":1,\"feeTypeId\":2}", bearer(2, "accountant", "ACCOUNTANT"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$[0].amountVnd").value(120000))
+                .andExpect(jsonPath("$[0].areaM2").doesNotExist());
+        assertEquals(3, count());
+    }
+
+    @Test
+    void tc207InvalidSelectionOrFeeStateLeavesDataUnchanged() throws Exception {
+        String auth = bearer(1, "bql", "BQL");
+        call("/issue", "{\"periodId\":0}", auth).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("periodId"));
+        call("/issue", "{\"periodId\":1}", auth).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("feeTypeId"));
+        call("/issue", "{\"periodId\":2,\"feeTypeId\":2}", auth).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PERIOD_FEE_NOT_FOUND"));
+        jdbc.update("UPDATE billing_periods SET status='CLOSED' WHERE id=1");
+        call("/issue", DEMO, auth).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NOT_ISSUABLE"));
+        jdbc.update("UPDATE billing_periods SET status='OPEN' WHERE id=1");
+        jdbc.update("UPDATE fee_types SET active=false WHERE id=1");
+        call("/issue", DEMO, auth).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NOT_ISSUABLE"));
+        jdbc.update("UPDATE fee_types SET active=true WHERE id=1");
+        jdbc.update("DELETE FROM billing_targets WHERE billing_period_id=1 AND fee_type_id=1");
+        call("/issue", DEMO, auth).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NO_BILLING_TARGETS"));
+        mvc.perform(get(ROOT).param("periodId", "999").header("Authorization", auth))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PERIOD_NOT_FOUND"));
+        assertEquals(0, count());
+    }
+
+    @Test
+    void tc208MissingOrAmbiguousRateLeavesDataUnchanged() throws Exception {
+        String auth = bearer(1, "bql", "BQL");
+        jdbc.update("UPDATE fee_rates SET effective_to='2000-02-01' WHERE id=1");
+        call("/issue", DEMO, auth).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RATE_NOT_EFFECTIVE"));
+        jdbc.update("UPDATE fee_rates SET effective_to=NULL WHERE id=1");
+        jdbc.update("INSERT INTO fee_rates VALUES (3,1,8000,'2001-01-01',NULL)");
+        call("/issue", DEMO, auth).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RATE_AMBIGUOUS"));
+        assertEquals(0, count());
+    }
+
+    @Test
+    void tc209PreviewShowsFractionalAmountAndEntireIssuanceFails() throws Exception {
+        String auth = bearer(1, "bql", "BQL");
+        jdbc.update("UPDATE fee_rates SET unit_price_vnd=7001 WHERE id=1");
+        call("/preview", DEMO, auth).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].apartmentCode").value("A101"))
+                .andExpect(jsonPath("$.issues[0].apartmentCode").value("A102"))
+                .andExpect(jsonPath("$.issues[0].field").value("amountVnd"));
+        call("/issue", DEMO, auth).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_RECEIVABLES"));
+        assertEquals(0, count());
+    }
+
+    @Test
+    void tc210ApartmentReferencedByBillingCannotBeDeleted() throws Exception {
+        mvc.perform(delete("/api/v1/apartments/101").header("Authorization", bearer(1, "bql", "BQL")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("APARTMENT_HAS_BILLING_TARGETS"));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM apartments", Integer.class));
+    }
+
+    private ResultActions call(String path, String body, String auth) throws Exception {
+        MockHttpServletRequestBuilder request = post(ROOT + path).contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", auth).content(body);
+        return mvc.perform(request);
+    }
+
+    private String bearer(long id, String username, String role) {
+        return "Bearer " + tokens.issue(new UserDto(id, username, role)).value();
+    }
+
+    private int count() {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM receivables", Integer.class);
+    }
+}

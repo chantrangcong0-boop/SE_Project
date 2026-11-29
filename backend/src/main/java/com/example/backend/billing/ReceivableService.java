@@ -1,0 +1,185 @@
+package com.example.backend.billing;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import com.example.backend.common.ApiException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+class ReceivableService {
+    private static final ZoneId BILLING_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final String SELECT_RECEIVABLES = """
+            SELECT r.*, a.code AS apartment_code, f.code AS fee_code, p.period_code
+            FROM receivables r
+            JOIN apartments a ON a.id = r.apartment_id
+            JOIN fee_types f ON f.id = r.fee_type_id
+            JOIN billing_periods p ON p.id = r.billing_period_id
+            WHERE r.billing_period_id = ?
+            """;
+    private static final RowMapper<Receivable> RECEIVABLE = (rs, row) -> new Receivable(
+            rs.getLong("id"), rs.getLong("billing_period_id"), rs.getString("period_code"),
+            rs.getLong("fee_type_id"), rs.getString("fee_code"),
+            rs.getLong("apartment_id"), rs.getString("apartment_code"),
+            rs.getLong("fee_rate_id"), rs.getString("calculation_method"), rs.getBigDecimal("area_m2"),
+            rs.getBigDecimal("unit_price_vnd"), rs.getBigDecimal("amount_vnd"), rs.getString("status"),
+            rs.getObject("issued_at_utc", LocalDateTime.class).toInstant(ZoneOffset.UTC), rs.getLong("issued_by"));
+
+    private final JdbcTemplate jdbc;
+    private final Clock clock;
+
+    ReceivableService(JdbcTemplate jdbc, Clock clock) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    public Preview preview(Long periodId, Long feeTypeId) {
+        requireId("periodId", periodId);
+        requireId("feeTypeId", feeTypeId);
+        return calculate(periodId, feeTypeId, LocalDate.now(clock.withZone(BILLING_ZONE)));
+    }
+
+    @Transactional
+    public List<Receivable> issue(Long periodId, Long feeTypeId, long issuedBy) {
+        requireId("periodId", periodId);
+        requireId("feeTypeId", feeTypeId);
+        // Serialize issuances for the same period and fee before reading existing receivables.
+        requirePeriodFee(jdbc.queryForList("""
+                SELECT fee_type_id FROM billing_period_fees
+                WHERE billing_period_id = ? AND fee_type_id = ? FOR UPDATE
+                """, Long.class, periodId, feeTypeId));
+        Instant now = clock.instant();
+        Preview preview = calculate(periodId, feeTypeId, now.atZone(BILLING_ZONE).toLocalDate());
+        if (!preview.issues().isEmpty()) {
+            throw conflict("INVALID_RECEIVABLES", "Có khoản phải thu không hợp lệ. Hãy xem lại bản tính trước.");
+        }
+        LocalDateTime utc = LocalDateTime.ofInstant(now, ZoneOffset.UTC);
+        List<Object[]> parameters = preview.items().stream()
+                .map(item -> new Object[] {periodId, feeTypeId, item.apartmentId(), preview.rateId(),
+                        preview.calculationMethod(), item.areaM2(), preview.unitPriceVnd(), item.amountVnd(),
+                        utc, issuedBy}).toList();
+        try {
+            jdbc.batchUpdate("""
+                    INSERT INTO receivables (billing_period_id, fee_type_id, apartment_id, fee_rate_id,
+                        calculation_method, area_m2, unit_price_vnd, amount_vnd, issued_at_utc, issued_by, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'UNPAID')
+                    """, parameters);
+        } catch (DuplicateKeyException ex) {
+            throw alreadyIssued();
+        }
+        return jdbc.query(SELECT_RECEIVABLES + " AND r.fee_type_id = ? ORDER BY a.code, r.id",
+                RECEIVABLE, periodId, feeTypeId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Receivable> list(Long periodId) {
+        requireId("periodId", periodId);
+        if (jdbc.queryForList("SELECT id FROM billing_periods WHERE id = ?", Long.class, periodId).isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "PERIOD_NOT_FOUND", "Không tìm thấy kỳ thu.", "periodId");
+        }
+        return jdbc.query(SELECT_RECEIVABLES + " ORDER BY a.code, f.code, r.id", RECEIVABLE, periodId);
+    }
+
+    private Preview calculate(long periodId, long feeTypeId, LocalDate rateDate) {
+        List<Configuration> configurations = jdbc.query("""
+                SELECT p.period_code, p.status, f.code, f.calculation_method, f.active
+                FROM billing_period_fees pf
+                JOIN billing_periods p ON p.id = pf.billing_period_id
+                JOIN fee_types f ON f.id = pf.fee_type_id
+                WHERE pf.billing_period_id = ? AND pf.fee_type_id = ?
+                """, (rs, row) -> new Configuration(rs.getString("period_code"), rs.getString("status"),
+                        rs.getString("code"), rs.getString("calculation_method"), rs.getBoolean("active")),
+                periodId, feeTypeId);
+        requirePeriodFee(configurations);
+        Configuration config = configurations.getFirst();
+        if (!jdbc.queryForList("""
+                SELECT id FROM receivables WHERE billing_period_id = ? AND fee_type_id = ? LIMIT 1
+                """, Long.class, periodId, feeTypeId).isEmpty()) {
+            throw alreadyIssued();
+        }
+        if (!"OPEN".equals(config.periodStatus()) || !config.feeActive()) {
+            throw conflict("NOT_ISSUABLE", "Kỳ thu đã đóng hoặc loại phí đã ngừng sử dụng.");
+        }
+        List<Rate> rates = jdbc.query("""
+                SELECT id, unit_price_vnd FROM fee_rates WHERE fee_type_id = ? AND effective_from <= ?
+                AND (effective_to IS NULL OR effective_to > ?) LIMIT 2
+                """, (rs, row) -> new Rate(rs.getLong("id"), rs.getBigDecimal("unit_price_vnd")),
+                feeTypeId, rateDate, rateDate);
+        if (rates.isEmpty()) {
+            throw conflict("RATE_NOT_EFFECTIVE", "Không có đơn giá hiệu lực tại ngày phát hành.");
+        }
+        if (rates.size() > 1) {
+            throw conflict("RATE_AMBIGUOUS", "Có nhiều đơn giá hiệu lực tại ngày phát hành.");
+        }
+        Rate rate = rates.getFirst();
+        List<Target> targets = jdbc.query("""
+                SELECT a.id, a.code, a.area_m2 FROM billing_targets t JOIN apartments a ON a.id = t.apartment_id
+                WHERE t.billing_period_id = ? AND t.fee_type_id = ? ORDER BY a.code, a.id
+                """, (rs, row) -> new Target(rs.getLong("id"), rs.getString("code"), rs.getBigDecimal("area_m2")),
+                periodId, feeTypeId);
+        if (targets.isEmpty()) {
+            throw conflict("NO_BILLING_TARGETS", "Kỳ và loại phí chưa có căn hộ áp dụng.");
+        }
+        List<Quote> items = new ArrayList<>();
+        List<Issue> issues = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
+        for (Target target : targets) {
+            BigDecimal area = "per_m2".equals(config.method()) ? target.areaM2() : null;
+            try {
+                BigDecimal amount = FeeCalculation.amount(config.method(), rate.price(), area);
+                items.add(new Quote(target.id(), target.code(), area, amount));
+                total = total.add(amount);
+            } catch (ApiException ex) {
+                issues.add(new Issue(target.id(), target.code(), ex.getField(), ex.getMessage()));
+            }
+        }
+        return new Preview(periodId, config.periodCode(), feeTypeId, config.feeCode(), config.method(),
+                rateDate, rate.id(), rate.price(), items, issues, total);
+    }
+
+    private static void requireId(String field, Long id) {
+        if (id == null || id <= 0) {
+            throw ApiException.validation(field, "Mã định danh phải là số nguyên dương.");
+        }
+    }
+
+    private static void requirePeriodFee(List<?> rows) {
+        if (rows.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "PERIOD_FEE_NOT_FOUND",
+                    "Không tìm thấy loại phí áp dụng cho kỳ đã chọn.", null);
+        }
+    }
+
+    private static ApiException alreadyIssued() {
+        return conflict("ALREADY_ISSUED", "Khoản phải thu cho kỳ và loại phí này đã được phát hành.");
+    }
+
+    private static ApiException conflict(String code, String message) {
+        return new ApiException(HttpStatus.CONFLICT, code, message, null);
+    }
+
+    record Preview(long periodId, String periodCode, long feeTypeId, String feeCode, String calculationMethod,
+            LocalDate rateDate, long rateId, BigDecimal unitPriceVnd, List<Quote> items,
+            List<Issue> issues, BigDecimal totalVnd) { }
+    record Quote(long apartmentId, String apartmentCode, BigDecimal areaM2, BigDecimal amountVnd) { }
+    record Issue(long apartmentId, String apartmentCode, String field, String message) { }
+    record Receivable(long id, long periodId, String periodCode, long feeTypeId, String feeCode,
+            long apartmentId, String apartmentCode, long rateId, String calculationMethod, BigDecimal areaM2,
+            BigDecimal unitPriceVnd, BigDecimal amountVnd, String status, Instant issuedAt, long issuedBy) { }
+    private record Configuration(String periodCode, String periodStatus, String feeCode, String method,
+            boolean feeActive) { }
+    private record Rate(long id, BigDecimal price) { }
+    private record Target(long id, String code, BigDecimal areaM2) { }
+}

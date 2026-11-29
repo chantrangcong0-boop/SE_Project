@@ -72,6 +72,10 @@ public class SecurityConfig {
                     .hasRole("BQL")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/apartments/*")
                     .hasRole("BQL")
+                .requestMatchers(HttpMethod.GET, "/api/v1/receivables")
+                    .hasAnyRole("BQL", "ACCOUNTANT")
+                .requestMatchers(HttpMethod.POST, "/api/v1/receivables/preview", "/api/v1/receivables/issue")
+                    .hasAnyRole("BQL", "ACCOUNTANT")
                 .anyRequest().denyAll())
             .addFilterBefore(new BearerTokenFilter(tokens), UsernamePasswordAuthenticationFilter.class);
         return http.build();
