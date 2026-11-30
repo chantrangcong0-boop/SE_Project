@@ -49,6 +49,9 @@ async function selectDemo(page, value) {
 async function preview(page) {
   await button(page, 'Xem trước').click()
   await heading(page, 'Bản tính trước')
+  const previewHeading = page.getByRole('heading', { name: 'Bản tính trước', exact: true })
+  await previewHeading.and(page.locator(':focus')).waitFor()
+  await page.getByText(/^Ngày áp giá .*Theo ngày thực hiện, giờ Việt Nam$/).waitFor()
   await text(page, amount)
 }
 
@@ -65,7 +68,25 @@ async function expectIssued(page) {
 try {
   const bql = await signIn('demo_bql', bqlPassword)
   const accountant = await signIn('demo_ketoan', accountantPassword)
+  await button(bql, 'Căn hộ').click()
   await bql.getByRole('row').filter({ hasText: 'A101' }).waitFor()
+  await button(bql, 'Thêm căn hộ').click()
+  await bql.locator('input[name="code"]:focus').waitFor()
+  await button(bql, 'Hủy').click()
+  await button(bql, 'Thêm căn hộ').and(bql.locator(':focus')).waitFor()
+  await bql.getByPlaceholder('Nhập mã căn hộ').fill('a10')
+  await button(bql, 'Tìm kiếm').click()
+  await text(bql, '2 kết quả cho “A10”')
+  await bql.getByLabel('Sắp xếp căn hộ').selectOption('area-asc')
+  assert.deepEqual(await bql.locator('tbody tr').allTextContents().then((rows) => rows.map((item) => item.match(/A10[12]/)?.[0])), ['A102', 'A101'])
+
+  await bql.keyboard.press('Control+k')
+  const quickSearch = bql.getByRole('combobox', { name: 'Tên trang hoặc mã căn hộ' })
+  await quickSearch.fill('kỳ')
+  await quickSearch.press('ArrowDown')
+  assert.equal(await bql.getByRole('option', { name: 'Kỳ thu' }).getAttribute('aria-selected'), 'true')
+  await quickSearch.press('Enter')
+  await heading(bql, periodMenu)
   await button(bql, feeMenu).click()
   await button(bql, 'Thêm loại phí').click()
   await bql.getByLabel('Mã phí').fill('S2-UI')
@@ -100,11 +121,21 @@ try {
   await button(bql, 'Tạo kỳ thu').click()
   await bql.getByLabel('Tháng thu').fill('2027-01')
   await bql.getByRole('checkbox', { name: /S2-UI/ }).check()
-  await bql.getByRole('group', { name: 'Căn hộ áp dụng · S2-UI' }).getByRole('checkbox', { name: 'A101' }).check()
+  const picker = bql.getByRole('group', { name: 'Căn hộ áp dụng · S2-UI' })
+  await picker.getByLabel('Tìm theo mã căn hộ').fill('a10')
+  await picker.getByRole('button', { name: 'Chọn tất cả kết quả' }).click()
+  await picker.getByText('Đã chọn 2 căn · 2 kết quả').waitFor()
   await button(bql, 'Lưu kỳ thu').click()
   await text(bql, 'Đã tạo kỳ thu 2027-01.')
-  await row(bql, '2027-01').getByText('S2-UI · A101').waitFor()
-  console.log('TC-S2-13: created monthly period with fee and A101; reloaded from API')
+  await row(bql, '2027-01').getByText('S2-UI · A101, A102', { exact: true }).waitFor()
+  await row(bql, '2027-01').getByRole('button', { name: 'Sửa phạm vi' }).click()
+  await picker.getByLabel('Tìm theo mã căn hộ').fill('a102')
+  await picker.getByRole('button', { name: 'Bỏ chọn kết quả' }).click()
+  await picker.getByText('Đã chọn 1 căn · 1 kết quả').waitFor()
+  await button(bql, 'Lưu phạm vi').click()
+  await text(bql, 'Đã cập nhật phạm vi kỳ 2027-01.')
+  await row(bql, '2027-01').getByText('S2-UI · A101', { exact: true }).waitFor()
+  console.log('TC-S2-13: bulk creation, filtered scope edit and persisted targets')
 
   await button(accountant, feeMenu).click()
   const demoFee = row(accountant, selectedFee)
@@ -116,6 +147,7 @@ try {
   await button(accountant, periodMenu).click()
   await row(accountant, '2027-01').getByText('S2-UI · A101').waitFor()
   assert.equal(await button(accountant, 'Tạo kỳ thu').count(), 0)
+  assert.equal(await button(accountant, 'Sửa phạm vi').count(), 0)
 
   const login = await accountant.request.post(api + '/auth/login', {
     data: { username: 'demo_ketoan', password: accountantPassword },
@@ -134,7 +166,7 @@ try {
   const before = await snapshot()
   for (const [method, path] of [
     ['POST', '/fees'], ['PATCH', '/fees/1'], ['POST', '/fees/1/rates'],
-    ['PATCH', '/fees/1/rates/1'], ['POST', '/periods'],
+    ['PATCH', '/fees/1/rates/1'], ['POST', '/periods'], ['PATCH', '/periods/1/scope'],
   ]) {
     const response = await accountant.request.fetch(config + path, { method, headers, data: {} })
     assert.equal(response.status(), 403, method + ' ' + path)
@@ -144,15 +176,29 @@ try {
 
   await selectDemo(bql, '1')
   await selectDemo(accountant, '1')
+  await button(accountant, feeMenu).click()
+  await accountant.goBack()
+  await heading(accountant, receivableMenu)
+  await accountant.getByLabel('Loại phí áp dụng').locator('option[value="1"]').waitFor({ state: 'attached' })
+  assert.equal(await accountant.getByLabel('Kỳ thu', { exact: true }).inputValue(), '1')
+  assert.equal(await accountant.getByLabel('Loại phí áp dụng').inputValue(), '1')
   await text(accountant, 'Kỳ này chưa có khoản phải thu.')
   await preview(bql)
   await preview(accountant)
   await capture(accountant, 'sprint2-preview.png')
   await button(accountant, 'Phát hành khoản phải thu').click()
   const confirmation = accountant.getByRole('dialog', { name: 'Xác nhận phát hành' })
+  await confirmation.getByText(/Ngày áp giá/).waitFor()
   await confirmation.getByRole('button', { name: 'Xác nhận phát hành', exact: true }).click()
   await text(accountant, 'Đã phát hành 2 khoản cho kỳ 2026-10.')
   await expectIssued(accountant)
+  await accountant.getByLabel('Tìm căn hộ trong danh sách').fill('a101')
+  await accountant.getByLabel('Lọc loại phí trong danh sách').selectOption(selectedFee)
+  await text(accountant, 'Hiển thị 1/2 khoản của kỳ.')
+  await text(accountant, '927.500 đ')
+  assert.equal(await row(accountant, 'A102').count(), 0)
+  await accountant.getByLabel('Tìm căn hộ trong danh sách').clear()
+  await accountant.getByLabel('Lọc loại phí trong danh sách').selectOption('')
   await capture(accountant, 'sprint2-issued.png')
   await button(bql, 'Phát hành khoản phải thu').click()
   await bql.getByRole('dialog').getByRole('button', { name: 'Xác nhận phát hành', exact: true }).click()
@@ -214,6 +260,8 @@ try {
   await text(bql, 'Đã phát hành 1 khoản cho kỳ 2027-01.')
   const freshAmounts = await bql.request.get(newPeriodUrl, { headers: bqlHeaders })
   assert.deepEqual((await freshAmounts.json()).map(({ amountVndExact }) => amountVndExact), ['127000'])
+  await button(bql, periodMenu).click()
+  await row(bql, '2027-01').getByText('Đã khóa phạm vi').waitFor()
   console.log('TC-S2-15: BQL rejected outdated confirmation, recalculated after rate change and then published')
 
   await accountant.route('**/api/v1/receivables?periodId=1', (route) => route.abort(), { times: 1 })

@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { billingRequest, billingRoutes, useBillingData } from '../api/billingApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
 import { area, dateLabel, issuedTime, methodLabel, money } from '../components/billingPresentation.js'
 import { Icon } from '../components/Icon.jsx'
+import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 
 function ReceivablesList({ resource, code }) {
+  const [apartmentQuery, setApartmentQuery] = useState('')
+  const [feeFilter, setFeeFilter] = useState('')
   return (
     <section className="content-card">
       <div className="card-header"><div><h2>Khoản phải thu đã phát hành</h2><p>Kỳ {code}</p></div>
@@ -13,15 +16,30 @@ function ReceivablesList({ resource, code }) {
       </div>
       <DataState resource={resource} loading="Đang tải khoản phải thu…" empty="Kỳ này chưa có khoản phải thu.">{(rows) => {
         const total = rows.reduce((sum, row) => sum + BigInt(row.amountVndExact), 0n)
+        const feeCodes = [...new Set(rows.map((row) => row.feeCode))].sort()
+        const filtered = rows.filter((row) => normalizeApartmentCode(row.apartmentCode).includes(normalizeApartmentCode(apartmentQuery))
+          && (!feeFilter || row.feeCode === feeFilter))
         return <>
           <dl className="billing-summary">
             <div><dt>Số khoản của kỳ</dt><dd>{rows.length}</dd></div>
             <div><dt>Tổng phải thu của kỳ</dt><dd>{money(total)}</dd></div>
           </dl>
-          <div className="table-scroll"><table className="data-table billing-table">
+          <div className="billing-form billing-list-filters">
+            <div className="billing-grid">
+              <Field label="Tìm căn hộ trong danh sách" name="apartmentQuery">{(props) =>
+                <input {...props} type="search" value={apartmentQuery} onChange={(event) => setApartmentQuery(event.target.value)} />}</Field>
+              <Field label="Lọc loại phí trong danh sách" name="feeFilter">{(props) =>
+                <select {...props} value={feeFilter} onChange={(event) => setFeeFilter(event.target.value)}>
+                  <option value="">Tất cả loại phí</option>
+                  {feeCodes.map((item) => <option key={item} value={item}>{item}</option>)}
+                </select>}</Field>
+            </div>
+            {(apartmentQuery || feeFilter) && <p role="status">Hiển thị {filtered.length}/{rows.length} khoản của kỳ.</p>}
+          </div>
+          {filtered.length ? <div className="table-scroll"><table className="data-table billing-table">
             <thead><tr><th scope="col">Căn hộ</th><th scope="col">Loại phí</th><th scope="col">Số phải thu</th>
               <th scope="col">Trạng thái</th><th scope="col">Dữ liệu lúc phát hành</th></tr></thead>
-            <tbody>{rows.map((row) => <tr key={row.id}>
+            <tbody>{filtered.map((row) => <tr key={row.id}>
               <th scope="row">{row.apartmentCode}</th><td>{row.feeCode}</td><td>{money(row.amountVndExact)}</td>
               <td><span className="billing-status">{row.status === 'UNPAID' ? 'Chưa thanh toán' : row.status}</span></td>
               <td><details><summary>Chi tiết {row.apartmentCode} · {row.feeCode}</summary><dl className="billing-detail">
@@ -29,9 +47,10 @@ function ReceivablesList({ resource, code }) {
                 <dt>Diện tích</dt><dd>{area(row.areaM2)}</dd>
                 <dt>Đơn giá</dt><dd>{money(row.unitPriceVnd)}{row.calculationMethod === 'per_m2' ? '/m²' : '/căn'}</dd>
                 <dt>Phát hành lúc</dt><dd>{issuedTime(row.issuedAt)}</dd>
+                <dt>Người phát hành</dt><dd>Tài khoản #{row.issuedBy}</dd>
               </dl></details></td>
             </tr>)}</tbody>
-          </table></div>
+          </table></div> : <BillingNotice>Không có khoản phải thu khớp bộ lọc.</BillingNotice>}
         </>
       }}</DataState>
     </section>
@@ -39,10 +58,14 @@ function ReceivablesList({ resource, code }) {
 }
 
 function Preview({ data, onIssue, pending }) {
+  const title = useRef(null)
+  useEffect(() => { title.current?.focus() }, [data])
   return (
-    <section className="content-card">
-      <div className="card-header"><div><h2>Bản tính trước</h2>
+    <section className="content-card" aria-labelledby="receivable-preview">
+      <div className="card-header"><div><h2 id="receivable-preview" ref={title} tabIndex={-1}
+        aria-describedby="receivable-rate-date">Bản tính trước</h2>
         <p>{data.periodCode} · {data.feeCode} · {money(data.unitPriceVnd)}{data.calculationMethod === 'per_m2' ? '/m²' : '/căn'}</p>
+        <p id="receivable-rate-date">Ngày áp giá {dateLabel(data.rateDate)} · Theo ngày thực hiện, giờ Việt Nam</p>
       </div></div>
       <dl className="billing-summary">
         <div><dt>Số căn tính được</dt><dd>{data.items.length}</dd></div>
@@ -66,21 +89,21 @@ function Preview({ data, onIssue, pending }) {
   )
 }
 
-export function ReceivablesPage({ role, initialPeriodId }) {
+export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelectionChange }) {
   const periods = useBillingData(billingRoutes.periods)
-  const [periodId, setPeriodId] = useState(initialPeriodId == null ? '' : String(initialPeriodId))
-  const [feeId, setFeeId] = useState('')
-  const period = periods.data?.find((item) => String(item.id) === periodId)
-  const fee = period?.fees.find((item) => String(item.id) === feeId)
+  const period = periods.data?.find((item) => item.id === selectedPeriodId)
+  const fee = period?.fees.find((item) => item.id === selectedFeeId)
   const rows = useBillingData(period ? `${billingRoutes.receivables}?periodId=${period.id}` : null)
   const canIssue = role === 'BQL' || role === 'ACCOUNTANT'
-  const [preview, setPreview] = useState(null)
+  const [calculation, setPreview] = useState(null)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState('')
   const inFlight = useRef(false)
   const dialog = useRef(null)
   const selection = { periodId: period?.id, feeTypeId: fee?.id }
+  const preview = calculation && calculation.periodId === selection.periodId
+    && calculation.feeTypeId === selection.feeTypeId ? calculation : null
   const eligible = !!(canIssue && period?.status === 'OPEN' && fee?.active && fee.targets.length && !fee.issued)
 
   function clearSelectionResult() {
@@ -129,20 +152,25 @@ export function ReceivablesPage({ role, initialPeriodId }) {
         <DataState resource={periods} loading="Đang tải kỳ thu…" empty="Chưa có kỳ thu.">{(options) => (
           <div className="billing-form">
             <fieldset className="billing-grid" disabled={!!pending}>
-              <Field label="Kỳ thu" name="periodId">{(props) => <select {...props} value={periodId}
-                onChange={(event) => { setPeriodId(event.target.value); setFeeId(''); clearSelectionResult() }}>
+              <Field label="Kỳ thu" name="periodId">{(props) => <select {...props} value={period?.id ?? ''}
+                onChange={(event) => { onSelectionChange(event.target.value); clearSelectionResult() }}>
                 <option value="">Chọn kỳ thu</option>{options.map((item) => <option key={item.id} value={item.id}>
                   {item.periodCode} · {item.status === 'OPEN' ? 'Đang mở' : 'Đã đóng'}
                 </option>)}
               </select>}</Field>
-              <Field label="Loại phí áp dụng" name="feeTypeId">{(props) => <select {...props} value={feeId}
-                disabled={!period?.fees.length} onChange={(event) => { setFeeId(event.target.value); clearSelectionResult() }}>
+              <Field label="Loại phí áp dụng" name="feeTypeId">{(props) => <select {...props} value={fee?.id ?? ''}
+                disabled={!period?.fees.length} onChange={(event) => {
+                  onSelectionChange(period.id, event.target.value)
+                  clearSelectionResult()
+                }}>
                 <option value="">Chọn loại phí</option>{period?.fees.map((item) => <option key={item.id} value={item.id}>
                   {item.code} · {item.name}
                 </option>)}
               </select>}</Field>
             </fieldset>
             {period && <p>Kỳ {period.periodCode} · {dateLabel(period.startsOn)} đến trước {dateLabel(period.endsBefore)}</p>}
+            {selectedPeriodId && !period && <p role="status">Không tìm thấy kỳ thu trong liên kết.</p>}
+            {period && selectedFeeId && !fee && <p role="status">Loại phí trong liên kết không còn áp dụng cho kỳ này.</p>}
             {period && !period.fees.length && <p>Kỳ này chưa có loại phí áp dụng.</p>}
             {fee && <p>Phạm vi {fee.targets.length} căn hộ{fee.targets.length ? ` · ${fee.targets.map((item) => item.code).join(', ')}` : ''}</p>}
             {fee?.issued && <p>Loại phí đã phát hành cho kỳ này.</p>}
@@ -158,11 +186,12 @@ export function ReceivablesPage({ role, initialPeriodId }) {
       </section>
       {preview && <Preview data={preview} pending={pending}
         onIssue={eligible ? () => dialog.current.showModal() : null} />}
-      {period && <ReceivablesList resource={rows} code={period.periodCode} />}
+      {period && <ReceivablesList key={period.id} resource={rows} code={period.periodCode} />}
       <dialog ref={dialog} className="billing-dialog" aria-labelledby="issue-confirmation"
         onCancel={(event) => { if (inFlight.current) event.preventDefault() }}>
         <h2 id="issue-confirmation">Xác nhận phát hành</h2>
-        {preview && <p>Kỳ {preview.periodCode} · {preview.feeCode} · {preview.items.length} khoản · {money(preview.totalVndExact)}</p>}
+        {preview && <p>Kỳ {preview.periodCode} · {preview.feeCode} · {preview.items.length} khoản · {money(preview.totalVndExact)}
+          <br />Ngày áp giá {dateLabel(preview.rateDate)}</p>}
         <div className="billing-actions">
           <button type="button" autoFocus className="button button--secondary" disabled={!!pending}
             onClick={() => dialog.current.close()}>Hủy</button>

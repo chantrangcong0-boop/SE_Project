@@ -5,6 +5,7 @@ import com.example.backend.billing.BillingConfigService.Fee;
 import com.example.backend.billing.BillingConfigService.FeeInput;
 import com.example.backend.billing.BillingConfigService.Period;
 import com.example.backend.billing.BillingConfigService.PeriodInput;
+import com.example.backend.billing.BillingConfigService.PeriodScopeInput;
 import com.example.backend.billing.BillingConfigService.Rate;
 import com.example.backend.billing.BillingConfigService.RateInput;
 import org.springframework.http.HttpStatus;
@@ -73,5 +74,10 @@ class BillingConfigController {
     @ResponseStatus(HttpStatus.CREATED)
     Period createPeriod(@RequestBody PeriodInput input) {
         return service.createPeriod(input);
+    }
+
+    @PatchMapping("/periods/{periodId}/scope")
+    Period updatePeriodScope(@PathVariable("periodId") long periodId, @RequestBody PeriodScopeInput input) {
+        return service.updatePeriodScope(periodId, input);
     }
 }

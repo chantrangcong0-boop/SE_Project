@@ -73,7 +73,7 @@ Ví dụ kỳ `1 / 2026-10` từ 2026-10-01 đến trước 2026-11-01 áp dụn
 ## 2.3.5 · Ràng buộc và review migration
 
 - [Migration 05](../../database/05_sprint2_receivables.sql) thêm sáu bảng với PK/FK, khóa duy nhất của kỳ, khóa trùng khoản phải thu, điều kiện dương, khoảng ngày và kiểm tra snapshot.
-- `UNIQUE (billing_period_id, fee_type_id, apartment_id)` áp dụng ở DB. API cấu hình khóa dòng loại phí khi ghi giá. Phát hành lấy khóa loại phí rồi khóa dòng kỳ–phí, kiểm tập mục tiêu/giá và ghi trong một giao dịch. FK hạn chế xóa/cập nhật khóa cha đã tham chiếu.
+- `UNIQUE (billing_period_id, fee_type_id, apartment_id)` áp dụng ở DB. API cấu hình khóa dòng loại phí khi ghi giá. Sửa phạm vi và phát hành đều khóa dòng kỳ trước khi khóa loại phí. Phát hành khóa tiếp dòng kỳ–phí, kiểm tập mục tiêu và giá, rồi ghi trong một giao dịch. Sửa phạm vi kiểm trạng thái kỳ, lịch sử phát hành và phiên bản phạm vi trước khi thay tập phí và căn hộ trong cùng giao dịch. FK hạn chế xóa/cập nhật khóa cha đã tham chiếu.
 - Chạy migration một lần sau DDL Sprint 1. Với MySQL DDL tự commit, kiểm tra máy đích trước khi chạy và xem các bảng đã tạo nếu có lỗi giữa chừng. Seed demo chạy riêng trong giao dịch và dùng dữ liệu tổng hợp.
 - MySQL 8.0.45 đã áp dụng thứ tự 01 → 02 → 05 → 06, giữ ba bản ghi căn hộ Sprint 1 và tạo bốn dòng phạm vi tính phí. Đối chiếu ràng buộc từ kết quả [kiểm thử thực tế](test-results.md).
 - Rà lại DDL đã merge ở [PR #4](https://github.com/chantrangcong0-boop/SE_Project/pull/4) trên DB thử ngày 30/11. MySQL trả 1452 cho FK căn không tồn tại và 1062 cho khóa khoản trùng; hai dòng gốc giữ nguyên. Phần kỹ thuật đã xác minh; khóa nghiệp vụ cần Huy/Dương chốt theo [Q-S2-07](question-log.md#q-s2-07). [Minh chứng](integration.md#kết-quả)

@@ -41,6 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ReceivableApiTest {
     private static final String ROOT = "/api/v1/receivables";
+    private static final String PERIOD = "/api/v1/billing/periods/1";
     private static final String DEMO = "{\"periodId\":1,\"feeTypeId\":1}";
 
     @Autowired MockMvc mvc;
@@ -346,6 +347,98 @@ class ReceivableApiTest {
         var freshKey = com.jayway.jsonpath.JsonPath.<String>read(fresh, "$.previewKey");
         call("/issue", "{\"periodId\":1,\"feeTypeId\":1,\"previewKey\":\"" + freshKey + "\"}", bql)
                 .andExpect(status().isCreated()).andExpect(jsonPath("$[0].amountVndExact").value("560000"));
+    }
+
+    @Test
+    void periodScopeUpdateIsVersionedAndInvalidatesAChangedPreview() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String accountant = bearer(2, "accountant", "ACCOUNTANT");
+        String version = scopeVersion(bql);
+        String preview = call("/preview", DEMO, accountant).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String key = com.jayway.jsonpath.JsonPath.read(preview, "$.previewKey");
+        String input = scopeInput(version, 102);
+
+        editScope(input, accountant).andExpect(status().isForbidden());
+        editScope(scopeInput(version, 999_999), bql).andExpect(status().isBadRequest());
+        assertEquals(version, scopeVersion(bql));
+        editScope(input, bql).andExpect(status().isOk())
+                .andExpect(jsonPath("$.startsOn").value("2026-10-01"))
+                .andExpect(jsonPath("$.status").value("OPEN"))
+                .andExpect(jsonPath("$.fees.length()").value(1))
+                .andExpect(jsonPath("$.fees[0].targets.length()").value(1))
+                .andExpect(jsonPath("$.fees[0].targets[0].code").value("A102"));
+        editScope(scopeInput(version, 101), bql).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PERIOD_SCOPE_CHANGED"));
+        call("/issue", "{\"periodId\":1,\"feeTypeId\":1,\"previewKey\":\"" + key + "\"}", accountant)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PREVIEW_CHANGED"));
+        call("/preview", DEMO, accountant).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].apartmentCode").value("A102"))
+                .andExpect(jsonPath("$.items.length()").value(1));
+        assertEquals(0, count());
+    }
+
+    @Test
+    void closedOrPartiallyIssuedPeriodsLockTheWholeScope() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String version = scopeVersion(bql);
+        String input = scopeInput(version, 102);
+        jdbc.update("UPDATE billing_periods SET status='CLOSED' WHERE id=1");
+        editScope(input, bql).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PERIOD_SCOPE_LOCKED"));
+        jdbc.update("UPDATE billing_periods SET status='OPEN' WHERE id=1");
+        call("/issue", "{\"periodId\":1,\"feeTypeId\":2}", bql).andExpect(status().isCreated());
+        editScope(input, bql).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PERIOD_SCOPE_LOCKED"));
+        assertEquals(version, scopeVersion(bql));
+        assertEquals(1, count());
+    }
+
+    @Test
+    void scopeUpdateAndIssueCannotBothSucceedAgainstAnUnchangedPreview() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String accountant = bearer(2, "accountant", "ACCOUNTANT");
+        String scope = scopeInput(scopeVersion(bql), 102);
+        String preview = call("/preview", DEMO, accountant).andReturn().getResponse().getContentAsString();
+        String key = com.jayway.jsonpath.JsonPath.read(preview, "$.previewKey");
+        String issue = "{\"periodId\":1,\"feeTypeId\":1,\"previewKey\":\"" + key + "\"}";
+        var barrier = new CyclicBarrier(2);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var edit = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return editScope(scope, bql).andReturn().getResponse().getStatus();
+            });
+            var publish = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return call("/issue", issue, accountant).andReturn().getResponse().getStatus();
+            });
+            int editStatus = edit.get(15, TimeUnit.SECONDS);
+            if (editStatus == 200) {
+                assertEquals(409, publish.get(15, TimeUnit.SECONDS));
+                assertEquals(0, count());
+            } else {
+                assertEquals(409, editStatus);
+                assertEquals(201, publish.get(15, TimeUnit.SECONDS));
+                assertEquals(2, count());
+            }
+        }
+    }
+
+    private String scopeVersion(String auth) throws Exception {
+        String period = mvc.perform(get(PERIOD).header("Authorization", auth)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return com.jayway.jsonpath.JsonPath.read(period, "$.scopeVersion");
+    }
+
+    private static String scopeInput(String version, long apartmentId) {
+        return """
+                {"scopeVersion":"%s","fees":[{"feeTypeId":1,"apartmentIds":[%d]}]}
+                """.formatted(version, apartmentId);
+    }
+
+    private ResultActions editScope(String body, String auth) throws Exception {
+        return mvc.perform(patch(PERIOD + "/scope").contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", auth).content(body));
     }
 
     private ResultActions call(String path, String body, String auth) throws Exception {

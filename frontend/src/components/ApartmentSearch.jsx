@@ -12,6 +12,7 @@ export function ApartmentSearch({ value, onChange, onSubmit, onClear, isLoading 
               id="apartment-code"
               name="apartmentCode"
               type="search"
+              maxLength={32}
               autoComplete="off"
               placeholder="Nhập mã căn hộ"
               aria-describedby="search-hint"
@@ -38,7 +39,7 @@ export function ApartmentSearch({ value, onChange, onSubmit, onClear, isLoading 
       </div>
 
       <p className="search-hint" id="search-hint">
-        Tìm chính xác mã, ví dụ A101. Không phân biệt hoa/thường; bỏ khoảng trắng đầu và cuối.
+        Nhập toàn bộ hoặc một phần mã, ví dụ A10 để tìm A101 và A102.
       </p>
     </form>
   )

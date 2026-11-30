@@ -78,7 +78,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/billing/fees", "/api/v1/billing/fees/*/rates",
                         "/api/v1/billing/periods")
                     .hasRole("BQL")
-                .requestMatchers(HttpMethod.PATCH, "/api/v1/billing/fees/*", "/api/v1/billing/fees/*/rates/*")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/billing/fees/*", "/api/v1/billing/fees/*/rates/*",
+                        "/api/v1/billing/periods/*/scope")
                     .hasRole("BQL")
                 .requestMatchers(HttpMethod.GET, "/api/v1/receivables")
                     .hasAnyRole("BQL", "ACCOUNTANT")

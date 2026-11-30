@@ -38,10 +38,12 @@ function readRoute() {
   const requested = navigation.find((item) => item.key === query.get('view'))
   const section = requested && (!requested.Page || dataSourceInfo.mode === 'api') ? requested.key
     : apartmentId ? 'apartments' : 'overview'
+  const periodId = section === 'receivables' ? positiveId(query.get('periodId')) : null
   return {
     section,
     apartmentId: section === 'apartments' ? apartmentId : null,
-    periodId: section === 'receivables' ? positiveId(query.get('periodId')) : null,
+    periodId,
+    feeTypeId: periodId ? positiveId(query.get('feeTypeId')) : null,
   }
 }
 
@@ -70,11 +72,11 @@ function Dashboard({ user, dark, toggleTheme }) {
   const groupName = Page ? 'Thu phí' : section === 'apartments' ? 'Hồ sơ' : 'Không gian làm việc'
 
   useEffect(() => {
-    if (previous.current !== route) {
+    if (previous.current.section !== section || previous.current.apartmentId !== apartmentId) {
       mainRef.current?.focus({ preventScroll: true })
-      previous.current = route
     }
-  }, [route])
+    previous.current = route
+  }, [route, section, apartmentId])
 
   useEffect(() => {
     const handlePopState = () => setRoute(readRoute())
@@ -86,6 +88,7 @@ function Dashboard({ user, dark, toggleTheme }) {
     const url = new URL(window.location.href)
     url.searchParams.delete('apartmentId')
     url.searchParams.delete('periodId')
+    url.searchParams.delete('feeTypeId')
     if (next === 'overview') url.searchParams.delete('view')
     else url.searchParams.set('view', next)
     if (next === 'apartments' && id) url.searchParams.set('apartmentId', id)
@@ -93,6 +96,16 @@ function Dashboard({ user, dark, toggleTheme }) {
     if (url.href !== window.location.href) window.history.pushState({}, '', url)
     setRoute(readRoute())
     window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
+  function selectReceivables(period, fee = null) {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('periodId')
+    url.searchParams.delete('feeTypeId')
+    if (period) url.searchParams.set('periodId', period)
+    if (period && fee) url.searchParams.set('feeTypeId', fee)
+    window.history.replaceState({}, '', url)
+    setRoute(readRoute())
   }
 
   const openApartment = (id) => navigate('apartments', id)
@@ -154,7 +167,8 @@ function Dashboard({ user, dark, toggleTheme }) {
       <main className="main-content" id="main-content" tabIndex={-1} ref={mainRef}>
         {section === 'overview' && <OverviewPage dataSource={apartmentDataSource} revision={apartmentsRevision}
           billingEnabled={!!user} onNavigate={navigate} onOpenApartment={openApartment} />}
-        {Page && <Page key={`${section}:${periodId ?? ''}`} role={user.role} initialPeriodId={periodId} />}
+        {Page && <Page key={section} role={user.role} selectedPeriodId={periodId} selectedFeeId={route.feeTypeId}
+          onSelectionChange={selectReceivables} />}
         {section === 'apartments' && <>
           <div hidden={apartmentId !== null}>
             <ApartmentListPage dataSource={apartmentDataSource} canManage={user?.role === 'BQL'}

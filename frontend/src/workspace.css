@@ -143,9 +143,9 @@
   display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 9px;
   background: var(--surface); color: var(--text); border-radius: var(--radius-sm); text-align: left; overflow-wrap: anywhere;
 }
-.workspace-search-results button:hover { background: var(--primary-soft); color: var(--primary); }
+.workspace-search-results button:hover, .workspace-search-results [aria-selected="true"] { background: var(--primary-soft); color: var(--primary); }
 .workspace-search-results button svg:last-child:not(:first-child) { margin-left: auto; }
-.workspace-search-results p { margin: 7px 9px; color: var(--text-secondary); font-size: 13px; }
+.workspace-search-message { margin: 7px 9px; color: var(--text-secondary); font-size: 13px; }
 
 .overview-page { display: grid; gap: 19px; }
 .overview-hero {
@@ -217,6 +217,13 @@
 .billing-status--active { color: var(--success); background: var(--success-soft); }
 .billing-status--closed { color: var(--text-secondary); background: var(--surface-muted); }
 .billing-preview-actions { padding: 15px var(--space-6); border-top: 1px solid var(--border); }
+.billing-list-filters { border-top: 1px solid var(--border); }
+.period-picker { display: grid; gap: 10px; }
+.period-picker-actions .button { min-height: 36px; font-size: 12px; }
+.period-picker > p { font-size: 12px; color: var(--text-muted); }
+.apartment-sort { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.apartment-sort select { min-height: 36px; max-width: 100%; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
 .billing-table :is(th, td) { overflow-wrap: anywhere; }
 
 @media (max-width: 1150px) {
@@ -270,6 +277,7 @@
   .overview-metric .overview-icon { width: 29px; height: 29px; }
   .overview-metric .overview-icon svg { width: 16px; }
   .overview-metric strong { font-size: 21px; }
+  .results-toolbar:has(.apartment-sort) { flex-wrap: wrap; padding-block: 12px; }
 }
 
 @media (max-width: 620px) {

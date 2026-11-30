@@ -1,6 +1,7 @@
 package com.example.backend.billing;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -13,6 +14,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.example.backend.common.ApiException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
@@ -154,6 +158,49 @@ class BillingConfigService {
             throw ApiException.validation("endsBefore", "Mốc kết thúc phải là ngày đầu tháng tiếp theo.");
         }
         List<PeriodFeeInput> assignments = input.fees();
+        Set<Long> feeIds = validateAssignments(assignments);
+        try {
+            long id = insert("INSERT INTO billing_periods(period_code,starts_on,ends_before,status) VALUES (?,?,?,'OPEN')",
+                    month.toString(), start, end);
+            lockActiveFees(feeIds);
+            insertAssignments(id, assignments);
+            return period(id);
+        } catch (DuplicateKeyException ex) {
+            throw conflict("PERIOD_EXISTS", "Kỳ thu của tháng này đã tồn tại.", "periodCode");
+        } catch (DataIntegrityViolationException ex) {
+            throw ApiException.validation("fees", "Có căn hộ trong phạm vi tính phí không còn tồn tại.");
+        }
+    }
+
+    @Transactional
+    public Period updatePeriodScope(long id, PeriodScopeInput input) {
+        if (input.scopeVersion() == null || !input.scopeVersion().matches("[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")) {
+            throw ApiException.validation("scopeVersion", "Cần phiên bản phạm vi của kỳ để cập nhật.");
+        }
+        var records = jdbc.query(SELECT_PERIODS + " WHERE id=? FOR UPDATE", PERIOD, id);
+        if (records.isEmpty()) {
+            throw missing("PERIOD_NOT_FOUND", "Không tìm thấy kỳ thu.", "periodId");
+        }
+        Period current = withFees(records.getFirst(), periodFees(id));
+        if (!"OPEN".equals(current.status()) || current.fees().stream().anyMatch(PeriodFee::issued)) {
+            throw conflict("PERIOD_SCOPE_LOCKED", "Chỉ sửa phạm vi khi kỳ thu đang mở và chưa phát hành khoản nào.", null);
+        }
+        if (!current.scopeVersion().equals(input.scopeVersion())) {
+            throw conflict("PERIOD_SCOPE_CHANGED", "Phạm vi kỳ thu đã được cập nhật. Hãy tải lại trước khi sửa.", null);
+        }
+        List<PeriodFeeInput> assignments = input.fees();
+        lockActiveFees(validateAssignments(assignments));
+        jdbc.update("DELETE FROM billing_targets WHERE billing_period_id=?", id);
+        jdbc.update("DELETE FROM billing_period_fees WHERE billing_period_id=?", id);
+        try {
+            insertAssignments(id, assignments);
+        } catch (DataIntegrityViolationException ex) {
+            throw ApiException.validation("fees", "Có căn hộ trong phạm vi tính phí không còn tồn tại.");
+        }
+        return period(id);
+    }
+
+    private static Set<Long> validateAssignments(List<PeriodFeeInput> assignments) {
         if (assignments == null || assignments.isEmpty()) {
             throw ApiException.validation("fees", "Chọn ít nhất một loại phí và căn hộ áp dụng.");
         }
@@ -169,26 +216,24 @@ class BillingConfigService {
                 throw ApiException.validation("fees", "Chọn ít nhất một căn có mã hợp lệ, mỗi căn một lần cho từng phí.");
             }
         }
+        return feeIds;
+    }
+
+    private void lockActiveFees(Set<Long> feeIds) {
         for (long feeId : feeIds.stream().sorted().toList()) {
             if (!fee(feeId, true).active()) {
                 throw ApiException.validation("fees", "Có loại phí đã ngừng sử dụng.");
             }
         }
-        try {
-            long id = insert("INSERT INTO billing_periods(period_code,starts_on,ends_before,status) VALUES (?,?,?,'OPEN')",
-                    month.toString(), start, end);
-            for (PeriodFeeInput assignment : assignments) {
-                jdbc.update("INSERT INTO billing_period_fees(billing_period_id,fee_type_id) VALUES (?,?)",
-                        id, assignment.feeTypeId());
-                jdbc.batchUpdate("INSERT INTO billing_targets(billing_period_id,fee_type_id,apartment_id) VALUES (?,?,?)",
-                        assignment.apartmentIds().stream()
-                                .map(apartmentId -> new Object[] {id, assignment.feeTypeId(), apartmentId}).toList());
-            }
-            return period(id);
-        } catch (DuplicateKeyException ex) {
-            throw conflict("PERIOD_EXISTS", "Kỳ thu của tháng này đã tồn tại.", "periodCode");
-        } catch (DataIntegrityViolationException ex) {
-            throw ApiException.validation("fees", "Có căn hộ trong phạm vi tính phí không còn tồn tại.");
+    }
+
+    private void insertAssignments(long id, List<PeriodFeeInput> assignments) {
+        for (PeriodFeeInput assignment : assignments) {
+            jdbc.update("INSERT INTO billing_period_fees(billing_period_id,fee_type_id) VALUES (?,?)",
+                    id, assignment.feeTypeId());
+            jdbc.batchUpdate("INSERT INTO billing_targets(billing_period_id,fee_type_id,apartment_id) VALUES (?,?,?)",
+                    assignment.apartmentIds().stream()
+                            .map(apartmentId -> new Object[] {id, assignment.feeTypeId(), apartmentId}).toList());
         }
     }
 
@@ -295,11 +340,21 @@ class BillingConfigService {
     record FeeInput(String code, String name, String calculationMethod, Boolean active) { }
     record RateInput(BigDecimal unitPriceVnd, String effectiveFrom, String effectiveTo) { }
     record PeriodInput(String periodCode, String startsOn, String endsBefore, List<PeriodFeeInput> fees) { }
+    record PeriodScopeInput(String scopeVersion, List<PeriodFeeInput> fees) { }
     record PeriodFeeInput(Long feeTypeId, List<Long> apartmentIds) { }
     record Fee(long id, String code, String name, String calculationMethod, boolean active) { }
     record Rate(long id, long feeTypeId, BigDecimal unitPriceVnd, LocalDate effectiveFrom, LocalDate effectiveTo) { }
     record Period(long id, String periodCode, LocalDate startsOn, LocalDate endsBefore, String status,
-            List<PeriodFee> fees) { }
+            List<PeriodFee> fees) {
+        @JsonProperty("scopeVersion")
+        public String scopeVersion() {
+            String scope = fees.stream().sorted(java.util.Comparator.comparingLong(PeriodFee::id))
+                    .map(fee -> fee.id() + ":" + fee.targets().stream().map(Target::id).sorted()
+                            .map(String::valueOf).collect(Collectors.joining(",")))
+                    .collect(Collectors.joining("|"));
+            return UUID.nameUUIDFromBytes((id + "|" + scope).getBytes(StandardCharsets.UTF_8)).toString();
+        }
+    }
     record PeriodFee(long id, String code, String name, String calculationMethod, boolean active, boolean issued,
             List<Target> targets) { }
     record Target(long id, String code) { }

@@ -11,8 +11,10 @@
 | --- | --- |
 | `apartments` | `INSERT, UPDATE, DELETE` nếu dùng màn căn hộ Sprint 1 |
 | `fee_types`, `fee_rates` | `INSERT, UPDATE` |
-| `billing_periods`, `billing_targets`, `receivables` | `INSERT` |
-| `billing_period_fees` | `INSERT, UPDATE`. `UPDATE` dùng cho khóa hàng khi phát hành. |
+| `billing_periods` | `INSERT, UPDATE`. `UPDATE` cho phép khóa hàng khi sửa phạm vi hoặc phát hành. |
+| `billing_period_fees` | `INSERT, UPDATE, DELETE`. `UPDATE` cho phép khóa hàng khi phát hành. |
+| `billing_targets` | `INSERT, DELETE` |
+| `receivables` | `INSERT` |
 
 `start-local.ps1` dùng luồng cấp quyền Sprint 1. Nếu chạy bằng script đó, áp dụng migration và bổ sung các quyền bảng Sprint 2 trước khi dùng màn phí.
 
@@ -21,7 +23,7 @@
 | Giao diện | Ranh giới API → DB | Kiểm thử |
 | --- | --- | --- |
 | Danh mục phí, đơn giá | REST cấu hình → `fee_types`, `fee_rates`. Dùng tên trường, mã lỗi và quyền ở [contract](receivables-api.md#api-cấu-hình). | [TC-S2-11/12](#kết-quả) · [Ảnh cấu hình](../evidence/sprint2-config.png) |
-| Kỳ thu và phạm vi | REST kỳ → `billing_periods`, `billing_period_fees`, `billing_targets`. Mỗi phí gồm tập căn và cờ đã phát hành. | [TC-S2-13](#kết-quả) |
+| Kỳ thu và phạm vi | REST kỳ → `billing_periods`, `billing_period_fees`, `billing_targets`. BQL có thể tạo và sửa phạm vi của kỳ mở trước lần phát hành đầu tiên. | [TC-S2-13](#kết-quả) |
 | Tính và xác nhận | API preview → công thức và giá có hiệu lực. Khi xác nhận, gửi đúng kỳ/phí và mã đối chiếu bản tính, rồi ghi cả đợt trong một giao dịch. | [TC-S2-15/16](#kết-quả) · [Ảnh xem trước](../evidence/sprint2-preview.png) |
 | Tra cứu hai kỳ, tổng và chi tiết | REST khoản phải thu → snapshot diện tích, giá, số tiền, trạng thái. Tổng trên toàn bộ bản ghi của kỳ đang xem. | [TC-S2-16](#kết-quả) · [Ảnh A101 sau phát hành](../evidence/sprint2-issued.png) |
 | Lỗi tải, tải lại và phát hành lặp | UI tải lại cùng kỳ khi gặp 409 hoặc người dùng bấm thử lại sau lỗi kết nối. API và DB giữ bản ghi gốc. | [TC-S2-17](#kết-quả) · [Ảnh trùng phát hành](../evidence/sprint2-duplicate.png) |

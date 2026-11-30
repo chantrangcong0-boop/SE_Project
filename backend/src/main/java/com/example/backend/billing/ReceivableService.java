@@ -63,7 +63,8 @@ class ReceivableService {
         if (previewKey != null && !previewKey.matches("[0-9a-f]{64}")) {
             throw ApiException.validation("previewKey", "Mã đối chiếu bản tính không hợp lệ.");
         }
-        // Configuration writes and issuance take the fee lock first.
+        // Scope edits and issuance serialize on the period before locking fees.
+        requirePeriodFee(jdbc.queryForList("SELECT id FROM billing_periods WHERE id=? FOR UPDATE", Long.class, periodId));
         requirePeriodFee(jdbc.queryForList("SELECT id FROM fee_types WHERE id=? FOR UPDATE", Long.class, feeTypeId));
         // Serialize issuances for the same period and fee before reading existing receivables.
         requirePeriodFee(jdbc.queryForList("""
