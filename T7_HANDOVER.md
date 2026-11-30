@@ -1,5 +1,7 @@
 # T7 HANDOVER — API quản lý căn hộ và cư dân
 
+[API Sprint 1](docs/sprint-1/apartment-api.md) · [Đường tích hợp](docs/sprint-1/integration.md#s1-implementation) · [Ma trận truy vết](docs/sprint-1/traceability.md)
+
 ## Trạng thái T7
 
 | Hạng mục | Trạng thái | Ghi chú |

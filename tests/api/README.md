@@ -1,6 +1,6 @@
 # Smoke test API Sprint 1
 
-Bộ test T9 gọi API thật qua HTTP, dùng Python 3 và thư viện chuẩn. Trước khi chạy, khởi động Spring Boot với MySQL và nạp schema, seed demo theo [README dự án](../../README.md). Mật khẩu hai tài khoản mẫu nằm ở phần đăng nhập trong [bàn giao T7](../../T7_HANDOVER.md).
+Bộ test T9 gọi API thật qua HTTP, dùng Python 3 và thư viện chuẩn. Trước khi chạy, chuẩn bị Spring Boot, schema MySQL, ba căn hộ seed gốc và hai tài khoản theo [hướng dẫn tích hợp](../../docs/sprint-1/integration.md#s1-run). Dùng mật khẩu đã cấp khi dựng demo. [Đối chiếu tên ca với AC](../../docs/sprint-1/test-results.md) · [Ma trận truy vết](../../docs/sprint-1/traceability.md)
 
 Chạy từ thư mục gốc của repo bằng PowerShell.
 

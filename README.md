@@ -85,7 +85,7 @@ Frontend chạy tại:
 
 http://localhost:5173
 
-Xem [hướng dẫn chạy với MySQL và tài khoản demo](docs/LOCAL_RUN_T8.md), [rà soát Sprint 1](docs/sprint-1/demo-readiness.md) và [cách chạy smoke test API](tests/api/README.md).
+Xem [hướng dẫn chạy với MySQL và tài khoản demo](docs/LOCAL_RUN_T8.md), [mục lục Sprint 1](docs/sprint-1/README.md) và [cách chạy smoke test API](tests/api/README.md).
 
 Các màn thu phí dùng API thật trong chế độ `api`. Xem [hướng dẫn tích hợp Sprint 2](docs/sprint-2/integration.md), [kịch bản demo](docs/sprint-2/demo-script.md) và [biên bản Sprint Review 2](docs/sprint-2/sprint-review.md).
 
@@ -101,13 +101,10 @@ Lấy căn hộ theo ID:
 
 GET http://localhost:8080/api/v1/apartments/101
 
-## 9. Kết quả Sprint 1
+## 9. Hồ sơ các sprint
 
-- Thiết lập cấu trúc Frontend và Backend
-- Tạo và nhập cơ sở dữ liệu MySQL
-- Xây dựng API đọc danh sách căn hộ
-- Kết nối React với Spring Boot
-- Hiển thị dữ liệu căn hộ trên giao diện
+- **Sprint 1** · Đăng nhập theo vai trò, quản lý căn hộ và tra cứu cư dân. [Mục lục](docs/sprint-1/README.md) · [Ma trận truy vết](docs/sprint-1/traceability.md) · [Kết quả kiểm thử](docs/sprint-1/test-results.md)
+- **Sprint 2** · Cấu hình phí, kỳ thu và phát hành khoản phải thu. [Bối cảnh](docs/sprint-2/business-context.md) · [Ma trận truy vết](docs/sprint-2/traceability.md) · [Kết quả kiểm thử](docs/sprint-2/test-results.md)
 
 ## 10. Lưu ý bảo mật
 
