@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components/Icon.jsx'
 import { errorPresentation } from '../api/errorPresentation.js'
 import { validateLogin } from '../auth/loginValidation.js'
 
-export function LoginPage({ session, onLogin }) {
+export function LoginPage({ session, onLogin, dark, toggleTheme }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -12,7 +12,18 @@ export function LoginPage({ session, onLogin }) {
   const usernameRef = useRef(null)
   const passwordRef = useRef(null)
   const submitting = useRef(false)
+  const failedField = useRef(null)
   const pending = session.status === 'authenticating'
+
+  useEffect(() => {
+    if (pending) return
+    if (failure) {
+      const target = failedField.current === 'username' ? usernameRef : passwordRef
+      target.current?.focus()
+    } else if (session.notice) {
+      usernameRef.current?.focus()
+    }
+  }, [pending, failure, session.notice])
 
   async function submit(event) {
     event.preventDefault()
@@ -28,13 +39,13 @@ export function LoginPage({ session, onLogin }) {
     try {
       await onLogin(username.trim(), password)
     } catch (error) {
+      failedField.current = error.field
       const presentation = errorPresentation(error, { login: true })
       setFailure(presentation)
       if (error.status === 400 && ['username', 'password'].includes(error.field)) {
         setErrors({ [error.field]: error.field === 'username' ? 'Vui lòng kiểm tra tài khoản (tối đa 64 ký tự).' : 'Vui lòng nhập mật khẩu hợp lệ.' })
       }
       if (error.status === 401) setPassword('')
-      ;(error.field === 'username' ? usernameRef : passwordRef).current?.focus()
     } finally {
       submitting.current = false
     }
@@ -43,20 +54,21 @@ export function LoginPage({ session, onLogin }) {
   return (
     <main className="login-shell">
       <section className="login-intro" aria-label="An Cư">
-        <a className="login-brand" href="?"><span className="sidebar-monogram">AC</span><strong>AN CƯ</strong></a>
+        <a className="login-brand" href="?"><span className="brand-mark"><Icon name="building" size={23} /></span><strong>An Cư</strong></a>
         <div className="login-story">
-          <span className="login-building" aria-hidden="true"><Icon name="building" size={64} /></span>
-          <p className="eyebrow">Quản lý chung cư</p>
-          <h1>Mọi thông tin.<br />Một không gian.</h1>
-          <p>Tra cứu căn hộ và cư dân trong một hệ thống tập trung, rõ ràng và dễ sử dụng.</p>
-          <div className="login-feature"><Icon name="building" size={19} /><span>Hồ sơ căn hộ & cư dân</span></div>
+          <p className="eyebrow">Không gian quản lý</p>
+          <p className="login-story-title">Vận hành<br />chung cư An Cư</p>
+          <p>Hồ sơ căn hộ, kỳ thu và khoản phải thu của chung cư.</p>
         </div>
-        <p className="login-intro-footer">An Cư · Không gian quản lý</p>
       </section>
       <section className="login-form-area" aria-labelledby="login-title">
+        <button className="icon-button login-theme" type="button" onClick={toggleTheme}
+          aria-label={dark ? 'Dùng giao diện sáng' : 'Dùng giao diện tối'}>
+          <Icon name={dark ? 'sun' : 'moon'} size={19} />
+        </button>
         <div className="login-card">
-          <span className="source-badge"><Icon name="database" size={15} />REAL API · T6/T7</span>
-          <h2 id="login-title">Chào mừng trở lại</h2>
+          <span className="login-lock"><Icon name="user" size={24} /></span>
+          <h1 id="login-title">Đăng nhập vào An Cư</h1>
           <p className="login-description">Đăng nhập bằng tài khoản được cấp để truy cập hệ thống quản lý An Cư.</p>
           {session.notice && <p className="login-notice" role="status">{session.notice}</p>}
           {failure && <div className="login-error" role="alert"><Icon name="alert" size={19} /><div><strong>{failure.title}</strong><p>{failure.message}</p></div></div>}

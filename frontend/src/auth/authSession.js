@@ -41,10 +41,18 @@ export function createAuthSession(client) {
         throw error
       }
     },
-    logout() {
-      revision += 1
-      client.clearSession()
+    async logout() {
+      const attempt = ++revision
+      const pending = client.logout()
       publish({ status: 'anonymous', user: null, notice: 'Bạn đã đăng xuất trên trình duyệt này.' })
+      try {
+        await pending
+      } catch (error) {
+        if (attempt === revision && error.status !== 401) {
+          publish({ status: 'anonymous', user: null,
+            notice: 'Đã đóng phiên trên trình duyệt. Máy chủ chưa xác nhận thu hồi phiên.' })
+        }
+      }
     },
     async request(path, options) {
       checkSession()

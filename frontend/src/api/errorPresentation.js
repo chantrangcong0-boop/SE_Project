@@ -5,6 +5,9 @@ export function errorPresentation(error, { login = false } = {}) {
   if (error?.code === 'APARTMENT_HAS_RESIDENTS') {
     return { title: 'Căn hộ đang có cư dân', message: 'Chỉ có thể xóa căn hộ chưa có cư dân.', retry: false }
   }
+  if (error?.code === 'APARTMENT_HAS_BILLING_TARGETS') {
+    return { title: 'Căn hộ đã gắn với kỳ thu', message: 'Không thể xóa căn hộ đang nằm trong phạm vi tính phí của một kỳ thu.', retry: false }
+  }
   if (error?.status === 400 && error.field === 'areaM2') {
     return { title: 'Diện tích chưa hợp lệ', message: 'Nhập diện tích từ 0,01 đến 999999,99 m², tối đa 2 chữ số thập phân.', retry: false }
   }
@@ -20,6 +23,10 @@ export function errorPresentation(error, { login = false } = {}) {
       return { title: 'Không đủ quyền truy cập', message: 'Tài khoản của bạn không được phép thực hiện thao tác này. Vui lòng liên hệ Ban quản lý.', retry: false }
     case 404:
       return { title: 'Không tìm thấy tài nguyên', message: 'Máy chủ không tìm thấy tài nguyên được yêu cầu.', retry: false }
+    case 409:
+      return { title: 'Thao tác bị từ chối', message: 'Dữ liệu hiện tại không cho phép thực hiện thao tác này.', retry: false }
+    case 429:
+      return { title: 'Quá nhiều yêu cầu', message: 'Vui lòng đợi một phút rồi thử lại.', retry: false }
     default:
       if (error?.status >= 500) return { title: 'Dịch vụ tạm thời gián đoạn', message: 'Máy chủ chưa thể xử lý yêu cầu. Vui lòng thử lại sau.', retry: true }
       return { title: 'Không thể tải dữ liệu', message: 'Không thể kết nối với dịch vụ. Vui lòng kiểm tra kết nối và thử lại.', retry: true }

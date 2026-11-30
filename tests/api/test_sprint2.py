@@ -38,9 +38,12 @@ class Sprint2HttpTest(unittest.TestCase):
         return body["accessToken"]
 
     def test_fresh_demo_issuance(self):
-        self.assertIn(urlsplit(BASE_URL).hostname, ("127.0.0.1", "localhost"))
-        bql = self.login("demo_bql", "ANCU_SPRINT2_BQL_PASSWORD")
-        accountant = self.login("demo_ketoan", "ANCU_SPRINT2_ACCOUNTANT_PASSWORD")
+        self.assertEqual(os.environ.get("ANCU_DISPOSABLE_DEMO"), "1", "Use the disposable smoke-image runner.")
+        parsed_url = urlsplit(BASE_URL)
+        self.assertEqual(parsed_url.scheme, "http")
+        self.assertIn(parsed_url.hostname, ("127.0.0.1", "localhost"))
+        bql = self.login("demo_bql", "AN_CU_BQL_PASSWORD")
+        accountant = self.login("demo_ketoan", "AN_CU_ACCOUNTANT_PASSWORD")
         self.assertEqual(call(API + "?periodId=1", bql), (200, []), "Requires a fresh demo seed")
         self.assertEqual(call(API + "?periodId=2", bql), (200, []), "Requires a fresh demo seed")
 

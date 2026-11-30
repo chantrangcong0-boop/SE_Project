@@ -4,7 +4,7 @@ Workflow [CI/CD](../.github/workflows/ci-cd.yml) chạy khi có pull request và
 
 | Bước | Công việc |
 | --- | --- |
-| `Verify` | Maven Wrapper với JDK 25, `npm ci`, lint, test và Vite build ở chế độ API. Đóng gói frontend và backend vào cùng một image. Chạy image với MySQL 8.4 riêng, kiểm tra giao diện, đăng nhập, phân quyền và phát hành khoản phải thu. |
+| `Verify` | Maven Wrapper với JDK 25, `npm ci`, lint, test và Vite build ở chế độ API. Đóng gói frontend và API vào cùng image. Chạy smoke test HTTP và kịch bản Chromium với hai MySQL 8.4 tạm riêng. Ảnh của lượt qua kiểm thử được lưu trong artifact `sprint-2-demo`. |
 | `Publish image` | Chỉ chạy trên `main` sau khi `Verify` thành công. Đưa đúng image đã kiểm thử lên GHCR với tag `sha-<commit>` và ghi digest vào tóm tắt workflow. GitHub cấp token cho job phát hành. |
 
 Có thể đặt `Verify` thành status check bắt buộc trong ruleset của `main` để chặn merge khi CI lỗi.
@@ -20,11 +20,11 @@ docker build -t ancu:ci .
 bash scripts/smoke-image.sh ancu:ci
 ```
 
-Smoke test khởi tạo và dọn hai container riêng. Tài khoản mẫu chỉ dùng trong MySQL tạm của bài test.
+Smoke test khởi tạo và dọn hai container riêng. Mật khẩu demo được tạo mới cho mỗi lần chạy. Với Playwright và Chromium đã cài, chạy `bash scripts/smoke-image.sh ancu:ci browser` để dùng cùng cơ chế cô lập cho bộ test trình duyệt.
 
 ## Triển khai image đã phát hành
 
-Chuẩn bị MySQL với [schema 01](../database/01_schema.sql) và [migration 05](../database/05_sprint2_receivables.sql). Nếu DB đã có cấu trúc Sprint 1 thì chỉ áp dụng migration 05 một lần. Tạo tài khoản ứng dụng theo các quyền cần cho phiên bản triển khai. Với dữ liệu thật, cấp tài khoản người dùng qua quy trình của nhóm và bỏ qua các file seed demo.
+Chuẩn bị MySQL với [schema 01](../database/01_schema.sql), [migration 05](../database/05_sprint2_receivables.sql) và [migration 07](../database/07_account_active.sql). Nếu DB đã có cấu trúc Sprint 1 thì áp dụng 05 và 07 trên DB đã chọn. Migration 07 chạy một lần và khóa hai tài khoản demo cũ cho đến khi đổi mật khẩu. Với dữ liệu thật, cấp tài khoản người dùng qua quy trình của nhóm và bỏ qua các file seed demo.
 
 Trên máy Linux có Docker, lưu `DB_URL`, `DB_USER`, `DB_PASSWORD` và `APP_AUTH_ALLOWED_ORIGINS` trong file môi trường nằm ngoài repo. `DB_URL` dùng hostname MySQL mà container truy cập được. `APP_AUTH_ALLOWED_ORIGINS` chứa origin HTTPS công khai của ứng dụng, ví dụ `https://ancu.example.com`. Nếu package là riêng tư, đăng nhập `ghcr.io` bằng tài khoản có quyền đọc package.
 

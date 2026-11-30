@@ -2,12 +2,14 @@
 package com.example.backend;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
 
 @RestController
+@Profile("test")
 @RequestMapping("/api/test")
 public class ApartmentTestController {
 

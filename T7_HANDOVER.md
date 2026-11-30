@@ -22,7 +22,7 @@ BQL có thể thêm căn hộ, sửa diện tích và xóa căn hộ chưa có c
 | GET | `/api/v1/apartments/{apartmentId}/residents` | Xem cư dân của một căn, sắp xếp ID cư dân. |
 | POST | `/api/v1/apartments` | BQL gửi `{"code":"A109","areaM2":65.5}`. Thành công trả 201 và `Location`. Mã trùng trả 409 `DUPLICATE_APARTMENT_CODE`. |
 | PATCH | `/api/v1/apartments/{apartmentId}` | BQL gửi `{"areaM2":71.5}`. Thành công trả 200 và hồ sơ đã lưu. Mã căn hộ được giữ cố định. |
-| DELETE | `/api/v1/apartments/{apartmentId}` | BQL xác nhận xóa căn chưa có cư dân. Thành công trả 204. Căn đang có cư dân trả 409 `APARTMENT_HAS_RESIDENTS`. |
+| DELETE | `/api/v1/apartments/{apartmentId}` | BQL xác nhận xóa căn chưa có cư dân và chưa gắn với kỳ thu. Thành công trả 204. Căn đang có cư dân trả 409 `APARTMENT_HAS_RESIDENTS`. Căn gắn với kỳ thu trả 409 `APARTMENT_HAS_BILLING_TARGETS`. |
 
 Responses thành công là JSON thuần, không bọc `data`, có `Cache-Control: no-store`.
 
@@ -34,7 +34,7 @@ Responses thành công là JSON thuần, không bọc `data`, có `Cache-Control
 POST /api/v1/auth/login
 Content-Type: application/json
 
-{"username":"demo_bql","password":"AnCu-BQL-101!"}
+{"username":"demo_bql","password":"<mật khẩu được cấp khi tạo demo>"}
 ```
 
 Sau đó truyền `Authorization: Bearer <accessToken>`.
@@ -103,14 +103,13 @@ Thiết lập `DB_URL`, `DB_USER`, `DB_PASSWORD`; URL mặc định là `jdbc:my
 .\scripts\run-backend.ps1
 ```
 
-Schema/seed không bị sửa. Seed chuẩn: A101/101 có 2 cư dân; A102/102 có `[]`; B201/103 có 1; 999 không tồn tại.
+Seed chuẩn tạo A101/101 với 2 cư dân, A102/102 với danh sách rỗng và B201/103 với 1 cư dân. ID 999 không tồn tại. Tài khoản mẫu được tạo riêng theo hướng dẫn chạy demo.
 
 ## Kiểm thử cURL/Postman
 
 ```powershell
-$login = curl.exe -s -X POST http://localhost:8080/api/v1/auth/login `
-  -H "Content-Type: application/json" `
-  -d '{"username":"demo_bql","password":"AnCu-BQL-101!"}' | ConvertFrom-Json
+$body = @{ username = 'demo_bql'; password = $env:AN_CU_BQL_PASSWORD } | ConvertTo-Json
+$login = Invoke-RestMethod -Method Post http://localhost:8080/api/v1/auth/login -ContentType 'application/json' -Body $body
 $headers = @{ Authorization = "Bearer $($login.accessToken)" }
 Invoke-RestMethod http://localhost:8080/api/v1/apartments -Headers $headers
 Invoke-RestMethod "http://localhost:8080/api/v1/apartments?code=a101" -Headers $headers
@@ -118,7 +117,7 @@ Invoke-RestMethod http://localhost:8080/api/v1/apartments/101 -Headers $headers
 Invoke-RestMethod http://localhost:8080/api/v1/apartments/101/residents -Headers $headers
 ```
 
-Lặp lại với `demo_ketoan` / `AnCu-KT-101!`; thử thiếu header, token giả, A10, Z999, mã rỗng, 999, A102 và B201.
+Lặp lại với `demo_ketoan` và biến `AN_CU_ACCOUNTANT_PASSWORD`. Thử thiếu header, token giả, A10, Z999, mã rỗng, 999, A102 và B201. [Cách tạo demo](README.md#5-thiết-lập-database)
 
 ## Kết quả đã chạy
 

@@ -3,10 +3,13 @@ package com.example.backend.security;
 import java.time.Clock;
 import java.util.List;
 import jakarta.servlet.DispatcherType;
+import com.example.backend.auth.AppUserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -40,7 +43,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http, TokenStore tokens,
+    SecurityFilterChain apiSecurity(HttpSecurity http, TokenStore tokens, AppUserRepository users,
+            Environment environment,
             RestAuthenticationEntryPoint entryPoint, RestAccessDeniedHandler denied,
             @Qualifier("corsConfigurationSource") CorsConfigurationSource cors) throws Exception {
         http
@@ -58,28 +62,41 @@ public class SecurityConfig {
                 }
             }))
             .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(denied))
-            .authorizeHttpRequests(a -> a
-                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers(HttpMethod.GET, "/", "/index.html", "/favicon.svg", "/icons.svg", "/assets/**").permitAll()
-                .requestMatchers(HttpMethod.HEAD, "/", "/index.html", "/favicon.svg", "/icons.svg", "/assets/**").permitAll()
+            .authorizeHttpRequests(a -> {
+                if (environment.acceptsProfiles(Profiles.of("test"))) {
+                    a.requestMatchers(HttpMethod.GET, "/api/test/apartments", "/api/test/apartments/**")
+                            .hasAnyRole("BQL", "ACCOUNTANT");
+                }
+                a.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET, "/", "/index.html", "/favicon.svg", "/assets/**").permitAll()
+                .requestMatchers(HttpMethod.HEAD, "/", "/index.html", "/favicon.svg", "/assets/**").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/apartments", "/api/v1/apartments/**",
-                        "/api/test/apartments", "/api/test/apartments/**")
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/v1/apartments", "/api/v1/apartments/**")
                     .hasAnyRole("BQL", "ACCOUNTANT")
-                .requestMatchers(HttpMethod.POST, "/api/v1/apartments", "/api/v1/apartments/*/residents")
+                .requestMatchers(HttpMethod.POST, "/api/v1/apartments")
                     .hasRole("BQL")
-                .requestMatchers(HttpMethod.PATCH, "/api/v1/apartments/*",
-                        "/api/v1/apartments/*/residents/*")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/apartments/*")
                     .hasRole("BQL")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/apartments/*")
+                    .hasRole("BQL")
+                .requestMatchers(HttpMethod.GET, "/api/v1/billing/fees", "/api/v1/billing/fees/*/rates",
+                        "/api/v1/billing/periods", "/api/v1/billing/periods/*")
+                    .hasAnyRole("BQL", "ACCOUNTANT")
+                .requestMatchers(HttpMethod.POST, "/api/v1/billing/fees", "/api/v1/billing/fees/*/rates",
+                        "/api/v1/billing/periods")
+                    .hasRole("BQL")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/billing/fees/*", "/api/v1/billing/fees/*/rates/*",
+                        "/api/v1/billing/periods/*/scope")
                     .hasRole("BQL")
                 .requestMatchers(HttpMethod.GET, "/api/v1/receivables")
                     .hasAnyRole("BQL", "ACCOUNTANT")
                 .requestMatchers(HttpMethod.POST, "/api/v1/receivables/preview", "/api/v1/receivables/issue")
                     .hasAnyRole("BQL", "ACCOUNTANT")
-                .anyRequest().denyAll())
-            .addFilterBefore(new BearerTokenFilter(tokens), UsernamePasswordAuthenticationFilter.class);
+                .anyRequest().denyAll();
+            })
+            .addFilterBefore(new BearerTokenFilter(tokens, users), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

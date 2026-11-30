@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { createAuthClient } from '../frontend/src/api/auth.js'
 import { createAuthSession } from '../frontend/src/auth/authSession.js'
 import { createApartmentApiAdapter } from '../frontend/src/api/apartmentApiAdapter.js'
@@ -10,11 +10,9 @@ const baseIndex = args.indexOf('--base-url')
 const base = baseIndex < 0 ? 'http://127.0.0.1:5173' : args[baseIndex + 1]
 const origin = new URL(base)
 if (!['127.0.0.1', 'localhost'].includes(origin.hostname) || origin.protocol !== 'http:') throw new Error('Only local HTTP targets are allowed.')
-const handover = await readFile(new URL('../T7_HANDOVER.md', import.meta.url), 'utf8')
-// Official synthetic demo credentials are read at runtime, never printed or copied to a report.
-const loginMatch = handover.match(/\{"username":"demo_bql","password":"([^"]+)"\}/)
-const accountantMatch = handover.match(/AnCu-KT-[A-Za-z0-9!_-]+/)
-if (!loginMatch || !accountantMatch) throw new Error('Official demo credentials not found in handover.')
+const bqlPassword = process.env.AN_CU_BQL_PASSWORD
+const accountantPassword = process.env.AN_CU_ACCOUNTANT_PASSWORD
+if (!bqlPassword || !accountantPassword) throw new Error('Set both demo password environment variables.')
 const results = []
 async function check(name, fn) {
   try { await fn(); results.push({ name, status: 'PASS' }); console.log('PASS: ' + name) }
@@ -30,7 +28,7 @@ await check('Frontend API mode', async () => {
   const module = await (await fetch(new URL('/src/data/apartmentDataSource.js', origin))).text()
   assert.match(module, /"VITE_APARTMENT_DATA_SOURCE":\s*"api"/)
 })
-for (const [username, password, role] of [['demo_bql', loginMatch[1], 'BQL'], ['demo_ketoan', accountantMatch[0], 'ACCOUNTANT']]) {
+for (const [username, password, role] of [['demo_bql', bqlPassword, 'BQL'], ['demo_ketoan', accountantPassword, 'ACCOUNTANT']]) {
   const client = createAuthClient(localFetch)
   const session = createAuthSession(client)
   const apartments = createApartmentApiAdapter(session.request)
@@ -76,7 +74,7 @@ for (const [username, password, role] of [['demo_bql', loginMatch[1], 'BQL'], ['
     })
   }
   await check(role + ': frontend logout forgets session', async () => {
-    session.logout()
+    await session.logout()
     assert.equal(client.currentUser(), null)
     await assert.rejects(session.request('/api/v1/apartments'), { status: 401 })
   })

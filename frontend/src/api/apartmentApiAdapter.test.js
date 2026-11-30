@@ -104,7 +104,7 @@ test('T8 contract chain: T6 login -> T7 search/detail/residents sends Bearer via
   const calls = []
   const client = createAuthClient(async (path, options) => {
     calls.push([path, options])
-    if (path.endsWith('/login')) return json({ accessToken: 'test-only-token', expiresIn: 1800, user: { id: 1, username: 'test-user', role: 'BQL' } })
+    if (path.endsWith('/login')) return json({ accessToken: 't'.repeat(43), tokenType: 'Bearer', expiresIn: 1800, user: { id: 1, username: 'test-user', role: 'BQL' } })
     if (path.endsWith('/residents')) return json([resident])
     return json(path.endsWith('/101') ? apartment : [apartment])
   })
@@ -114,7 +114,7 @@ test('T8 contract chain: T6 login -> T7 search/detail/residents sends Bearer via
   assert.deepEqual(await adapter.searchApartments(' a101 '), [apartment])
   assert.deepEqual(await adapter.getApartmentById(101), apartment)
   assert.deepEqual(await adapter.getResidentsByApartmentId(101), [resident])
-  assert.ok(calls.slice(1).every(([, options]) => options.headers.get('Authorization') === 'Bearer test-only-token'))
+  assert.ok(calls.slice(1).every(([, options]) => options.headers.get('Authorization') === 'Bearer ' + 't'.repeat(43)))
   session.logout()
   assert.equal(client.currentUser(), null)
 })

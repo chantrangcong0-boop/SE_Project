@@ -31,7 +31,7 @@ class ReceivableController {
     @PostMapping("/issue")
     @ResponseStatus(HttpStatus.CREATED)
     List<Receivable> issue(@RequestBody Selection selection, @AuthenticationPrincipal UserDto actor) {
-        return service.issue(selection.periodId(), selection.feeTypeId(), actor.id());
+        return service.issue(selection.periodId(), selection.feeTypeId(), actor.id(), selection.previewKey());
     }
 
     @GetMapping
@@ -39,5 +39,5 @@ class ReceivableController {
         return service.list(periodId);
     }
 
-    record Selection(Long periodId, Long feeTypeId) { }
+    record Selection(Long periodId, Long feeTypeId, String previewKey) { }
 }

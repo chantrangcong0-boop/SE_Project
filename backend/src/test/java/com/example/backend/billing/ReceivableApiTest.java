@@ -4,12 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
@@ -40,6 +44,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ReceivableApiTest {
     private static final String ROOT = "/api/v1/receivables";
+    private static final String PERIOD = "/api/v1/billing/periods/1";
     private static final String DEMO = "{\"periodId\":1,\"feeTypeId\":1}";
 
     @Autowired MockMvc mvc;
@@ -61,7 +66,7 @@ class ReceivableApiTest {
         }
         jdbc.update("INSERT INTO apartments (id,code,area_m2) VALUES (101,'A101',70),(102,'A102',62.50)");
         jdbc.update("INSERT INTO app_users (id,username,password_hash,role_code) VALUES "
-                + "(1,'bql','unused','BQL'),(2,'accountant','unused','ACCOUNTANT')");
+                + "(1,'bql','unused','BQL'),(2,'accountant','unused','ACCOUNTANT'),(3,'restricted','unused','OTHER')");
         jdbc.update("INSERT INTO fee_types (id,code,name,calculation_method) VALUES "
                 + "(1,'DEMO-AREA','Area','per_m2'),(2,'DEMO-FIXED','Fixed','fixed')");
         jdbc.update("INSERT INTO fee_rates (id,fee_type_id,unit_price_vnd,effective_from) VALUES "
@@ -147,7 +152,7 @@ class ReceivableApiTest {
     void tc206RolesAllowedAndMissingOrUnauthorizedRoleDenied() throws Exception {
         mvc.perform(post(ROOT + "/issue").contentType(MediaType.APPLICATION_JSON).content(DEMO))
                 .andExpect(status().isUnauthorized());
-        call("/issue", DEMO, bearer(1, "restricted", "OTHER")).andExpect(status().isForbidden());
+        call("/issue", DEMO, bearer(3, "restricted", "OTHER")).andExpect(status().isForbidden());
         assertEquals(0, count());
         call("/issue", DEMO, bearer(1, "bql", "BQL")).andExpect(status().isCreated());
         call("/issue", "{\"periodId\":1,\"feeTypeId\":2}", bearer(2, "accountant", "ACCOUNTANT"))
@@ -215,6 +220,240 @@ class ReceivableApiTest {
         assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM apartments", Integer.class));
     }
 
+    @Test
+    void tc211FeeCatalogPersistsAndValidatesIdentityAndMethod() throws Exception {
+        String url = "/api/v1/billing/fees";
+        String bql = bearer(1, "bql", "BQL");
+        String input = """
+                {"code":"s2-demo","name":"Phí thử","calculationMethod":"per_m2","active":true}
+                """;
+        mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(input))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value("S2-DEMO"));
+        long id = jdbc.queryForObject("SELECT id FROM fee_types WHERE code='S2-DEMO'", Long.class);
+        mvc.perform(patch(url + "/" + id)
+                        .header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                        .content(input.replace("Phí thử", "Tên đã cập nhật")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Tên đã cập nhật"));
+        mvc.perform(get(url).header("Authorization", bearer(2, "accountant", "ACCOUNTANT")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[2].name").value("Tên đã cập nhật"))
+                .andExpect(jsonPath("$[2].calculationMethod").value("per_m2"));
+        mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(input))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.field").value("code"));
+        mvc.perform(patch(url + "/1")
+                        .header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                        .content(input.replace("s2-demo", "DEMO-AREA").replace("per_m2", "fixed")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("FEE_METHOD_LOCKED"));
+        assertEquals(3, jdbc.queryForObject("SELECT COUNT(*) FROM fee_types", Integer.class));
+    }
+
+    @Test
+    void tc212RateRangesValidateAndSnapshotSurvivesChanges() throws Exception {
+        String url = "/api/v1/billing/fees/1/rates";
+        String bql = bearer(1, "bql", "BQL");
+        call("/issue", DEMO, bql).andExpect(status().isCreated());
+        mvc.perform(patch(url + "/1").header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"unitPriceVnd\":8000,\"effectiveFrom\":\"2000-01-01\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RATE_ALREADY_USED"));
+        mvc.perform(patch(url + "/1").header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"unitPriceVnd":7000,"effectiveFrom":"2000-01-01","effectiveTo":"2000-01-02"}
+                                """))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RATE_ALREADY_USED"))
+                .andExpect(jsonPath("$.field").value("effectiveTo"));
+        String tomorrow = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1).toString();
+        mvc.perform(patch(url + "/1")
+                        .header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"unitPriceVnd":7000,"effectiveFrom":"2000-01-01","effectiveTo":"%s"}
+                                """.formatted(tomorrow)))
+                .andExpect(status().isOk());
+        for (String invalid : List.of(
+                "{\"unitPriceVnd\":0,\"effectiveFrom\":\"2026-01-01\"}",
+                "{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2026-02-30\"}",
+                "{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2026-02-01\",\"effectiveTo\":\"2026-01-01\"}")) {
+            mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(invalid))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").isString());
+        }
+        String input = "{\"unitPriceVnd\":8000,\"effectiveFrom\":\"" + tomorrow + "\"}";
+        mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(input))
+                .andExpect(status().isCreated());
+        mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                        .content(input.replace(tomorrow, LocalDate.parse(tomorrow).plusDays(1).toString())))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RATE_OVERLAP"));
+        mvc.perform(get(url).header("Authorization", bearer(2, "accountant", "ACCOUNTANT")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].unitPriceVnd").value(8000));
+        mvc.perform(get(ROOT).param("periodId", "1").header("Authorization", bql))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].unitPriceVnd").value(7000))
+                .andExpect(jsonPath("$[0].amountVndExact").value("490000"));
+    }
+
+    @Test
+    void tc213PeriodScopePersistsAndInvalidChangesRollBack() throws Exception {
+        String url = "/api/v1/billing/periods";
+        String bql = bearer(1, "bql", "BQL");
+        String input = """
+                {"periodCode":"2027-01","startsOn":"2027-01-01","endsBefore":"2027-02-01",
+                 "fees":[{"feeTypeId":1,"apartmentIds":[101]},{"feeTypeId":2,"apartmentIds":[102]}]}
+                """;
+        for (String invalid : List.of(input.replace("2027-02-01", "2026-01-01"),
+                input.replace("[102]", "[999999]"), input.replace("[102]", "[102,102]"),
+                input.replace("[102]", "[102.5]"))) {
+            mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(invalid))
+                    .andExpect(status().isBadRequest());
+        }
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM billing_periods", Integer.class));
+        assertEquals(4, jdbc.queryForObject("SELECT COUNT(*) FROM billing_targets", Integer.class));
+        mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(input))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.periodCode").value("2027-01"))
+                .andExpect(jsonPath("$.status").value("OPEN"))
+                .andExpect(jsonPath("$.fees[0].targets[0].code").value("A101"))
+                .andExpect(jsonPath("$.fees[1].targets[0].code").value("A102"));
+        long id = jdbc.queryForObject("SELECT id FROM billing_periods WHERE period_code='2027-01'", Long.class);
+        mvc.perform(get(url + "/" + id).header("Authorization", bearer(2, "accountant", "ACCOUNTANT")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.periodCode").value("2027-01"));
+        mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(input))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PERIOD_EXISTS"));
+        assertEquals(3, jdbc.queryForObject("SELECT COUNT(*) FROM billing_periods", Integer.class));
+    }
+
+    @Test
+    void tc214AccountantMayReadButCannotWriteConfiguration() throws Exception {
+        String root = "/api/v1/billing";
+        String accountant = bearer(2, "accountant", "ACCOUNTANT");
+        String other = bearer(3, "restricted", "OTHER");
+        for (String path : List.of("/fees", "/fees/1/rates", "/periods", "/periods/1")) {
+            mvc.perform(get(root + path).header("Authorization", accountant)).andExpect(status().isOk());
+            mvc.perform(get(root + path).header("Authorization", other)).andExpect(status().isForbidden());
+            mvc.perform(get(root + path)).andExpect(status().isUnauthorized());
+        }
+        for (String path : List.of("/fees", "/fees/1/rates", "/periods")) {
+            mvc.perform(post(root + path).header("Authorization", accountant)
+                            .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isForbidden());
+        }
+        for (String path : List.of("/fees/1", "/fees/1/rates/1")) {
+            mvc.perform(patch(root + path)
+                            .header("Authorization", accountant).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isForbidden());
+        }
+        for (String table : List.of("fee_types", "fee_rates", "billing_periods")) {
+            assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class));
+        }
+        assertEquals("Area", jdbc.queryForObject("SELECT name FROM fee_types WHERE id=1", String.class));
+        assertEquals(new BigDecimal("7000"), jdbc.queryForObject("SELECT unit_price_vnd FROM fee_rates WHERE id=1", BigDecimal.class));
+    }
+
+    @Test
+    void tc215RejectsAnOutdatedConfirmationAndAcceptsFreshPreview() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        var first = call("/preview", DEMO, bql).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalVndExact").value("927500"))
+                .andReturn().getResponse().getContentAsString();
+        var previewKey = com.jayway.jsonpath.JsonPath.<String>read(first, "$.previewKey");
+        jdbc.update("UPDATE fee_rates SET unit_price_vnd=8000 WHERE id=1");
+        call("/issue", "{\"periodId\":1,\"feeTypeId\":1,\"previewKey\":\"" + previewKey + "\"}", bql)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PREVIEW_CHANGED"));
+        assertEquals(0, count());
+        var fresh = call("/preview", DEMO, bql).andExpect(jsonPath("$.items[0].amountVndExact").value("560000"))
+                .andReturn().getResponse().getContentAsString();
+        var freshKey = com.jayway.jsonpath.JsonPath.<String>read(fresh, "$.previewKey");
+        call("/issue", "{\"periodId\":1,\"feeTypeId\":1,\"previewKey\":\"" + freshKey + "\"}", bql)
+                .andExpect(status().isCreated()).andExpect(jsonPath("$[0].amountVndExact").value("560000"));
+    }
+
+    @Test
+    void periodScopeUpdateIsVersionedAndInvalidatesAChangedPreview() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String accountant = bearer(2, "accountant", "ACCOUNTANT");
+        String version = scopeVersion(bql);
+        String preview = call("/preview", DEMO, accountant).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String key = com.jayway.jsonpath.JsonPath.read(preview, "$.previewKey");
+        String input = scopeInput(version, 102);
+
+        editScope(input, accountant).andExpect(status().isForbidden());
+        editScope(scopeInput(version, 999_999), bql).andExpect(status().isBadRequest());
+        assertEquals(version, scopeVersion(bql));
+        editScope(input, bql).andExpect(status().isOk())
+                .andExpect(jsonPath("$.startsOn").value("2026-10-01"))
+                .andExpect(jsonPath("$.status").value("OPEN"))
+                .andExpect(jsonPath("$.fees.length()").value(1))
+                .andExpect(jsonPath("$.fees[0].targets.length()").value(1))
+                .andExpect(jsonPath("$.fees[0].targets[0].code").value("A102"));
+        editScope(scopeInput(version, 101), bql).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PERIOD_SCOPE_CHANGED"));
+        call("/issue", "{\"periodId\":1,\"feeTypeId\":1,\"previewKey\":\"" + key + "\"}", accountant)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PREVIEW_CHANGED"));
+        call("/preview", DEMO, accountant).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].apartmentCode").value("A102"))
+                .andExpect(jsonPath("$.items.length()").value(1));
+        assertEquals(0, count());
+    }
+
+    @Test
+    void closedOrPartiallyIssuedPeriodsLockTheWholeScope() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String version = scopeVersion(bql);
+        String input = scopeInput(version, 102);
+        jdbc.update("UPDATE billing_periods SET status='CLOSED' WHERE id=1");
+        editScope(input, bql).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PERIOD_SCOPE_LOCKED"));
+        jdbc.update("UPDATE billing_periods SET status='OPEN' WHERE id=1");
+        call("/issue", "{\"periodId\":1,\"feeTypeId\":2}", bql).andExpect(status().isCreated());
+        editScope(input, bql).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PERIOD_SCOPE_LOCKED"));
+        assertEquals(version, scopeVersion(bql));
+        assertEquals(1, count());
+    }
+
+    @Test
+    void scopeUpdateAndIssueCannotBothSucceedAgainstAnUnchangedPreview() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String accountant = bearer(2, "accountant", "ACCOUNTANT");
+        String scope = scopeInput(scopeVersion(bql), 102);
+        String preview = call("/preview", DEMO, accountant).andReturn().getResponse().getContentAsString();
+        String key = com.jayway.jsonpath.JsonPath.read(preview, "$.previewKey");
+        String issue = "{\"periodId\":1,\"feeTypeId\":1,\"previewKey\":\"" + key + "\"}";
+        var barrier = new CyclicBarrier(2);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var edit = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return editScope(scope, bql).andReturn().getResponse().getStatus();
+            });
+            var publish = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return call("/issue", issue, accountant).andReturn().getResponse().getStatus();
+            });
+            int editStatus = edit.get(15, TimeUnit.SECONDS);
+            if (editStatus == 200) {
+                assertEquals(409, publish.get(15, TimeUnit.SECONDS));
+                assertEquals(0, count());
+            } else {
+                assertEquals(409, editStatus);
+                assertEquals(201, publish.get(15, TimeUnit.SECONDS));
+                assertEquals(2, count());
+            }
+        }
+    }
+
+    private String scopeVersion(String auth) throws Exception {
+        String period = mvc.perform(get(PERIOD).header("Authorization", auth)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return com.jayway.jsonpath.JsonPath.read(period, "$.scopeVersion");
+    }
+
+    private static String scopeInput(String version, long apartmentId) {
+        return """
+                {"scopeVersion":"%s","fees":[{"feeTypeId":1,"apartmentIds":[%d]}]}
+                """.formatted(version, apartmentId);
+    }
+
+    private ResultActions editScope(String body, String auth) throws Exception {
+        return mvc.perform(patch(PERIOD + "/scope").contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", auth).content(body));
+    }
+
     private ResultActions call(String path, String body, String auth) throws Exception {
         MockHttpServletRequestBuilder request = post(ROOT + path).contentType(MediaType.APPLICATION_JSON)
                 .header("Authorization", auth).content(body);
@@ -222,7 +461,8 @@ class ReceivableApiTest {
     }
 
     private String bearer(long id, String username, String role) {
-        return "Bearer " + tokens.issue(new UserDto(id, username, role)).value();
+        var version = jdbc.queryForObject("SELECT session_changed_at FROM app_users WHERE id=?", LocalDateTime.class, id);
+        return "Bearer " + tokens.issue(new UserDto(id, username, role), version).value();
     }
 
     private int count() {

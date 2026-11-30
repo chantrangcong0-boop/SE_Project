@@ -71,7 +71,7 @@ Kiểm tra HTTP với backend/MySQL đang chạy, từ thư mục gốc:
 python scripts/check_auth.py --report docs/evidence/t6-http-lan-chay-moi.json
 ```
 
-Checker hỏi mật khẩu demo bằng ô nhập ẩn, chạy 26 lượt, tạo file minh chứng đã che token. File đích phải có tên mới; script từ chối ghi đè. Có thể truyền --base-url http://127.0.0.1:18080 nếu backend dùng cổng đó. Mặc định kiểm API thử đọc DB /api/test/apartments; khi T7 sẵn sàng, truyền --read-path /api/v1/apartments để kiểm bản tích hợp.
+Checker hỏi mật khẩu demo bằng ô nhập ẩn và tạo file minh chứng đã che token. File đích phải có tên mới. Mặc định dùng API tích hợp `/api/v1/apartments`. Có thể truyền `--base-url http://127.0.0.1:18080` nếu backend dùng cổng đó.
 
 ## Tệp mã nguồn chính
 

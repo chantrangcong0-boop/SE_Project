@@ -3,8 +3,20 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 image=${1:?Usage: bash scripts/smoke-image.sh IMAGE}
+suite=${2:-api}
+if [[ "$suite" != api && "$suite" != browser ]]; then
+  echo 'Choose api or browser.' >&2
+  exit 2
+fi
 root_password=$(openssl rand -hex 24)
 app_password=$(openssl rand -hex 24)
+AN_CU_BQL_PASSWORD=$(openssl rand -hex 24)
+AN_CU_ACCOUNTANT_PASSWORD=$(openssl rand -hex 24)
+export AN_CU_BQL_PASSWORD AN_CU_ACCOUNTANT_PASSWORD
+account_sql=$(docker run --rm --network none --entrypoint java \
+  -e AN_CU_BQL_PASSWORD -e AN_CU_ACCOUNTANT_PASSWORD "$image" \
+  -Dloader.main=com.example.backend.auth.DemoAccountSql -cp app.jar \
+  org.springframework.boot.loader.launch.PropertiesLauncher)
 network=$(docker network create "ancu-ci-$(openssl rand -hex 6)")
 db=''
 app=''
@@ -35,7 +47,8 @@ done
 
 {
   cat database/01_schema.sql database/02_seed_demo.sql \
-    database/05_sprint2_receivables.sql database/06_seed_sprint2_demo.sql
+    database/05_sprint2_receivables.sql database/06_seed_sprint2_demo.sql database/07_account_active.sql
+  printf '%s\n' "$account_sql"
   cat <<SQL
 CREATE USER 'ancu_ci'@'%' IDENTIFIED BY '$app_password';
 GRANT SELECT ON an_cu_sprint1.* TO 'ancu_ci'@'%';
@@ -67,8 +80,9 @@ if [[ "$status" != 400 ]]; then
   exit 1
 fi
 
-# Synthetic accounts from T7_HANDOVER.md, confined to the disposable database above.
-export AN_CU_BQL_PASSWORD='AnCu-BQL-101!' AN_CU_ACCOUNTANT_PASSWORD='AnCu-KT-101!'
-export ANCU_SPRINT2_BQL_PASSWORD="$AN_CU_BQL_PASSWORD" ANCU_SPRINT2_ACCOUNTANT_PASSWORD="$AN_CU_ACCOUNTANT_PASSWORD"
 AN_CU_API_URL="$url" python3 -B tests/api/test_sprint1.py
-ANCU_SPRINT2_URL="$url" python3 -B tests/api/test_sprint2.py
+if [[ "$suite" == browser ]]; then
+  ANCU_DISPOSABLE_DEMO=1 ANCU_SPRINT2_UI="$url" node tests/api/sprint2-browser.mjs
+else
+  ANCU_DISPOSABLE_DEMO=1 ANCU_SPRINT2_URL="$url" python3 -B tests/api/test_sprint2.py
+fi

@@ -9,6 +9,15 @@ export class ApiError extends Error {
   }
 }
 
+function validLogin(result) {
+  const user = result?.user
+  return typeof result?.accessToken === 'string' && /^[A-Za-z0-9_-]{43}$/.test(result.accessToken)
+    && result.tokenType === 'Bearer' && Number.isSafeInteger(result.expiresIn)
+    && result.expiresIn > 0 && Number.isSafeInteger(result.expiresIn * 1000)
+    && Number.isSafeInteger(user?.id) && user.id > 0 && typeof user.username === 'string'
+    && user.username.length <= 64 && user.username.trim() && ['BQL', 'ACCOUNTANT'].includes(user.role)
+}
+
 export function createAuthClient(fetcher = globalThis.fetch, now = Date.now) {
   let session = null
   let revision = 0
@@ -58,17 +67,27 @@ export function createAuthClient(fetcher = globalThis.fetch, now = Date.now) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
     })
+    if (!validLogin(result)) throw new ApiError(502, { code: 'INVALID_RESPONSE' })
     if (revision === loginRevision) {
       session = {
         token: result.accessToken,
-        user: { ...result.user },
+        user: { id: result.user.id, username: result.user.username, role: result.user.role },
         expiresAt: now() + result.expiresIn * 1000,
       }
     }
     return result.user
   }
 
-  return { login, request, currentUser, clearSession }
+  async function logout() {
+    currentUser()
+    const pending = session ? request('/api/v1/auth/logout', {
+      method: 'POST', signal: AbortSignal.timeout(5000),
+    }) : null
+    clearSession()
+    if (pending) await pending
+  }
+
+  return { login, logout, request, currentUser, clearSession }
 }
 
 export const authClient = createAuthClient()

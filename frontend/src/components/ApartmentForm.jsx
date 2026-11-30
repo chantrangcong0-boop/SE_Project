@@ -5,10 +5,12 @@ import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 export function ApartmentForm({ apartment, onSave, onSaved, onCancel }) {
   const formId = useId()
   const request = useRef(null)
+  const firstField = useRef(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => () => request.current?.abort(), [])
+  useEffect(() => { firstField.current?.focus() }, [])
 
   async function submit(event) {
     event.preventDefault()
@@ -45,12 +47,12 @@ export function ApartmentForm({ apartment, onSave, onSaved, onCancel }) {
       {!apartment && (
         <div className="input-group">
           <label htmlFor={formId + '-code'}>Mã căn hộ</label>
-          <input id={formId + '-code'} name="code" maxLength={32} required disabled={pending} />
+          <input ref={firstField} id={formId + '-code'} name="code" maxLength={32} required disabled={pending} />
         </div>
       )}
       <div className="input-group">
         <label htmlFor={formId + '-area'}>Diện tích (m²)</label>
-        <input id={formId + '-area'} name="areaM2" type="number" min="0.01" max="999999.99" step="0.01"
+        <input ref={apartment ? firstField : undefined} id={formId + '-area'} name="areaM2" type="number" min="0.01" max="999999.99" step="0.01"
           defaultValue={apartment?.areaM2} required disabled={pending} />
       </div>
       <div className="apartment-actions">

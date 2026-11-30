@@ -5,7 +5,7 @@ import { createAuthSession, canReadApartments } from './authSession.js'
 
 const user = { id: 1, username: 'test-user', role: 'BQL' }
 const response = (body, status = 200) => new Response(JSON.stringify(body), { status })
-const loginResponse = () => response({ accessToken: 'test-only-token', expiresIn: 2, user })
+const loginResponse = () => response({ accessToken: 't'.repeat(43), tokenType: 'Bearer', expiresIn: 2, user })
 
 test('UI lifecycle publishes login and logout without storing credentials or tokens', async () => {
   const session = createAuthSession(createAuthClient(async () => loginResponse()))
@@ -85,7 +85,7 @@ test('older login completion cannot overwrite a newer login user', async () => {
   const session = createAuthSession(createAuthClient(() => new Promise((resolve) => pending.push(resolve))))
   const older = session.login('older', 'test-only-password')
   const newer = session.login('newer', 'test-only-password')
-  pending[1](response({ accessToken: 'newer-test-token', expiresIn: 1800, user: { ...user, username: 'newer' } }))
+  pending[1](response({ accessToken: 'n'.repeat(43), tokenType: 'Bearer', expiresIn: 1800, user: { ...user, username: 'newer' } }))
   await newer
   pending[0](loginResponse())
   await older

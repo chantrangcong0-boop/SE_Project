@@ -1,7 +1,6 @@
--- Optional presentation data for an_cu_demo. Provision 01 and 02 with that DB name first.
+-- Optional presentation data for the selected demo DB. Load 01 and 02 first.
 -- Load once with the MySQL batch client. The Sprint 1 test fixture in 02 stays separate.
 -- With the base seed this yields 15 apartments and 22 synthetic residents.
-USE an_cu_demo;
 START TRANSACTION;
 
 INSERT INTO apartments (id, code, area_m2) VALUES

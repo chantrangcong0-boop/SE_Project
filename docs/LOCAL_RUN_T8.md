@@ -73,7 +73,7 @@ Chỉ cài thêm khi thiếu; không commit node_modules/target/dist.
 
 ## Chạy cả hệ thống
 
-Sau khi có tài khoản MySQL hợp lệ và các cổng 8080/5173 trống:
+Sau khi build backend, đặt `AN_CU_BQL_PASSWORD` và `AN_CU_ACCOUNTANT_PASSWORD` trong phiên PowerShell, rồi xác nhận các cổng 8080 và 5173 đang trống.
 
 ```powershell
 cd C:\Projects\SE_Project
@@ -84,26 +84,7 @@ ExecutionPolicy ở lệnh trên chỉ áp dụng cho tiến trình con, không 
 Runner mở hộp thoại nhập kín credentials trên desktop; đây là tài khoản MySQL,
 không phải demo_bql/demo_ketoan. Không gửi mật khẩu qua chat.
 
-Root chỉ dùng provisioning. Không lưu mật khẩu root. Runner:
-
-1. Kiểm tra credentials và schema hiện có.
-2. Nếu DB chưa có: dùng 01_schema.sql rồi 02_seed_demo.sql chính thức.
-3. Nếu đã có: giữ mọi dòng hiện tại; tạo bảng thiếu bằng schema chính thức và chỉ thêm dòng
-   seed thiếu theo PK. Dừng nếu phát hiện xung đột unique ID, không UPDATE/DELETE/ALTER.
-   Nếu cấu trúc không tương thích hoặc quyền thiếu, phải phối hợp người quản lý DB.
-4. Không chạy lại seed toàn bộ trên DB đã có. 03_queries.sql là tài liệu truy vấn, không migration.
-5. Tạo tài khoản MySQL an_cu_t8_app nếu chưa có. Password ngẫu nhiên được mã hóa
-   DPAPI trong %LOCALAPPDATA%\AnCuLocal\mysql-app.credential.xml, ngoài Git; không ghi đè tài khoản cũ.
-6. Cấp SELECT trên database và INSERT, UPDATE, DELETE trên bảng apartments cho an_cu_t8_app. Chạy JAR backend với ddl-auto=none và Vite API mode.
-7. Chạy scripts/verify-local.mjs qua Vite proxy, không mock.
-
-Tài khoản ứng dụng dùng quyền ghi trên bảng apartments. Các bước tạo schema và nạp seed dùng tài khoản quản trị.
-Mật khẩu chỉ đi qua bộ nhớ/environment của tiến trình backend/MySQL client,
-không xuất hiện trong command arguments hoặc file cấu hình.
-
-Runner đã kiểm chứng thành công trên DB mới, startup và 25 ca HTTP thật.
-Nhánh bổ sung từng phần cho DB đã có chưa thực thi trên dữ liệu thật ở phiên này.
-File DPAPI chỉ giải mã được bằng cùng người dùng Windows; sandbox hạn chế có thể không giải mã được.
+Runner dùng tài khoản quản trị để tạo DB riêng `an_cu_local_demo`, chuẩn bị schema Sprint 1 và Sprint 2, rồi tạo các tài khoản mẫu khi DB demo còn trống. Tài khoản MySQL riêng `an_cu_local_demo_app` có quyền đọc và các quyền ghi theo từng bảng. Mật khẩu MySQL ứng dụng được lưu bằng DPAPI trong `%LOCALAPPDATA%\AnCuLocal\mysql-demo-app.credential.xml`. Sau đó runner mở backend, Vite ở chế độ API và chạy kiểm tra HTTP. [Quyền Sprint 2](sprint-2/integration.md#dựng-bản-demo)
 
 ## Lỗi 1045
 
@@ -119,8 +100,7 @@ Sau khi hai dịch vụ chạy:
 node scripts\verify-local.mjs
 ```
 
-Checker đọc credentials demo chính thức từ T7_HANDOVER.md vào memory, không in token/password.
-Kiểm tra BQL/ACCOUNTANT, search/empty, A101, A102, B201, 999, 400/401/403 và logout frontend.
+Checker lấy hai mật khẩu từ biến môi trường và kiểm tra hai vai trò, tìm căn, lỗi 400/401/403 và luồng xóa phiên trên trình duyệt.
 Ca PATCH chỉ thực hiện bằng ACCOUNTANT và phải bị chặn 403 trước nghiệp vụ; không ghi dữ liệu.
 Nếu tài khoản demo đã được đổi mật khẩu trên DB, checker sẽ FAIL; không ghi đè tài khoản đó.
 Checker không tự chứng minh trạng thái bộ lọc, layout hoặc bàn phím trên browser.

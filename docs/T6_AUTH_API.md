@@ -8,7 +8,7 @@ Nguyễn Đức Huy — An Cư, Sprint 1. Bản triển khai ngày 16/11/2026.
 POST /api/v1/auth/login
 Content-Type: application/json
 
-{"username":"demo_bql","password":"<mật khẩu trong README của gói T4>"}
+{"username":"demo_bql","password":"<mật khẩu được cấp khi tạo demo>"}
 ```
 
 ```http
@@ -60,7 +60,7 @@ try {
 }
 ```
 
-authClient tự gắn header, xử lý hết hạn và xóa phiên local khi API trả 401. clearSession() chỉ quên phiên phía trình duyệt; không phải chức năng đăng xuất server. Không quảng bá thao tác này là US-03 đã nghiệm thu.
+`POST /api/v1/auth/logout` nhận Bearer hiện tại và trả 204 sau khi thu hồi. Phiên khác của cùng tài khoản vẫn dùng được. API đối chiếu trạng thái và phiên bản tài khoản theo migration 07. Khi tài khoản bị khóa, đổi vai trò hoặc đổi mật khẩu, token cũ mất hiệu lực. Mỗi tài khoản có tối đa 8 phiên và một địa chỉ kết nối có tối đa 30 yêu cầu đăng nhập mỗi phút. Mật khẩu đăng nhập giới hạn 72 byte UTF-8.
 
 Vite đã có proxy /api → http://localhost:8080. Nếu backend chạy cổng khác, đổi đích proxy khi tích hợp. CORS cho localhost:5173 và 127.0.0.1:5173; cấu hình bằng APP_AUTH_ALLOWED_ORIGINS khi cần.
 
@@ -100,11 +100,7 @@ SecurityConfig.java là nơi khai báo chính sách URL:
 | GET /apartments và các đường đọc chi tiết/cư dân | Cho phép qua kiểm quyền | Cho phép qua kiểm quyền |
 | POST /apartments | Cho phép qua kiểm quyền khi T7 có endpoint | 403 |
 | PATCH /apartments/{id} | Như trên | 403 |
-| POST /apartments/{id}/residents | Như trên | 403 |
-| PATCH /apartments/{id}/residents/{rid} | Như trên | 403 |
 
-Thiếu/sai/hết hạn Bearer → 401 trước khi đọc DB. Sai vai trò → 403 trước khi đọc body hoặc tra ID. API thử /api/test/apartments cũng yêu cầu hai vai trò; không còn công khai. Đường chưa khai báo chính sách bị từ chối mặc định; thêm API mới phải thêm quy tắc phù hợp.
+Thiếu, sai hoặc hết hạn Bearer trả 401. Sai vai trò trả 403 trước khi xử lý nghiệp vụ. API thử `/api/test/apartments` chỉ bật ở profile `test`. Đường chưa khai báo chính sách bị từ chối mặc định.
 
-T6 không tạo controller nghiệp vụ của T7. Với checkout hiện tại, BQL qua kiểm quyền ở /api/v1/apartments rồi nhận 404 vì controller chưa có; Kế toán PATCH nhận 403 ngay. GET /api/test/apartments là API đọc DB thật để kiểm độc lập T6. Khi T7 sẵn sàng, nghiệm thu lại trên API /api/v1 và UI thật.
-
-Quyền ghi đã được chuẩn bị theo T4 nhưng không tự kích hoạt nghiệp vụ. Việc nhận US-07/08/10/11 vào Sprint 1 vẫn do nhóm chốt. Logout/khôi phục mật khẩu chưa triển khai vì nằm ngoài phần T6 bắt buộc đã giao.
+Kiểm thử tích hợp dùng API `/api/v1` và UI thật. Quyền từ chối được kiểm tra trước thao tác với căn hộ và cư dân.

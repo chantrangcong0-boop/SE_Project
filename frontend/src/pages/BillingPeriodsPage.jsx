@@ -1,0 +1,196 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { billingRequest, billingRoutes, useBillingData, useBillingSave } from '../api/billingApi.js'
+import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
+import { dateLabel, errorMessage } from '../components/billingPresentation.js'
+import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
+
+function monthBounds(value) {
+  if (!/^\d{4}-\d{2}$/.test(value)) return ['', '']
+  const [year, month] = value.split('-').map(Number)
+  const nextYear = month === 12 ? year + 1 : year
+  const nextMonth = month === 12 ? 1 : month + 1
+  return [value + '-01', `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`]
+}
+
+function ApartmentPicker({ rows, selected, onChange }) {
+  const [query, setQuery] = useState('')
+  const visible = rows.filter(({ code }) => normalizeApartmentCode(code).includes(normalizeApartmentCode(query)))
+  return (
+    <div className="period-picker">
+      <Field label="Tìm theo mã căn hộ" name="targetSearch">{(props) =>
+        <input {...props} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />}</Field>
+      <div className="billing-actions period-picker-actions">
+        <button type="button" className="button button--secondary"
+          disabled={!visible.some(({ id }) => !selected.includes(id))}
+          onClick={() => onChange([...new Set([...selected, ...visible.map(({ id }) => id)])])}>
+          Chọn tất cả kết quả
+        </button>
+        <button type="button" className="button button--secondary"
+          disabled={!visible.some(({ id }) => selected.includes(id))}
+          onClick={() => {
+            const visibleIds = new Set(visible.map(({ id }) => id))
+            onChange(selected.filter((id) => !visibleIds.has(id)))
+          }}>
+          Bỏ chọn kết quả
+        </button>
+      </div>
+      <p role="status">Đã chọn {selected.length} căn · {visible.length} kết quả</p>
+      {visible.length ? <div className="billing-checklist">{visible.map(({ id, code }) =>
+        <label key={id} className="billing-checkbox">
+          <input type="checkbox" checked={selected.includes(id)}
+            onChange={(event) => onChange(event.target.checked ? [...selected, id] : selected.filter((item) => item !== id))} />
+          {code}
+        </label>)}</div> : <p>Không có căn hộ khớp mã tìm kiếm.</p>}
+    </div>
+  )
+}
+
+function PeriodForm({ period, onSaved, onCancel, onReload }) {
+  const fees = useBillingData(billingRoutes.fees)
+  const apartments = useBillingData(billingRoutes.apartments)
+  const { save, saving, error } = useBillingSave()
+  const [month, setMonth] = useState(period?.periodCode ?? '')
+  const [assignments, setAssignments] = useState(() =>
+    new Map(period?.fees.map((fee) => [fee.id, fee.targets.map(({ id }) => id)])))
+  const firstField = useRef(null)
+  useEffect(() => { firstField.current?.focus() }, [])
+  const scopeErrorId = useId()
+  const [start, end] = period ? [period.startsOn, period.endsBefore] : monthBounds(month)
+  const availableFees = fees.data?.filter((fee) => fee.active || assignments.has(fee.id)) ?? []
+  const canSubmit = assignments.size > 0 && [...assignments].every(([feeId, targets]) =>
+    targets.length > 0 && availableFees.some((fee) => fee.id === feeId && fee.active))
+    && !!apartments.data?.length && !apartments.error && !fees.error && !apartments.loading && !fees.loading
+  const reloadRequired = ['PERIOD_SCOPE_LOCKED', 'PERIOD_SCOPE_CHANGED'].includes(error?.code)
+
+  function setTargets(feeId, targets) {
+    setAssignments((current) => {
+      const next = new Map(current)
+      if (targets) next.set(feeId, targets)
+      else next.delete(feeId)
+      return next
+    })
+  }
+
+  function submit(event) {
+    event.preventDefault()
+    if (!canSubmit || reloadRequired) return
+    const fees = [...assignments].map(([feeTypeId, apartmentIds]) => ({ feeTypeId, apartmentIds }))
+    if (period) {
+      save((signal) => billingRequest(`${billingRoutes.periods}/${period.id}/scope`, 'PATCH',
+        { scopeVersion: period.scopeVersion, fees }, signal), onSaved)
+    } else {
+      save((signal) => billingRequest(billingRoutes.periods, 'POST',
+        { periodCode: month, startsOn: start, endsBefore: end, fees }, signal), onSaved)
+    }
+  }
+
+  return (
+    <form className="billing-form" onSubmit={submit}>
+      <h3 ref={period ? firstField : undefined} tabIndex={period ? -1 : undefined}>
+        {period ? `Sửa phạm vi kỳ ${period.periodCode}` : 'Tạo kỳ thu'}
+      </h3>
+      <fieldset disabled={saving} className="billing-grid">
+        <Field label="Tháng thu" name="periodCode" error={error}>{(props) =>
+          <input {...props} ref={period ? undefined : firstField} type="month" min="1000-01" max="9999-11"
+            value={month} required readOnly={!!period}
+            onChange={(event) => setMonth(event.target.value)} />}</Field>
+        <Field label="Ngày bắt đầu kỳ" name="startsOn" error={error}>{(props) =>
+          <input {...props} type="date" value={start} readOnly />}</Field>
+        <Field label="Mốc kết thúc kỳ (không bao gồm)" name="endsBefore" error={error}>{(props) =>
+          <input {...props} type="date" value={end} readOnly />}</Field>
+      </fieldset>
+      <fieldset className="billing-scope" disabled={saving} aria-describedby={error?.field === 'fees' ? scopeErrorId : undefined}>
+        <legend>Loại phí và căn hộ áp dụng</legend>
+        {error?.field === 'fees' && <p className="field-error" id={scopeErrorId} role="alert">{errorMessage(error)}</p>}
+        {fees.error ? <BillingNotice error={fees.error} onRetry={fees.reload} /> : fees.loading
+          ? <BillingNotice>Đang tải danh mục phí…</BillingNotice> : !availableFees.length
+            ? <BillingNotice>Chưa có loại phí đang áp dụng.</BillingNotice> : availableFees.map((fee) => (
+              <div key={fee.id} className="billing-scope-item">
+                <label className="billing-checkbox">
+                  <input type="checkbox" checked={assignments.has(fee.id)} onChange={(event) =>
+                    setTargets(fee.id, event.target.checked ? [] : null)} />
+                  {fee.code} · {fee.name}{!fee.active && ' · Ngừng áp dụng'}
+                </label>
+                {assignments.has(fee.id) && <fieldset className="billing-targets">
+                  <legend>Căn hộ áp dụng · {fee.code}</legend>
+                  <DataState resource={apartments} loading="Đang tải căn hộ…" empty="Chưa có căn hộ.">{(rows) =>
+                    <ApartmentPicker rows={rows} selected={assignments.get(fee.id)}
+                      onChange={(ids) => setTargets(fee.id, ids)} />}
+                  </DataState>
+                </fieldset>}
+              </div>
+            ))}
+      </fieldset>
+      {error && !['periodCode', 'startsOn', 'endsBefore', 'fees'].includes(error.field) && <BillingNotice error={error} />}
+      <div className="billing-actions">
+        {reloadRequired ? <button className="button button--secondary" type="button" onClick={onReload}>Đóng và tải lại</button>
+          : <button className="button button--primary" disabled={saving || !canSubmit}>
+            {saving ? 'Đang lưu…' : period ? 'Lưu phạm vi' : 'Lưu kỳ thu'}
+          </button>}
+        <button className="button button--secondary" disabled={saving} type="button" onClick={onCancel}>Hủy</button>
+      </div>
+    </form>
+  )
+}
+
+export function BillingPeriodsPage({ role }) {
+  const periods = useBillingData(billingRoutes.periods)
+  const [editor, setEditor] = useState(null)
+  const [notice, setNotice] = useState('')
+  const canWrite = role === 'BQL'
+  const editorTrigger = useRef(null)
+  const listTitle = useRef(null)
+  useEffect(() => {
+    if (editor || periods.loading || !editorTrigger.current) return
+    const trigger = document.getElementById(editorTrigger.current) ?? listTitle.current
+    trigger?.focus()
+    editorTrigger.current = null
+  }, [editor, periods.loading])
+
+  function openEditor(event, period = null) {
+    editorTrigger.current = event.currentTarget.id
+    setNotice('')
+    setEditor({ period })
+  }
+
+  return (
+    <div className="page-container billing-page">
+      <header className="page-heading"><div><h1>Kỳ thu</h1><p className="page-description">Xem thời gian và phạm vi tính phí theo tháng.</p></div></header>
+      <section className="content-card">
+        <div className="card-header"><h2 ref={listTitle} tabIndex={-1}>Danh sách kỳ thu</h2>
+          {canWrite && !editor && !periods.loading && <button id="create-period" className="button button--primary" type="button"
+            onClick={(event) => openEditor(event)}>Tạo kỳ thu</button>}
+        </div>
+        {notice && <BillingNotice>{notice}</BillingNotice>}
+        {editor && <PeriodForm period={editor.period} onCancel={() => setEditor(null)} onReload={() => {
+          setEditor(null)
+          periods.reload()
+        }} onSaved={(period) => {
+          setNotice(editor.period ? `Đã cập nhật phạm vi kỳ ${period.periodCode}.` : `Đã tạo kỳ thu ${period.periodCode}.`)
+          setEditor(null)
+          periods.reload()
+        }} />}
+        <DataState resource={periods} loading="Đang tải kỳ thu…" empty="Chưa có kỳ thu.">{(rows) => (
+          <div className="table-scroll" role="region" aria-label="Bảng kỳ thu" tabIndex={0}><table className="data-table billing-table">
+            <thead><tr><th scope="col">Kỳ thu</th><th scope="col">Bắt đầu</th><th scope="col">Đến trước</th>
+              <th scope="col">Trạng thái</th><th scope="col">Phạm vi áp dụng</th>
+              {canWrite && <th scope="col">Thao tác</th>}</tr></thead>
+            <tbody>{rows.map((period) => <tr key={period.id}>
+              <th scope="row">{period.periodCode}</th><td>{dateLabel(period.startsOn)}</td><td>{dateLabel(period.endsBefore)}</td>
+              <td><span className={`billing-status billing-status--${period.status === 'OPEN' ? 'active' : 'closed'}`}>
+                {period.status === 'OPEN' ? 'Đang mở' : 'Đã đóng'}
+              </span></td>
+              <td>{period.fees.length ? <ul className="billing-list">{period.fees.map((fee) => <li key={fee.id}>
+                {fee.code} · {fee.targets.map((target) => target.code).join(', ') || 'Chưa có căn hộ'}
+              </li>)}</ul> : 'Chưa có phí'}</td>
+              {canWrite && <td>{period.status !== 'OPEN' ? 'Kỳ đã đóng' : period.fees.some((fee) => fee.issued)
+                ? 'Đã khóa phạm vi' : <button id={`edit-period-${period.id}`} type="button"
+                  className="button button--secondary" disabled={!!editor || periods.loading}
+                  onClick={(event) => openEditor(event, period)}>Sửa phạm vi</button>}</td>}
+            </tr>)}</tbody>
+          </table></div>
+        )}</DataState>
+      </section>
+    </div>
+  )
+}

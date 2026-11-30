@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { ApiError, createAuthClient } from './auth.js'
 
 const user = { id: 1, username: 'bql_test', role: 'BQL' }
-const session = { accessToken: 'test-token', tokenType: 'Bearer', expiresIn: 1800, user }
+const session = { accessToken: 't'.repeat(43), tokenType: 'Bearer', expiresIn: 1800, user }
 const response = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json' },
 })
@@ -18,9 +18,26 @@ test('login uses the contract and sends Bearer on later API calls', async () => 
   await client.request('/api/v1/apartments')
   assert.equal(calls[0].path, '/api/v1/auth/login')
   assert.deepEqual(JSON.parse(calls[0].options.body), { username: 'bql_test', password: 'test-password' })
-  assert.equal(calls[1].options.headers.get('Authorization'), 'Bearer test-token')
+  assert.equal(calls[1].options.headers.get('Authorization'), 'Bearer ' + session.accessToken)
   assert.equal(calls[1].options.credentials, 'omit')
   assert.equal(calls[1].options.cache, 'no-store')
+})
+
+test('invalid successful login creates no session and logout sends the old token', async () => {
+  const calls = []
+  const client = createAuthClient(async (path, options) => {
+    calls.push({ path, options })
+    if (calls.length === 1) return response({ ...session, expiresIn: -1 })
+    if (path.endsWith('/login')) return response(session)
+    return new Response(null, { status: 204 })
+  })
+  await assert.rejects(client.login('bql_test', 'test-password'), { code: 'INVALID_RESPONSE' })
+  assert.equal(client.currentUser(), null)
+  await client.login('bql_test', 'test-password')
+  await client.logout()
+  assert.equal(calls[2].path, '/api/v1/auth/logout')
+  assert.equal(calls[2].options.headers.get('Authorization'), 'Bearer ' + session.accessToken)
+  assert.equal(client.currentUser(), null)
 })
 
 test('expired sessions are discarded and no longer sent', async () => {
