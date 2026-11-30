@@ -1,33 +1,17 @@
 # Mức độ sẵn sàng demo Sprint 1
 
-Đối chiếu ngày 17/11/2026 với bảng phân công T1–T9, T1, T2 và Sprint Backlog/DoD trong gói T4 đính kèm. Bản chạy dùng T8 integration tại `0eb5281` cùng backend và SQL đã có trong `main` trước khi ghép T8.
+[Trình tự thao tác](demo-script.md) · [Đối chiếu T1–T9](sprint-review.md#s1-deliverables) · [Bằng chứng theo TC](test-results.md)
 
-## Việc còn lại trước demo
+## Việc cần kiểm tra trên máy trình bày
 
-| Ưu tiên | Người phụ trách theo kế hoạch | Việc cần chốt |
+| Đầu mối theo hồ sơ Sprint 1 | Việc cần đối chiếu | Điểm kiểm |
 | --- | --- | --- |
-| T3 | Trần Thái Minh | Gộp slide chung, ERD, ma trận quyền, backlog, DoD và minh chứng. Đặt điểm chuyển sang luồng A101. ZIP và repo đã rà chưa có bộ slide chung. |
-| T5, T8 | Trang Công Chấn, Nguyễn Danh Tiến Nam | Chuẩn bị JDK 25, MySQL đã nạp seed, backend cổng 8080 và frontend chạy ở chế độ `api` trên máy trình bày. Ghi commit demo vào bảng phân công. |
-| T9 | Tạ Đức Hiển | Tập dượt trên máy trình bày và lưu ảnh/video dự phòng. Ghi kết quả theo mã AC và commit demo. Dùng [bộ smoke test API](../../tests/api/README.md) để chạy lại trên bản nhóm chốt. |
-| T1, T2, T4 | Nguyễn Văn Huấn, Lưu Thùy Dương, Đoàn Công Minh | Xác nhận các quyết định mở trong [Question Log](question-log.md). Chủ yếu là phạm vi thao tác ghi, đăng xuất thu hồi phiên, quy tắc mã và hồ sơ cư dân. Ghi trạng thái và link đầu ra vào bảng phân công. |
+| T3 · Trần Thái Minh | Ghép slide chung, ERD, ma trận quyền và minh chứng. Chốt slide chuyển sang A101. | [Bối cảnh A101](business-context.md#s1-a101) · [ERD](data-design.md#s1-relations) |
+| T5/T8 · Trang Công Chấn, Nguyễn Danh Tiến Nam | Chạy JDK 25, MySQL demo và web ở API mode. Ghi commit bản dùng để trình bày. | [Chạy local](integration.md#s1-run) |
+| T9 · Tạ Đức Hiển | Tập dượt hai vai trò, kết quả lỗi và màn hình cư dân rỗng. Lưu ảnh/video dự phòng theo mã TC và commit demo. | [Kịch bản](demo-script.md) · [Bộ smoke](../../tests/api/README.md) |
+| T1/T2/T4 · Nguyễn Văn Huấn, Lưu Thùy Dương, Đoàn Công Minh | Rà các quyết định về ghi hồ sơ cư dân, vòng đời dữ liệu và cách áp dụng AC tìm mã trên UI. | [Question Log](question-log.md) |
 
-## Phạm vi đã xác nhận
+## Mốc đối chiếu
 
-| Hạng mục | Kết quả trên máy kiểm tra |
-| --- | --- |
-| T4, T5 · schema và seed | Dựng MySQL 8.0.45 riêng bằng ba script của repo. SQL đối chứng trả A101 diện tích 70 m² với cư dân 1001/1002, A102 chưa có cư dân và B201 có cư dân 1003. |
-| T6, T7 · API thật | 58 test Java (H2) và 8 ca smoke test HTTP với seed MySQL đạt. Smoke test xác nhận cả hai vai trò đọc được, thiếu phiên trả 401, Kế toán gửi PATCH bị 403 và dữ liệu A101 giữ nguyên. |
-| T8 · giao diện tích hợp | 34 test frontend, lint và build đạt. Chrome với API thật đã chạy đăng nhập sai, đăng nhập cả hai vai trò, tìm A101 với hoa/thường và khoảng trắng, mã không khớp, hai cư dân A101, A102 rỗng và ID 999. Chi tiết A101 vừa khung trình duyệt 375 px. |
-
-Các giới hạn cần nói rõ khi trình bày.
-
-- BQL có thể thêm căn hộ, sửa diện tích và xóa căn chưa có cư dân. Kế toán chỉ có quyền đọc. Khi demo thao tác xóa, dùng căn hộ thử vừa tạo. US-10–US-11 về thêm và sửa cư dân vẫn chờ chốt.
-- Nút Đăng xuất của T8 xóa phiên trên trình duyệt. Thu hồi token ngay trên server theo AC-03.2 còn chờ Q-06.
-- Tìm với mã rỗng trong UI T8 hiện đưa về danh sách. API trả 400 khi nhận mã chỉ có khoảng trắng. AC-05.3 về thông báo trên UI còn chờ Q-08.
-
-## Thứ tự demo
-
-1. Từ [hướng dẫn T8](../LOCAL_RUN_T8.md), chạy backend với seed và đặt `$env:VITE_APARTMENT_DATA_SOURCE = 'api'` trước khi chạy Vite. Dùng URL do Vite in ra. Mặc định dùng cổng 5173 với cấu hình CORS của backend.
-2. Đăng nhập BQL, tìm `A101`, mở chi tiết và chỉ diện tích 70 m² cùng hai cư dân. Tìm `Z999` để minh họa không có kết quả.
-3. Đổi sang Kế toán và mở lại A101. Nếu cần minh họa kiểm tra quyền, chạy [smoke test API](../../tests/api/README.md) để trình bày kết quả PATCH 403 và lần đọc lại A101.
-4. Nếu demo cần đối chứng trực tiếp, mở A102 để xem trạng thái chưa có cư dân. Dùng ảnh/video từ lần tập dượt nếu máy trình bày gặp lỗi.
+- Tích hợp lịch sử ngày 17/11/2026 dùng bản T8 `0eb5281`. Xem bằng chứng nối API thật trong [T8 local API](../evidence/t8-local-real-api-2026-11-17.json) và [bàn giao frontend](../../frontend/T8_INTEGRATION.md).
+- Bản đã rà ngày 30/11/2026 là `64095b4`, chạy MySQL tạm và Chromium. Xem trạng thái đăng xuất phía server, tìm toàn mã, bộ lọc bảng và quyền xóa theo điều kiện trong [Kết quả kiểm thử](test-results.md).

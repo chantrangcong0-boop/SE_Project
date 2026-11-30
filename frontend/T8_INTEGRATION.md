@@ -1,5 +1,7 @@
 # T8.3 / T8.4 — Bàn giao tích hợp frontend
 
+[Đường thực thi Sprint 1](../docs/sprint-1/integration.md#s1-implementation) · [Kiểm thử UI](../docs/sprint-1/test-results.md#tc-s1-11) · [Ma trận truy vết](../docs/sprint-1/traceability.md)
+
 ## Chốt kiểm thử trước review
 
 UI not-found ID999 và tự chuyển login khi hết phiên đã PASS trên Chrome QA.

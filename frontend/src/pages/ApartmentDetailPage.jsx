@@ -16,6 +16,8 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const deleteRequest = useRef(null)
+  const editButton = useRef(null)
+  const restoreEditFocus = useRef(false)
   const [state, setState] = useState({
     status: 'loading',
     apartment: null,
@@ -24,6 +26,13 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
   })
 
   useEffect(() => () => deleteRequest.current?.abort(), [])
+
+  useEffect(() => {
+    if (!editing && restoreEditFocus.current) {
+      editButton.current?.focus()
+      restoreEditFocus.current = false
+    }
+  }, [editing])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -67,6 +76,11 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
   const retry = () => {
     setState({ status: 'loading', apartment: null, residents: [], error: null })
     setReloadKey((value) => value + 1)
+  }
+
+  function closeEditor() {
+    restoreEditFocus.current = true
+    setEditing(false)
   }
 
   async function deleteApartment() {
@@ -132,7 +146,7 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
               {canManage && !editing && (
                 <div className="apartment-overview-actions">
                   <div className="apartment-actions">
-                    <button className="button button--secondary" type="button" disabled={deleting}
+                    <button ref={editButton} className="button button--secondary" type="button" disabled={deleting}
                       onClick={() => { setDeleteError(''); setEditing(true) }}>Sửa diện tích</button>
                     <button className="button button--danger" type="button" disabled={deleting || state.residents.length > 0}
                       aria-describedby={state.residents.length > 0 ? 'apartment-delete-hint' : undefined}
@@ -164,10 +178,10 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
               <ApartmentForm
                 apartment={state.apartment}
                 onSave={(value, options) => dataSource.updateApartment(apartmentId, value, options)}
-                onCancel={() => setEditing(false)}
+                onCancel={closeEditor}
                 onSaved={(apartment) => {
                   setState((current) => ({ ...current, apartment }))
-                  setEditing(false)
+                  closeEditor()
                   onApartmentsChanged()
                 }}
               />

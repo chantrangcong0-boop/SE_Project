@@ -2,6 +2,8 @@
 
 Nguyễn Đức Huy — An Cư, Sprint 1. Bản triển khai ngày 16/11/2026.
 
+[Luồng xác thực Sprint 1](sprint-1/use-cases.md#uc-s1-01) · [Hợp đồng hiện hành](sprint-1/apartment-api.md#s1-api-auth) · [Kiểm thử xác thực](sprint-1/test-results.md#tc-s1-01)
+
 ## Đăng nhập
 
 ```http

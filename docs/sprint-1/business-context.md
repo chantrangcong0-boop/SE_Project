@@ -1,138 +1,55 @@
 # Bài toán, tác nhân và phạm vi Sprint 1
 
-Nguồn: `Sprint 1/AnCu_Business_Analysis_T1_Nguyen_Van_Huan_Roboto_BW_Fixed.docx`.
-
-**TÀI LIỆU PHÂN TÍCH YÊU CẦU  /  BẢN DỰ THẢO V0.1**
-
-Dự án An Cư – Hệ thống quản lý chung cư
-
-| PHỤ TRÁCH  Nguyễn Văn Huấn | PHIÊN BẢN  v0.1 • 15/11/2026 |
-| --- | --- |
-| CÔNG VIỆC  T1.1–T1.4 / WBS 1.1 | TRẠNG THÁI  Dự thảo, chờ xác nhận |
+Sprint 1 của An Cư tập trung vào xác thực theo vai trò và tra cứu hồ sơ căn hộ, cư dân trong một chung cư. [Mục lục](README.md) · [Business Rules](business-rules.md) · [Ma trận truy vết](traceability.md)
 
 ## T1.1 — Business Problem
 
-Ban quản lý chung cư cần tra cứu nhanh thông tin căn hộ và những cư dân gắn với từng căn để phục vụ công việc quản lý hằng ngày. Nếu thông tin phân tán giữa nhiều sổ sách hoặc bảng tính, thao tác tìm một căn hộ và đối chiếu người đang cư trú có thể mất thời gian, dễ gây nhầm lẫn; đây là giả định nghiệp vụ cần kiểm chứng, không phải kết quả khảo sát thực tế. Trong Sprint 1, An Cư tập trung xây dựng luồng đăng nhập theo vai trò và tra cứu, quản lý thông tin cơ bản về căn hộ, cư dân trong phạm vi một chung cư. Tình huống căn A101 với dữ liệu giả lập được sử dụng để kiểm tra tính nhất quán giữa yêu cầu, giao diện và bản demo.
-
-**PHÁT BIỂU NGẮN CHO SLIDE**
-
-“An Cư giúp BQL tra cứu một căn hộ và danh sách cư dân liên quan từ một hệ thống tập trung, đồng thời phân biệt quyền truy cập giữa BQL và Kế toán. Sprint 1 ưu tiên luồng đăng nhập, tìm kiếm và xem hồ sơ căn hộ A101.”
+BQL cần tìm một căn hộ và đối chiếu cư dân đang gắn với căn đó. Dữ liệu phân tán giữa sổ sách hoặc bảng tính có thể làm chậm tra cứu và tăng nhầm lẫn. Đây là giả định đầu vào của T1. Luồng A101 sử dụng dữ liệu giả lập để kiểm chứng cách hồ sơ đi từ seed qua API tới màn hình. [UC-S1-04](use-cases.md#uc-s1-04) · [UC-S1-05](use-cases.md#uc-s1-05)
 
 ## T1.2 — Actors & Stakeholders
 
-Phân biệt actor thực sự đăng nhập với người chỉ được quản lý bằng dữ liệu hoặc tham gia đánh giá dự án.
-
-| Vai trò / nhóm | Đăng nhập? | Mục đích / phạm vi |
+| Nhóm | Tham gia | Hành vi đã đối chiếu |
 | --- | --- | --- |
-| Ban quản lý (BQL) | Có – tài khoản demo | Tra cứu căn hộ/cư dân; quản lý dữ liệu gốc theo quyền được cấp. |
-| Kế toán | Có – tài khoản demo | Tra cứu hồ sơ phục vụ đối chiếu nghiệp vụ; Sprint 1 không tự suy ra quyền chỉnh sửa. |
-| Cư dân | Chưa dự kiến | Là đối tượng được quản lý trong hồ sơ căn hộ; cổng cư dân nằm ngoài MVP. |
-| Giảng viên hướng dẫn | Không (trong demo) | Stakeholder đánh giá mục tiêu và sản phẩm môn học. |
-| Nhóm phát triển | Không (vai trò nghiệp vụ) | Phân tích, triển khai, kiểm thử và trình bày hệ thống. |
+| Ban quản lý (BQL) | Đăng nhập và sử dụng workspace. | Đọc căn hộ/cư dân, tạo căn hộ, sửa diện tích và xóa căn đủ điều kiện. |
+| Kế toán | Đăng nhập để đối chiếu hồ sơ. | Đọc căn hộ/cư dân. Thao tác ghi hồ sơ căn hộ bị từ chối ở API. |
+| Cư dân | Hồ sơ gắn với căn hộ. | BQL và Kế toán xem hồ sơ qua từng căn. Cổng cư dân nằm ngoài MVP. |
+| Giảng viên và nhóm phát triển | Đánh giá, phân tích, triển khai, kiểm thử và trình bày. | Dùng kịch bản A101 và bằng chứng theo từng tiêu chí. |
 
-Lưu ý  Theo Agile Plan, hai vai trò demo là BQL/Kế toán; quyền BQL quản trị dữ liệu gốc, Kế toán chỉ xem hồ sơ là hướng dự kiến. Ma trận quyền T4.2 do Công Minh xác nhận trước khi dùng trong thiết kế và kiểm thử.
+[Quy tắc quyền](business-rules.md#br-s1-02) · [Q-01](question-log.md#q-01) · [Kiểm thử quyền](test-results.md#tc-s1-02)
+
+<a id="s1-scope"></a>
 
 ## T1.3 — Phạm vi MVP và Sprint 1
 
-Phạm vi tổng thể: một chung cư, hai vai trò BQL/Kế toán; dự án có các giai đoạn tiếp theo về phí, công nợ và báo cáo. Bảng dưới đây phân biệt rõ thao tác đã nằm trong kế hoạch Sprint 1 với các quyết định còn chờ xác nhận ở mức User Story/Acceptance Criteria.
-
-**A. ĐĂNG NHẬP VÀ PHÂN QUYỀN**
-
-| Mã | Thao tác | Phân loại | Ghi chú |
+| Mã T1 | Nội dung | Phân loại trong T1 | Điểm đối chiếu |
 | --- | --- | --- | --- |
-| AUTH-01 | Đăng nhập tài khoản BQL/Kế toán | Sprint 1 | Có hai tài khoản demo; theo T6/WBS 1.6. |
-| AUTH-02 | Kiểm tra quyền tại backend | Sprint 1 | Từ chối thao tác trái quyền; dựa ma trận T4.2. |
-| AUTH-03 | Đăng xuất / quên mật khẩu | Chưa chốt | Chưa có tiêu chí riêng trong phần T1. |
+| <a id="auth-01"></a>AUTH-01 | Đăng nhập BQL/Kế toán | Sprint 1 | [US-01](user-stories.md#us-01) · [TC-S1-01](test-results.md#tc-s1-01) |
+| <a id="auth-02"></a>AUTH-02 | Kiểm quyền backend | Sprint 1 | [US-02](user-stories.md#us-02) · [TC-S1-02](test-results.md#tc-s1-02) |
+| <a id="auth-03"></a>AUTH-03 | Đăng xuất và quên mật khẩu | Chưa chốt | [US-03](user-stories.md#us-03) chỉ theo dõi đăng xuất. Bản hiện hành đã thu hồi phiên phía server. Khôi phục mật khẩu còn ở [Q-07](question-log.md#q-07). |
+| <a id="apt-01"></a>APT-01 | Xem danh sách căn hộ | Sprint 1 | [US-04](user-stories.md#us-04) · [TC-S1-04](test-results.md#tc-s1-04) |
+| <a id="apt-02"></a>APT-02 | Tìm theo mã căn hộ | Sprint 1 | [US-05](user-stories.md#us-05) · [TC-S1-05](test-results.md#tc-s1-05) |
+| <a id="apt-03"></a>APT-03 | Xem chi tiết và diện tích | Sprint 1 | [US-06](user-stories.md#us-06) · [TC-S1-06](test-results.md#tc-s1-06) |
+| <a id="apt-04"></a>APT-04 | Tạo căn hộ | Dự kiến Sprint 1 theo WBS 1.7–1.9 | [US-07](user-stories.md#us-07) · [TC-S1-07](test-results.md#tc-s1-07) |
+| <a id="apt-05"></a>APT-05 | Cập nhật căn hộ | Dự kiến Sprint 1 theo WBS 1.7–1.8 | [US-08](user-stories.md#us-08) · [TC-S1-08](test-results.md#tc-s1-08) |
+| <a id="apt-06"></a>APT-06 | Xóa hoặc ngừng hồ sơ căn hộ | Chưa chốt | Bản hiện hành có xóa theo điều kiện. Chính sách ngừng hồ sơ theo [Q-03](question-log.md#q-03). [UC-S1-07](use-cases.md#uc-s1-07) |
+| <a id="res-01"></a>RES-01 | Xem cư dân thuộc căn hộ | Sprint 1 | [US-09](user-stories.md#us-09) · [TC-S1-09](test-results.md#tc-s1-09) |
+| <a id="res-02"></a>RES-02 | Thêm hoặc sửa cư dân | Dự kiến, chờ quyết định phạm vi | [US-10](user-stories.md#us-10) · [US-11](user-stories.md#us-11) · [Q-02](question-log.md#q-02) |
+| <a id="res-03"></a>RES-03 | Xóa hoặc chuyển cư dân | Chưa chốt | [Q-03](question-log.md#q-03) |
 
-**B. QUẢN LÝ CĂN HỘ**
+Kế hoạch tiếp theo gồm phí, kỳ thu và khoản phải thu ở [Sprint 2](../sprint-2/business-context.md), ghi nhận thanh toán ở Sprint 3 và báo cáo công nợ, CSV ở Sprint 4. Cổng cư dân, thanh toán trực tuyến, ứng dụng di động và nhiều tòa nằm ngoài MVP theo phạm vi T1.
 
-| Mã | Thao tác | Phân loại | Ghi chú |
-| --- | --- | --- | --- |
-| APT-01 | Xem danh sách căn hộ | Sprint 1 | Theo T8 và WBS 1.8. |
-| APT-02 | Tìm căn hộ theo mã A101 | Sprint 1 | Luồng trọng tâm của demo. |
-| APT-03 | Xem chi tiết và diện tích căn hộ | Sprint 1 | Dùng thông tin seed giả lập. |
-| APT-04 | Tạo căn hộ | Sprint 1* | Có trong WBS 1.7–1.9; chờ US/AC. |
-| APT-05 | Sửa căn hộ | Sprint 1* | Có trong WBS 1.7–1.8; chờ ma trận quyền. |
-| APT-06 | Xóa/ngừng hồ sơ căn hộ | Chưa chốt | Phải xác định quy tắc, không tự gộp vào CRUD. |
-
-**C. QUẢN LÝ CƯ DÂN**
-
-| Mã | Thao tác | Phân loại | Ghi chú |
-| --- | --- | --- | --- |
-| RES-01 | Xem cư dân gắn với căn hộ | Sprint 1 | Cần thể hiện được dưới hồ sơ A101. |
-| RES-02 | Thêm / sửa thông tin cư dân | Sprint 1* | Có hướng API cơ bản trong WBS 1.7; AC chờ Dương. |
-| RES-03 | Xóa/chuyển cư dân sang căn khác | Chưa chốt | Cần quy tắc dữ liệu, lịch sử và quyền. |
-
-**D. CÁC CHỨC NĂNG ĐỂ SAU**
-
-| Giai đoạn | Ngoài Sprint 1 | Lý do |
-| --- | --- | --- |
-| Sprint 2 | Danh mục phí, kỳ thu, tính và phát hành khoản phải thu | Theo WBS 2.1–2.9. |
-| Sprint 3 | Ghi nhận thanh toán từng phần và công nợ | Theo WBS 3.1–3.3. |
-| Sprint 4 | Báo cáo công nợ, xuất CSV, nghiệm thu E2E | Theo WBS 4.1–4.3. |
-| Ngoài MVP | Cổng cư dân, thanh toán online, ứng dụng di động, nhiều tòa | Theo Scope Statement của Agile Plan. |
-
-Lưu ý  Dấu *: công việc đã được dự kiến trong Agile Plan nhưng chi tiết thao tác vẫn phải được Dương xác nhận qua User Stories/AC. Không coi các mục “chưa chốt” là yêu cầu lập trình đã phê duyệt.
+<a id="s1-a101"></a>
 
 ## T1.4 — Tình huống nghiệp vụ A101
 
-Mục tiêu: dùng cùng một kịch bản đơn giản cho slide, seed, API, giao diện và kiểm thử; minh họa được khác biệt quyền BQL/Kế toán, không sử dụng dữ liệu cá nhân thật.
+1. BQL đăng nhập và tìm `A101`. Hồ sơ trả diện tích `70 m²` cùng cư dân `1001`, `1002`. Dùng A102 để đối chứng căn tồn tại nhưng chưa có cư dân.
+2. Kế toán đăng nhập và mở cùng hồ sơ. Chỉ BQL có thao tác ghi căn hộ. Request PATCH từ Kế toán trả `403`, đọc lại A101 và cư dân giữ nguyên.
+3. Thử mã `Z999` để minh họa không khớp và ID `999` để minh họa hồ sơ không tồn tại. Dùng căn mới trong môi trường thử khi trình bày thao tác ghi.
 
-**DỮ LIỆU ĐẦU VÀO MINH HỌA**
+[Dữ liệu A101](data-design.md#s1-relations) · [Kịch bản demo](demo-script.md) · [Kết quả và ca ngoại lệ](test-results.md)
 
-| Đối tượng | Dữ liệu giả lập / điều kiện |
-| --- | --- |
-| Căn hộ | Mã A101; diện tích 70 m² (giá trị ví dụ dùng tiếp ở Sprint 2); các trường khác theo schema T4. |
-| Cư dân | Ít nhất một bản ghi cư dân giả lập liên kết với A101; tên/mã cụ thể theo seed do Công Minh cung cấp. |
-| Tài khoản | Một tài khoản BQL và một tài khoản Kế toán; quyền phải khớp ma trận T4.2. |
+## Nguồn và bàn giao
 
-**LUỒNG CHÍNH ĐỀ XUẤT**
-
-| Bước | Người thực hiện | Hành động / kết quả mong đợi |
-| --- | --- | --- |
-| 01 | BQL | Đăng nhập thành công bằng tài khoản demo. |
-| 02 | BQL | Mở chức năng Căn hộ, tìm theo mã “A101”. |
-| 03 | Hệ thống | Trả về đúng căn A101 và các thông tin cơ bản, gồm diện tích. |
-| 04 | BQL | Mở chi tiết A101 để xem danh sách cư dân liên kết. |
-| 05 | BQL | Thực hiện thao tác chỉnh sửa được phân quyền, nếu nằm trong AC cuối cùng. |
-| 06 | Kế toán | Đăng nhập bằng tài khoản thứ hai; tìm và xem A101. |
-| 07 | Kế toán | Thử thao tác chỉnh sửa mà ma trận T4.2 không cho phép; hệ thống từ chối cả ở API. |
-
-**LUỒNG NGOẠI LỆ CẦN KIỂM THỬ**
-- Tìm mã không tồn tại → thông báo không có kết quả, không hiển thị dữ liệu căn hộ khác.
-- Đăng nhập sai → không vào được màn hình quản lý.
-- Kế toán gửi yêu cầu chỉnh sửa trái quyền → backend từ chối; dữ liệu A101 không thay đổi.
-
-Lưu ý  Bước 05 và 07 là minh họa đề xuất theo WBS 1.6, chưa phải bằng chứng chức năng đã chạy. Công Minh xác nhận với ma trận quyền T4.2; Hiển chỉ dùng làm test sau khi có bản build.
-
-## Các điểm cần nhóm xác nhận
-
-Các câu hỏi sau được ghi để chuyển sang Question Log của Dương (T2.1), không được hiểu là quyết định đã chốt.
-
-| Mã | Vấn đề mở | Người cần xác nhận |
-| --- | --- | --- |
-| Q-01 | BQL được phép thêm/sửa những trường nào? Kế toán chỉ xem tất cả hồ sơ hay có ngoại lệ? | Dương + Công Minh |
-| Q-02 | Sprint 1 có bắt buộc thêm/sửa cư dân, hay chỉ yêu cầu hiển thị danh sách trên A101? | Dương + nhóm |
-| Q-03 | Chính sách xóa/ngừng hồ sơ căn hộ, xóa/chuyển cư dân và bảo toàn lịch sử là gì? | Dương + Công Minh |
-| Q-04 | Các trường dữ liệu bắt buộc và định dạng mã căn hộ được thống nhất thế nào? | Dương + Công Minh |
-| Q-05 | WBS 1.7 giao Huấn trong Agile Plan nhưng T7 giao Thái Minh trong bảng Sprint 1: ai làm API? | Hiển + Thái Minh + Huấn |
-
-## Bàn giao và cách sử dụng
-
-| Người nhận | Nội dung cần dùng | Đầu việc liên quan |
-| --- | --- | --- |
-| Lưu Thùy Dương | Business Problem, phạm vi và danh sách câu hỏi mở | T2: User Stories / AC / Question Log |
-| Đoàn Công Minh | Bảng Actors, Scope và tình huống A101 | T4: ma trận quyền, DB/seed, backlog |
-| Trần Thái Minh | Đoạn tóm tắt bài toán, 2 actor và demo A101 | T3: Slide Sprint 1 |
-| Tạ Đức Hiển | Luồng A101 và ba trường hợp ngoại lệ | T9: test case và demo |
-
-## Tài liệu làm căn cứ
-
-**Nguồn nội bộ của An Cư (ưu tiên):**
-- “Nhập môn CNPM.xlsx”, sheet Sprint 1, T1.1–T1.4 (dòng 28–31), T4.2 (ma trận quyền).
-- “An_Cu_Ke_Hoach_Agile_Chi_Doi_Responsible.xlsx”, sheet Agile Project Plan: Scope Statement, WBS 1.1, 1.6–1.9, 2.1–2.9.
-
-**Tài liệu tham khảo cấu trúc (không dùng làm yêu cầu chính thức của An Cư):**
-- BlueMoon Web – Tuyên ngôn dự án, Elicitation Plan và SRS (Nhóm 02, trên Drive của môn học).
-
-Ranh giới sử dụng: thông tin về vai trò, quy trình nghiệp vụ, công nghệ hoặc số liệu của BlueMoon chỉ là ví dụ để tham khảo cách viết; không chuyển nguyên sang sản phẩm An Cư.
+- Nguồn T1 của Nguyễn Văn Huấn, bản phân tích v0.1 ngày 15/11/2026, tài liệu `AnCu_Business_Analysis_T1_Nguyen_Van_Huan_Roboto_BW_Fixed.docx`.
+- Nguồn kế hoạch T1 gồm sheet Sprint 1 của `Nhập môn CNPM.xlsx` và sheet Agile Project Plan của `An_Cu_Ke_Hoach_Agile_Chi_Doi_Responsible.xlsx`. Mốc và đề xuất gốc được giữ qua mã AUTH/APT/RES.
+- Đầu ra tiếp theo nằm ở [User Stories](user-stories.md), [tiêu chí T2](acceptance-criteria.md), [câu hỏi nghiệp vụ](question-log.md) và [đối chiếu đầu việc T1–T9](sprint-review.md#s1-deliverables).

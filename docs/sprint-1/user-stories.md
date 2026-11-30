@@ -1,130 +1,137 @@
-# An Cư - Hệ thống quản lý chung cư. User Stories
+# User Stories Sprint 1
 
-Nguồn: `Sprint 1/An_Cu_Sprint1_T2.xlsm` · sheet `User Stories`.
+Nguồn T2 của Lưu Thùy Dương, sheet User Stories trong An_Cu_Sprint1_T2.xlsm. Mã US và tham chiếu AUTH/APT/RES được giữ để khớp với hồ sơ môn học.
 
-Sprint 1. T2. Người thực hiện: Lưu Thùy Dương.
-
-Mã Story đổi đồng bộ sang US-01 đến US-11; mã cũ ở ghi chú. AUTH/APT/RES là mã gốc T1.
-
-[Acceptance Criteria](acceptance-criteria.md) · [Question Log](question-log.md)
+[Bối cảnh](business-context.md) · [Use Cases](use-cases.md) · [Tiêu chí nghiệm thu](acceptance-criteria.md) · [Ma trận truy vết](traceability.md)
 
 ## US-01 — Đăng nhập
 
+<a id="us-01"></a>
+
 Là BQL hoặc Kế toán, tôi muốn đăng nhập bằng tài khoản được cấp để sử dụng hệ thống theo vai trò của mình.
 
-- Nhóm chức năng: Đăng nhập và phân quyền
-- Tác nhân: Ban quản lý (BQL); Kế toán
-- Tham chiếu T1: AUTH-01; T1 mục 02, 04
-- Câu hỏi liên quan: Q-04
-- Trạng thái: Trong Sprint 1
-- Giả định/Ghi chú: Mã cũ: US-AUTH-01. Cư dân không đăng nhập trong MVP; quy tắc báo thiếu thông tin là đề xuất Q-04.
+**Đối chiếu T1** [AUTH-01](business-context.md#auth-01). Mã T2 trước khi đồng bộ **US-AUTH-01**.
+
+Đã triển khai cho BQL và Kế toán.
+
+[UC-S1-01](use-cases.md#uc-s1-01) · [AC-01](acceptance-criteria.md#us-01) · [TC-S1-01](test-results.md#tc-s1-01) · [Q-04](question-log.md#q-04)
 
 ## US-02 — Kiểm soát quyền truy cập
 
+<a id="us-02"></a>
+
 Là BQL hoặc Kế toán, tôi muốn chỉ thực hiện được thao tác đúng quyền để bảo vệ dữ liệu căn hộ và cư dân.
 
-- Nhóm chức năng: Đăng nhập và phân quyền
-- Tác nhân: Ban quản lý (BQL); Kế toán
-- Tham chiếu T1: AUTH-02; T1 mục 02, 04
-- Câu hỏi liên quan: Q-01
-- Trạng thái: Trong Sprint 1
-- Giả định/Ghi chú: Mã cũ: US-AUTH-02. Quyền cụ thể chờ T4; backend phải kiểm tra quyền.
+**Đối chiếu T1** [AUTH-02](business-context.md#auth-02). Mã T2 trước khi đồng bộ **US-AUTH-02**.
+
+Đã triển khai trong UI và Spring Security. Quyền nêu ở đây áp dụng với hồ sơ căn hộ/cư dân.
+
+[UC-S1-02](use-cases.md#uc-s1-02) · [AC-02](acceptance-criteria.md#us-02) · [TC-S1-02](test-results.md#tc-s1-02) · [Q-01](question-log.md#q-01)
 
 ## US-03 — Đăng xuất
 
+<a id="us-03"></a>
+
 Là BQL hoặc Kế toán, tôi muốn đăng xuất để kết thúc phiên làm việc hiện tại.
 
-- Nhóm chức năng: Đăng nhập và phân quyền
-- Tác nhân: Ban quản lý (BQL); Kế toán
-- Tham chiếu T1: AUTH-03; T1 mục 03.A
-- Câu hỏi liên quan: Q-06
-- Trạng thái: Chưa chốt phạm vi
-- Giả định/Ghi chú: Mã cũ: US-AUTH-03. Không bao gồm quên mật khẩu.
+**Đối chiếu T1** [AUTH-03](business-context.md#auth-03). Mã T2 trước khi đồng bộ **US-AUTH-03**.
+
+Bản T8 có đăng xuất cục bộ. Thu hồi trên server đã được bổ sung và kiểm thử ở bản hiện hành.
+
+[UC-S1-03](use-cases.md#uc-s1-03) · [AC-03](acceptance-criteria.md#us-03) · [TC-S1-03](test-results.md#tc-s1-03) · [Q-06](question-log.md#q-06)
 
 ## US-04 — Xem danh sách căn hộ
 
+<a id="us-04"></a>
+
 Là BQL hoặc Kế toán có quyền xem, tôi muốn xem danh sách căn hộ để chọn căn cần tra cứu.
 
-- Nhóm chức năng: Quản lý căn hộ
-- Tác nhân: Ban quản lý (BQL); Kế toán
-- Tham chiếu T1: APT-01; T1 mục 03.B
-- Câu hỏi liên quan: Q-01
-- Trạng thái: Trong Sprint 1
-- Giả định/Ghi chú: Mã cũ: US-APT-01. Quyền xem cụ thể chờ Q-01.
+**Đối chiếu T1** [APT-01](business-context.md#apt-01). Mã T2 trước khi đồng bộ **US-APT-01**.
+
+Đã triển khai trên web và API.
+
+[UC-S1-04](use-cases.md#uc-s1-04) · [AC-04](acceptance-criteria.md#us-04) · [TC-S1-04](test-results.md#tc-s1-04) · [Q-01](question-log.md#q-01)
 
 ## US-05 — Tìm căn hộ theo mã
 
+<a id="us-05"></a>
+
 Là BQL hoặc Kế toán có quyền xem, tôi muốn tìm căn hộ theo mã để mở đúng hồ sơ cần tra cứu.
 
-- Nhóm chức năng: Quản lý căn hộ
-- Tác nhân: Ban quản lý (BQL); Kế toán
-- Tham chiếu T1: APT-02; T1 mục 04
-- Câu hỏi liên quan: Q-01; Q-08
-- Trạng thái: Trong Sprint 1
-- Giả định/Ghi chú: Mã cũ: US-APT-02. A101 là ví dụ; cách so khớp chờ Q-08.
+**Đối chiếu T1** [APT-02](business-context.md#apt-02). Mã T2 trước khi đồng bộ **US-APT-02**.
+
+Đã triển khai tra chính xác ở API và Tìm nhanh. Ô lọc trên danh sách hỗ trợ khớp một phần.
+
+[UC-S1-04](use-cases.md#uc-s1-04) · [AC-05](acceptance-criteria.md#us-05) · [TC-S1-05](test-results.md#tc-s1-05) · [Q-01](question-log.md#q-01) · [Q-08](question-log.md#q-08)
 
 ## US-06 — Xem chi tiết căn hộ
 
+<a id="us-06"></a>
+
 Là BQL hoặc Kế toán có quyền xem, tôi muốn xem thông tin căn hộ và diện tích để đối chiếu hồ sơ của căn đó.
 
-- Nhóm chức năng: Quản lý căn hộ
-- Tác nhân: Ban quản lý (BQL); Kế toán
-- Tham chiếu T1: APT-03; T1 mục 04
-- Câu hỏi liên quan: Q-01; Q-04
-- Trạng thái: Trong Sprint 1
-- Giả định/Ghi chú: Mã cũ: US-APT-03. A101 có diện tích minh họa 70 m²; cư dân liên kết thuộc US-09.
+**Đối chiếu T1** [APT-03](business-context.md#apt-03). Mã T2 trước khi đồng bộ **US-APT-03**.
+
+Đã triển khai theo ID, hiển thị mã và diện tích.
+
+[UC-S1-05](use-cases.md#uc-s1-05) · [AC-06](acceptance-criteria.md#us-06) · [TC-S1-06](test-results.md#tc-s1-06) · [Q-01](question-log.md#q-01) · [Q-04](question-log.md#q-04)
 
 ## US-07 — Thêm căn hộ
 
+<a id="us-07"></a>
+
 Là BQL có quyền thêm, tôi muốn tạo hồ sơ căn hộ để bổ sung căn hộ vào danh sách quản lý.
 
-- Nhóm chức năng: Quản lý căn hộ
-- Tác nhân: Ban quản lý (BQL)
-- Tham chiếu T1: APT-04; T1 mục 03.B
-- Câu hỏi liên quan: Q-01; Q-04; Q-08
-- Trạng thái: Dự kiến - chờ chi tiết
-- Giả định/Ghi chú: Mã cũ: US-APT-04. T1 xếp Sprint 1*; quyền và quy tắc dữ liệu chưa thống nhất.
+**Đối chiếu T1** [APT-04](business-context.md#apt-04). Mã T2 trước khi đồng bộ **US-APT-04**.
+
+Đã triển khai cho BQL. Mã được chuẩn hóa và kiểm tra trùng trước khi lưu.
+
+[UC-S1-06](use-cases.md#uc-s1-06) · [AC-07](acceptance-criteria.md#us-07) · [TC-S1-07](test-results.md#tc-s1-07) · [Q-01](question-log.md#q-01) · [Q-04](question-log.md#q-04) · [Q-08](question-log.md#q-08)
 
 ## US-08 — Cập nhật thông tin căn hộ
 
+<a id="us-08"></a>
+
 Là BQL có quyền sửa, tôi muốn cập nhật thông tin căn hộ để sửa thông tin chưa chính xác.
 
-- Nhóm chức năng: Quản lý căn hộ
-- Tác nhân: Ban quản lý (BQL)
-- Tham chiếu T1: APT-05; T1 mục 03.B, 04
-- Câu hỏi liên quan: Q-01; Q-03; Q-04
-- Trạng thái: Dự kiến - chờ chi tiết
-- Giả định/Ghi chú: Mã cũ: US-APT-05. Đề xuất sửa diện tích, giữ mã và liên kết cư dân; không xóa/ngừng hồ sơ.
+**Đối chiếu T1** [APT-05](business-context.md#apt-05). Mã T2 trước khi đồng bộ **US-APT-05**.
+
+Đã triển khai cho BQL. Trường sửa được là diện tích.
+
+[UC-S1-06](use-cases.md#uc-s1-06) · [AC-08](acceptance-criteria.md#us-08) · [TC-S1-08](test-results.md#tc-s1-08) · [Q-01](question-log.md#q-01) · [Q-03](question-log.md#q-03) · [Q-04](question-log.md#q-04)
 
 ## US-09 — Xem cư dân thuộc căn hộ
 
+<a id="us-09"></a>
+
 Là BQL hoặc Kế toán có quyền xem, tôi muốn xem cư dân thuộc căn hộ để đối chiếu hồ sơ cư dân của căn đó.
 
-- Nhóm chức năng: Quản lý cư dân
-- Tác nhân: Ban quản lý (BQL); Kế toán
-- Tham chiếu T1: RES-01; T1 mục 04
-- Câu hỏi liên quan: Q-01
-- Trạng thái: Trong Sprint 1
-- Giả định/Ghi chú: Mã cũ: US-RES-01. Chỉ hiển thị cư dân thực sự liên kết với căn được chọn.
+**Đối chiếu T1** [RES-01](business-context.md#res-01). Mã T2 trước khi đồng bộ **US-RES-01**.
+
+Đã triển khai theo căn hộ, có trạng thái danh sách cư dân rỗng.
+
+[UC-S1-05](use-cases.md#uc-s1-05) · [AC-09](acceptance-criteria.md#us-09) · [TC-S1-09](test-results.md#tc-s1-09) · [Q-01](question-log.md#q-01)
 
 ## US-10 — Thêm cư dân
 
+<a id="us-10"></a>
+
 Là BQL có quyền thêm, tôi muốn thêm cư dân vào căn hộ để bổ sung hồ sơ cư dân của căn đó.
 
-- Nhóm chức năng: Quản lý cư dân
-- Tác nhân: Ban quản lý (BQL)
-- Tham chiếu T1: RES-02 (phần thêm); T1 mục 03.C, 05
-- Câu hỏi liên quan: Q-01; Q-02; Q-04; Q-09
-- Trạng thái: Chưa chốt phạm vi
-- Giả định/Ghi chú: Mã cũ: US-RES-02. T1 đã dự kiến nhưng Q-02 còn hỏi có bắt buộc trong Sprint 1 không.
+**Đối chiếu T1** [RES-02 (phần thêm)](business-context.md#res-02). Mã T2 trước khi đồng bộ **US-RES-02**.
+
+Đề xuất T2. Nhóm còn phải chốt phạm vi và quy tắc, web hiện chưa có luồng ghi.
+
+[UC-S1-08](use-cases.md#uc-s1-08) · [AC-10](acceptance-criteria.md#us-10) · [Chưa có ca đã chạy](test-results.md#s1-gaps) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)
 
 ## US-11 — Cập nhật thông tin cư dân
 
+<a id="us-11"></a>
+
 Là BQL có quyền sửa, tôi muốn cập nhật thông tin cư dân để sửa hồ sơ chưa chính xác.
 
-- Nhóm chức năng: Quản lý cư dân
-- Tác nhân: Ban quản lý (BQL)
-- Tham chiếu T1: RES-02 (phần sửa); T1 mục 03.C, 05
-- Câu hỏi liên quan: Q-01; Q-02; Q-03; Q-04; Q-09
-- Trạng thái: Chưa chốt phạm vi
-- Giả định/Ghi chú: Mã cũ: US-RES-03. Tham chiếu RES-02 của T1; RES-03 là xóa/chuyển, chưa triển khai.
+**Đối chiếu T1** [RES-02 (phần sửa)](business-context.md#res-02). Mã T2 trước khi đồng bộ **US-RES-03**.
+
+Đề xuất T2. Nhóm còn phải chốt phạm vi và quy tắc, web hiện chưa có luồng ghi.
+
+[UC-S1-08](use-cases.md#uc-s1-08) · [AC-11](acceptance-criteria.md#us-11) · [Chưa có ca đã chạy](test-results.md#s1-gaps) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-03](question-log.md#q-03) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)
