@@ -1,5 +1,6 @@
 package com.example.backend.auth;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,9 @@ public class AuthService {
         if (request.password() == null || request.password().isBlank()) {
             throw ApiException.validation("password", "Vui lòng nhập mật khẩu.");
         }
+        if (request.password().length() > 72 || request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw ApiException.validation("password", "Mật khẩu vượt quá độ dài cho phép.");
+        }
 
         String username = request.username().strip();
         AppUser user = users.findByUsername(username).orElse(null);
@@ -48,14 +52,14 @@ public class AuthService {
             // Malformed hashes/unsupported password input must never expose internals.
             matches = false;
         }
-        if (user == null || !user.getUsername().equals(username)
+        if (user == null || !user.isActive() || !user.getUsername().equals(username)
                 || !matches || !ROLES.contains(user.getRoleCode())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS",
                     "Tài khoản hoặc mật khẩu không đúng.", null);
         }
 
         UserDto dto = new UserDto(user.getId(), user.getUsername(), user.getRoleCode());
-        TokenStore.IssuedToken token = tokens.issue(dto);
+        TokenStore.IssuedToken token = tokens.issue(dto, user.getSessionChangedAt());
         return new LoginResponse(token.value(), "Bearer", token.expiresIn(), dto);
     }
 }

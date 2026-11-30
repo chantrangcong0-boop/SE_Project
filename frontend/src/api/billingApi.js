@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { authSession } from '../auth/authSession.js'
+import { parseBillingResponse } from './billingDto.js'
 
 export const billingRoutes = {
   fees: '/api/v1/billing/fees',
@@ -8,31 +9,35 @@ export const billingRoutes = {
   receivables: '/api/v1/receivables',
 }
 
-export function billingRequest(path, method, body) {
-  return authSession.request(path, {
+export async function billingRequest(path, method, body, signal) {
+  const response = await authSession.request(path, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal,
   })
+  return parseBillingResponse(path, response, method)
 }
 
 export function useBillingSave() {
-  const inFlight = useRef(false)
+  const inFlight = useRef(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  useEffect(() => () => inFlight.current?.abort(), [])
   async function save(request, onSuccess) {
     if (inFlight.current) return
-    inFlight.current = true
+    const controller = new AbortController()
+    inFlight.current = controller
     setSaving(true)
     setError(null)
     try {
-      const data = await request()
-      onSuccess(data)
+      const data = await request(controller.signal)
+      if (!controller.signal.aborted) onSuccess(data)
     } catch (failure) {
-      setError(failure)
+      if (!controller.signal.aborted) setError(failure)
     } finally {
-      inFlight.current = false
-      setSaving(false)
+      inFlight.current = null
+      if (!controller.signal.aborted) setSaving(false)
     }
   }
   return { save, saving, error }
@@ -40,25 +45,27 @@ export function useBillingSave() {
 
 export function useBillingData(path) {
   const [revision, setRevision] = useState(0)
-  const [result, setResult] = useState({ path: null, data: null, error: null, revision: -1 })
+  const request = useMemo(() => ({ path, revision }), [path, revision])
+  const [result, setResult] = useState(null)
   useEffect(() => {
-    if (!path) return
+    if (!request.path) return
     const controller = new AbortController()
-    authSession.request(path, { signal: controller.signal }).then(
+    authSession.request(request.path, { signal: controller.signal })
+      .then((data) => parseBillingResponse(request.path, data)).then(
       (data) => {
-        if (!controller.signal.aborted) setResult({ path, data, error: null, revision })
+        if (!controller.signal.aborted) setResult({ request, data, error: null })
       },
       (error) => {
-        if (!controller.signal.aborted) setResult({ path, data: null, error, revision })
+        if (!controller.signal.aborted) setResult({ request, data: null, error })
       },
     )
     return () => controller.abort()
-  }, [path, revision])
-  const current = result.path === path
+  }, [request])
+  const current = result?.request === request
   return {
     data: current ? result.data : null,
-    error: current && result.revision === revision ? result.error : null,
-    loading: !!path && (!current || result.revision !== revision),
+    error: current ? result.error : null,
+    loading: !!path && !current,
     reload: () => setRevision((value) => value + 1),
   }
 }

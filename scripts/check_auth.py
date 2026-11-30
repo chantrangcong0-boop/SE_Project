@@ -14,7 +14,7 @@ from pathlib import Path
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base-url', default='http://localhost:8080')
-    parser.add_argument('--read-path', default='/api/test/apartments')
+    parser.add_argument('--read-path', default='/api/v1/apartments')
     parser.add_argument('--expected-ttl', type=int, default=1800)
     parser.add_argument('--expiry-wait-seconds', type=float, default=0)
     parser.add_argument('--credentials-stdin', action='store_true', help='Read two demo passwords as JSON from stdin')

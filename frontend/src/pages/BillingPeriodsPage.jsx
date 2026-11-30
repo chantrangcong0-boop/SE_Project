@@ -76,11 +76,11 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
     if (!canSubmit || reloadRequired) return
     const fees = [...assignments].map(([feeTypeId, apartmentIds]) => ({ feeTypeId, apartmentIds }))
     if (period) {
-      save(() => billingRequest(`${billingRoutes.periods}/${period.id}/scope`, 'PATCH',
-        { scopeVersion: period.scopeVersion, fees }), onSaved)
+      save((signal) => billingRequest(`${billingRoutes.periods}/${period.id}/scope`, 'PATCH',
+        { scopeVersion: period.scopeVersion, fees }, signal), onSaved)
     } else {
-      save(() => billingRequest(billingRoutes.periods, 'POST',
-        { periodCode: month, startsOn: start, endsBefore: end, fees }), onSaved)
+      save((signal) => billingRequest(billingRoutes.periods, 'POST',
+        { periodCode: month, startsOn: start, endsBefore: end, fees }, signal), onSaved)
     }
   }
 
@@ -139,12 +139,13 @@ export function BillingPeriodsPage({ role }) {
   const [notice, setNotice] = useState('')
   const canWrite = role === 'BQL'
   const editorTrigger = useRef(null)
+  const listTitle = useRef(null)
   useEffect(() => {
-    if (editor || !editorTrigger.current) return
-    const trigger = document.getElementById(editorTrigger.current)
+    if (editor || periods.loading || !editorTrigger.current) return
+    const trigger = document.getElementById(editorTrigger.current) ?? listTitle.current
     trigger?.focus()
     editorTrigger.current = null
-  }, [editor])
+  }, [editor, periods.loading])
 
   function openEditor(event, period = null) {
     editorTrigger.current = event.currentTarget.id
@@ -156,7 +157,7 @@ export function BillingPeriodsPage({ role }) {
     <div className="page-container billing-page">
       <header className="page-heading"><div><h1>Kỳ thu</h1><p className="page-description">Xem thời gian và phạm vi tính phí theo tháng.</p></div></header>
       <section className="content-card">
-        <div className="card-header"><h2>Danh sách kỳ thu</h2>
+        <div className="card-header"><h2 ref={listTitle} tabIndex={-1}>Danh sách kỳ thu</h2>
           {canWrite && !editor && !periods.loading && <button id="create-period" className="button button--primary" type="button"
             onClick={(event) => openEditor(event)}>Tạo kỳ thu</button>}
         </div>
@@ -170,7 +171,7 @@ export function BillingPeriodsPage({ role }) {
           periods.reload()
         }} />}
         <DataState resource={periods} loading="Đang tải kỳ thu…" empty="Chưa có kỳ thu.">{(rows) => (
-          <div className="table-scroll"><table className="data-table billing-table">
+          <div className="table-scroll" role="region" aria-label="Bảng kỳ thu" tabIndex={0}><table className="data-table billing-table">
             <thead><tr><th scope="col">Kỳ thu</th><th scope="col">Bắt đầu</th><th scope="col">Đến trước</th>
               <th scope="col">Trạng thái</th><th scope="col">Phạm vi áp dụng</th>
               {canWrite && <th scope="col">Thao tác</th>}</tr></thead>

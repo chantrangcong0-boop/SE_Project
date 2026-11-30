@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components/Icon.jsx'
 import { errorPresentation } from '../api/errorPresentation.js'
 import { validateLogin } from '../auth/loginValidation.js'
@@ -12,7 +12,18 @@ export function LoginPage({ session, onLogin, dark, toggleTheme }) {
   const usernameRef = useRef(null)
   const passwordRef = useRef(null)
   const submitting = useRef(false)
+  const failedField = useRef(null)
   const pending = session.status === 'authenticating'
+
+  useEffect(() => {
+    if (pending) return
+    if (failure) {
+      const target = failedField.current === 'username' ? usernameRef : passwordRef
+      target.current?.focus()
+    } else if (session.notice) {
+      usernameRef.current?.focus()
+    }
+  }, [pending, failure, session.notice])
 
   async function submit(event) {
     event.preventDefault()
@@ -28,13 +39,13 @@ export function LoginPage({ session, onLogin, dark, toggleTheme }) {
     try {
       await onLogin(username.trim(), password)
     } catch (error) {
+      failedField.current = error.field
       const presentation = errorPresentation(error, { login: true })
       setFailure(presentation)
       if (error.status === 400 && ['username', 'password'].includes(error.field)) {
         setErrors({ [error.field]: error.field === 'username' ? 'Vui lòng kiểm tra tài khoản (tối đa 64 ký tự).' : 'Vui lòng nhập mật khẩu hợp lệ.' })
       }
       if (error.status === 401) setPassword('')
-      ;(error.field === 'username' ? usernameRef : passwordRef).current?.focus()
     } finally {
       submitting.current = false
     }

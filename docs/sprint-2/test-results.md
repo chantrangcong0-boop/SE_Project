@@ -45,5 +45,5 @@ Migration 05 và seed 06 chạy sau 01/02 trên MySQL. Kiểm tra `information_s
 ## Tái chạy
 
 1. Chạy `mvnw.cmd -B verify` từ thư mục `backend` để nhận báo cáo Surefire.
-2. Dựng một DB demo mới theo [hướng dẫn chạy API](receivables-api.md#chạy-demo-trên-mysql). Chạy backend và đặt các biến `ANCU_SPRINT2_URL` nếu port khác 8080, `ANCU_SPRINT2_BQL_PASSWORD`, `ANCU_SPRINT2_ACCOUNTANT_PASSWORD` theo tài khoản tổng hợp.
-3. Tại gốc repo chạy `python tests/api/test_sprint2.py`. Smoke test chỉ chạy trên địa chỉ loopback và cần hai kỳ chưa có khoản phải thu. Sau chạy sẽ có dữ liệu phát hành demo.
+2. Build image theo [hướng dẫn CI/CD](../CI_CD.md#chạy-lại-trên-máy-có-docker).
+3. Tại gốc repo chạy `bash scripts/smoke-image.sh ancu:ci`. Runner tạo DB riêng, chạy smoke test trên loopback và dọn container cùng dữ liệu phát hành mẫu sau khi kết thúc.

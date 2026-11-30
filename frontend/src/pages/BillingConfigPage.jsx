@@ -13,8 +13,8 @@ function FeeForm({ fee, onSaved, onCancel }) {
       code, name: values.get('name'), calculationMethod: values.get('calculationMethod'),
       active: values.get('active') === 'true',
     }
-    save(() => billingRequest(fee ? `${billingRoutes.fees}/${fee.id}` : billingRoutes.fees,
-      fee ? 'PATCH' : 'POST', payload), onSaved)
+    save((signal) => billingRequest(fee ? `${billingRoutes.fees}/${fee.id}` : billingRoutes.fees,
+      fee ? 'PATCH' : 'POST', payload, signal), onSaved)
   }
   return (
     <form className="billing-form" onSubmit={submit}>
@@ -53,7 +53,7 @@ function RateForm({ rate, path, fee, onSaved, onCancel }) {
       effectiveFrom: values.get('effectiveFrom'),
       effectiveTo: values.get('effectiveTo') || null,
     }
-    save(() => billingRequest(rate ? `${path}/${rate.id}` : path, rate ? 'PATCH' : 'POST', payload), onSaved)
+    save((signal) => billingRequest(rate ? `${path}/${rate.id}` : path, rate ? 'PATCH' : 'POST', payload, signal), onSaved)
   }
   return (
     <form className="billing-form" onSubmit={submit}>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { billingRoutes, useBillingData } from '../api/billingApi.js'
 import { ApartmentTable } from '../components/ApartmentTable.jsx'
 import { BillingNotice } from '../components/BillingFields.jsx'
-import { money } from '../components/billingPresentation.js'
+import { money, totalReceivables } from '../components/billingPresentation.js'
 import { Icon } from '../components/Icon.jsx'
 
 function Metric({ icon, label, value, context, accent }) {
@@ -62,7 +62,7 @@ export function OverviewPage({ dataSource, revision, billingEnabled, onNavigate,
     return () => request.abort()
   }, [dataSource, reload, revision])
 
-  const total = charges.data?.reduce((sum, row) => sum + BigInt(row.amountVndExact), 0n)
+  const total = charges.data ? totalReceivables(charges.data) : null
   const defaults = billingEnabled ? 'Chưa có dữ liệu' : 'Cần kết nối API'
   const periodContext = current ? `Kỳ ${current.periodCode}` : defaults
 

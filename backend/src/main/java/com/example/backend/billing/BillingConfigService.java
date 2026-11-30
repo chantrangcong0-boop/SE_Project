@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -110,8 +113,22 @@ class BillingConfigService {
         fee(feeId, true);
         List<Rate> existing = jdbc.query(SELECT_RATES, RATE, feeId);
         Long requestedId = id;
-        if (id != null && existing.stream().noneMatch(rate -> rate.id() == requestedId)) {
-            throw missing("RATE_NOT_FOUND", "Không tìm thấy đơn giá của loại phí này.", "rateId");
+        if (id != null) {
+            Rate previous = existing.stream().filter(rate -> rate.id() == requestedId).findFirst()
+                    .orElseThrow(() -> missing("RATE_NOT_FOUND", "Không tìm thấy đơn giá của loại phí này.", "rateId"));
+            LocalDateTime lastIssue = jdbc.queryForObject(
+                    "SELECT MAX(issued_at_utc) FROM receivables WHERE fee_rate_id=?",
+                    LocalDateTime.class, id);
+            if (lastIssue != null) {
+                if (price.compareTo(previous.unitPriceVnd()) != 0 || !start.equals(previous.effectiveFrom())) {
+                    throw conflict("RATE_ALREADY_USED", "Đơn giá đã dùng để phát hành. Không thể sửa giá hoặc ngày bắt đầu.", null);
+                }
+                LocalDate lastRateDate = lastIssue.atOffset(ZoneOffset.UTC)
+                        .atZoneSameInstant(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate();
+                if (end != null && !end.isAfter(lastRateDate)) {
+                    throw conflict("RATE_ALREADY_USED", "Mốc hết hiệu lực phải sau ngày áp giá của khoản đã phát hành gần nhất.", "effectiveTo");
+                }
+            }
         }
         for (Rate rate : existing) {
             if (!Objects.equals(id, rate.id())

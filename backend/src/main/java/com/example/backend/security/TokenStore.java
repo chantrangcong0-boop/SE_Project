@@ -6,11 +6,12 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -18,7 +19,9 @@ import com.example.backend.auth.UserDto;
 
 @Component
 public class TokenStore {
-    private final Map<String, AuthSession> sessions = new ConcurrentHashMap<>();
+    private static final int MAX_SESSIONS = 10_000;
+    private static final int MAX_PER_USER = 8;
+    private final LinkedHashMap<String, AuthSession> sessions = new LinkedHashMap<>();
     private final SecureRandom random = new SecureRandom();
     private final long ttlSeconds;
     private final Clock clock;
@@ -31,10 +34,15 @@ public class TokenStore {
         this.clock = clock;
     }
 
-    public IssuedToken issue(UserDto user) {
+    public synchronized IssuedToken issue(UserDto user, LocalDateTime accountVersion) {
+        var owned = sessions.entrySet().stream()
+                .filter(entry -> entry.getValue().user().id() == user.id())
+                .map(Map.Entry::getKey).toList();
+        if (owned.size() >= MAX_PER_USER) sessions.remove(owned.getFirst());
+        if (sessions.size() >= MAX_SESSIONS) sessions.pollFirstEntry();
         byte[] bytes = new byte[32];
         String token;
-        AuthSession session = new AuthSession(user, clock.instant().plusSeconds(ttlSeconds));
+        AuthSession session = new AuthSession(user, clock.instant().plusSeconds(ttlSeconds), accountVersion);
         do {
             random.nextBytes(bytes);
             token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -42,7 +50,7 @@ public class TokenStore {
         return new IssuedToken(token, ttlSeconds);
     }
 
-    public Optional<AuthSession> find(String token) {
+    public synchronized Optional<AuthSession> find(String token) {
         if (token == null || !token.matches("[A-Za-z0-9_-]{43}")) {
             return Optional.empty();
         }
@@ -58,8 +66,12 @@ public class TokenStore {
         return Optional.of(session);
     }
 
+    public synchronized void revoke(String token) {
+        if (token != null) sessions.remove(digest(token));
+    }
+
     @Scheduled(fixedDelay = 60_000)
-    public void purgeExpired() {
+    public synchronized void purgeExpired() {
         Instant now = clock.instant();
         sessions.entrySet().removeIf(entry -> !now.isBefore(entry.getValue().expiresAt()));
     }

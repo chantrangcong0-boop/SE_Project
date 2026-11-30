@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { billingRequest, billingRoutes, useBillingData } from '../api/billingApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
-import { area, dateLabel, issuedTime, methodLabel, money } from '../components/billingPresentation.js'
+import { area, dateLabel, issuedTime, methodLabel, money, totalReceivables } from '../components/billingPresentation.js'
 import { Icon } from '../components/Icon.jsx'
 import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 
@@ -15,7 +15,7 @@ function ReceivablesList({ resource, code }) {
           disabled={resource.loading}>Tải lại</button>
       </div>
       <DataState resource={resource} loading="Đang tải khoản phải thu…" empty="Kỳ này chưa có khoản phải thu.">{(rows) => {
-        const total = rows.reduce((sum, row) => sum + BigInt(row.amountVndExact), 0n)
+        const total = totalReceivables(rows)
         const feeCodes = [...new Set(rows.map((row) => row.feeCode))].sort()
         const filtered = rows.filter((row) => normalizeApartmentCode(row.apartmentCode).includes(normalizeApartmentCode(apartmentQuery))
           && (!feeFilter || row.feeCode === feeFilter))
@@ -36,7 +36,7 @@ function ReceivablesList({ resource, code }) {
             </div>
             {(apartmentQuery || feeFilter) && <p role="status">Hiển thị {filtered.length}/{rows.length} khoản của kỳ.</p>}
           </div>
-          {filtered.length ? <div className="table-scroll"><table className="data-table billing-table">
+          {filtered.length ? <div className="table-scroll" role="region" aria-label="Bảng khoản đã phát hành" tabIndex={0}><table className="data-table billing-table">
             <thead><tr><th scope="col">Căn hộ</th><th scope="col">Loại phí</th><th scope="col">Số phải thu</th>
               <th scope="col">Trạng thái</th><th scope="col">Dữ liệu lúc phát hành</th></tr></thead>
             <tbody>{filtered.map((row) => <tr key={row.id}>
@@ -76,7 +76,7 @@ function Preview({ data, onIssue, pending }) {
           {data.issues.map((issue) => <li key={issue.apartmentId}>{issue.apartmentCode} · {issue.message}</li>)}
         </ul></div>
       </div>}
-      {!!data.items.length && <div className="table-scroll"><table className="data-table billing-table">
+      {!!data.items.length && <div className="table-scroll" role="region" aria-label="Bảng tính trước" tabIndex={0}><table className="data-table billing-table">
         <thead><tr><th scope="col">Căn hộ</th><th scope="col">Diện tích tính phí</th><th scope="col">Số phải thu</th></tr></thead>
         <tbody>{data.items.map((item) => <tr key={item.apartmentId}><th scope="row">{item.apartmentCode}</th>
           <td>{area(item.areaM2)}</td><td>{money(item.amountVndExact)}</td></tr>)}</tbody>
@@ -99,8 +99,13 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState('')
-  const inFlight = useRef(false)
+  const inFlight = useRef(null)
   const dialog = useRef(null)
+  const feedback = useRef(null)
+  useEffect(() => () => inFlight.current?.abort(), [])
+  useEffect(() => {
+    if (!pending && (notice || error)) feedback.current?.focus()
+  }, [pending, notice, error])
   const selection = { periodId: period?.id, feeTypeId: fee?.id }
   const preview = calculation && calculation.periodId === selection.periodId
     && calculation.feeTypeId === selection.feeTypeId ? calculation : null
@@ -114,14 +119,16 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
 
   async function send(action) {
     if (!eligible || inFlight.current || (action === 'issue' && (!preview || preview.issues.length))) return
-    inFlight.current = true
+    const controller = new AbortController()
+    inFlight.current = controller
     setPending(action)
     setError(null)
     setNotice('')
     if (action === 'preview') setPreview(null)
     try {
       const body = action === 'preview' ? selection : { ...selection, previewKey: preview.previewKey }
-      const data = await billingRequest(`${billingRoutes.receivables}/${action}`, 'POST', body)
+      const data = await billingRequest(`${billingRoutes.receivables}/${action}`, 'POST', body, controller.signal)
+      if (controller.signal.aborted) return
       if (action === 'preview') {
         setPreview(data)
       } else {
@@ -131,6 +138,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
         setNotice(`Đã phát hành ${data.length} khoản cho kỳ ${period.periodCode}.`)
       }
     } catch (failure) {
+      if (controller.signal.aborted) return
       setError(failure)
       if (failure.code === 'ALREADY_ISSUED') {
         rows.reload()
@@ -138,9 +146,11 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
       }
       if (action === 'issue') setPreview(null)
     } finally {
-      if (action === 'issue') dialog.current?.close()
-      inFlight.current = false
-      setPending('')
+      if (!controller.signal.aborted) {
+        if (action === 'issue') dialog.current?.close()
+        setPending('')
+      }
+      inFlight.current = null
     }
   }
 
@@ -181,8 +191,9 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
             </div>}
           </div>
         )}</DataState>
-        {notice && <BillingNotice>{notice}</BillingNotice>}
-        {error && <BillingNotice error={error} />}
+        {(notice || error) && <div ref={feedback} tabIndex={-1}>
+          {error ? <BillingNotice error={error} /> : <BillingNotice>{notice}</BillingNotice>}
+        </div>}
       </section>
       {preview && <Preview data={preview} pending={pending}
         onIssue={eligible ? () => dialog.current.showModal() : null} />}

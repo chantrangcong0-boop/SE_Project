@@ -1,5 +1,5 @@
 -- Demo fixture. Load once on a fresh demo DB in batch mode without --force.
--- All rows are synthetic. The password hashes match the README's local demo accounts.
+-- All rows are synthetic. Demo accounts are provisioned separately with runtime passwords.
 USE an_cu_sprint1;
 START TRANSACTION;
 
@@ -16,9 +16,5 @@ INSERT INTO residents (id, apartment_id, full_name) VALUES
 INSERT INTO roles (code, label) VALUES
     ('BQL', 'Ban quản lý'),
     ('ACCOUNTANT', 'Kế toán');
-
-INSERT INTO app_users (id, username, password_hash, role_code) VALUES
-    (1, 'demo_bql', '$2b$12$I41OmMnxlpGBTrjtN1ONbuEK504OgH96k/18uPX.Z/ZsoXQt2VpvW', 'BQL'),
-    (2, 'demo_ketoan', '$2b$12$ZcZz3XdHJp.0xGl5PFs/XeDOjHoEGEtREZAmfeT/.AjPMytgy90yK', 'ACCOUNTANT');
 
 COMMIT;

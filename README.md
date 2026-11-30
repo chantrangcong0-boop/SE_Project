@@ -36,12 +36,14 @@ fullstack-project/
 Mở MySQL Workbench và chạy các file theo thứ tự:
 
 1. database/01_schema.sql
-2. database/02_seed_demo.sql
-3. database/03_queries.sql
+2. database/05_sprint2_receivables.sql
+3. database/07_account_active.sql
 
 Database sử dụng: an_cu_sprint1
 
-Lưu ý: File 02_seed_demo.sql chỉ cần chạy một lần để tránh trùng dữ liệu.
+Để chạy demo trên Windows, đặt `AN_CU_BQL_PASSWORD` và `AN_CU_ACCOUNTANT_PASSWORD` trong phiên PowerShell từ dữ liệu bạn tự đặt. Mỗi mật khẩu cần ít nhất 12 ký tự, tối đa 72 byte UTF-8. Sau khi build backend và cài npm dependencies, chạy `scripts/start-local.ps1 -DbUser root`. Script tạo DB riêng `an_cu_local_demo`, nạp dữ liệu mẫu và băm mật khẩu của hai tài khoản. [Chạy smoke test với Docker](docs/CI_CD.md#chạy-lại-trên-máy-có-docker)
+
+Với DB hiện có, chọn đúng schema và áp dụng migration 07 một lần trước khi chạy bản backend mới. Hai tài khoản demo cũ cần đổi mật khẩu trước khi kích hoạt lại.
 
 ## 6. Chạy Backend
 
@@ -85,7 +87,7 @@ http://localhost:5173
 
 Xem [hướng dẫn chạy với MySQL và tài khoản demo](docs/LOCAL_RUN_T8.md), [rà soát Sprint 1](docs/sprint-1/demo-readiness.md) và [cách chạy smoke test API](tests/api/README.md).
 
-Để dùng danh mục phí, kỳ thu và khoản phải thu Sprint 2, chạy migration 05, seed demo 06 và cấp quyền ghi bảng phí cho tài khoản ứng dụng theo [hướng dẫn tích hợp Sprint 2](docs/sprint-2/integration.md). Các màn thu phí dùng API thật trong chế độ `api`.
+Các màn thu phí dùng API thật trong chế độ `api`. Cấp quyền ghi bảng phí cho tài khoản ứng dụng theo [hướng dẫn tích hợp Sprint 2](docs/sprint-2/integration.md).
 
 GitHub Actions kiểm tra pull request và phát hành image Docker từ `main`. Xem [hướng dẫn CI/CD và triển khai](docs/CI_CD.md).
 
@@ -93,11 +95,11 @@ GitHub Actions kiểm tra pull request và phát hành image Docker từ `main`.
 
 Lấy danh sách căn hộ:
 
-GET http://localhost:8080/api/test/apartments
+GET http://localhost:8080/api/v1/apartments
 
 Lấy căn hộ theo ID:
 
-GET http://localhost:8080/api/test/apartments/101
+GET http://localhost:8080/api/v1/apartments/101
 
 ## 9. Kết quả Sprint 1
 

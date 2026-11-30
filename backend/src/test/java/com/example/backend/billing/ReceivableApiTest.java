@@ -11,6 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
@@ -63,7 +66,7 @@ class ReceivableApiTest {
         }
         jdbc.update("INSERT INTO apartments (id,code,area_m2) VALUES (101,'A101',70),(102,'A102',62.50)");
         jdbc.update("INSERT INTO app_users (id,username,password_hash,role_code) VALUES "
-                + "(1,'bql','unused','BQL'),(2,'accountant','unused','ACCOUNTANT')");
+                + "(1,'bql','unused','BQL'),(2,'accountant','unused','ACCOUNTANT'),(3,'restricted','unused','OTHER')");
         jdbc.update("INSERT INTO fee_types (id,code,name,calculation_method) VALUES "
                 + "(1,'DEMO-AREA','Area','per_m2'),(2,'DEMO-FIXED','Fixed','fixed')");
         jdbc.update("INSERT INTO fee_rates (id,fee_type_id,unit_price_vnd,effective_from) VALUES "
@@ -149,7 +152,7 @@ class ReceivableApiTest {
     void tc206RolesAllowedAndMissingOrUnauthorizedRoleDenied() throws Exception {
         mvc.perform(post(ROOT + "/issue").contentType(MediaType.APPLICATION_JSON).content(DEMO))
                 .andExpect(status().isUnauthorized());
-        call("/issue", DEMO, bearer(1, "restricted", "OTHER")).andExpect(status().isForbidden());
+        call("/issue", DEMO, bearer(3, "restricted", "OTHER")).andExpect(status().isForbidden());
         assertEquals(0, count());
         call("/issue", DEMO, bearer(1, "bql", "BQL")).andExpect(status().isCreated());
         call("/issue", "{\"periodId\":1,\"feeTypeId\":2}", bearer(2, "accountant", "ACCOUNTANT"))
@@ -248,11 +251,15 @@ class ReceivableApiTest {
         String url = "/api/v1/billing/fees/1/rates";
         String bql = bearer(1, "bql", "BQL");
         call("/issue", DEMO, bql).andExpect(status().isCreated());
+        mvc.perform(patch(url + "/1").header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"unitPriceVnd\":8000,\"effectiveFrom\":\"2000-01-01\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RATE_ALREADY_USED"));
+        String tomorrow = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1).toString();
         mvc.perform(patch(url + "/1")
                         .header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"unitPriceVnd":7000,"effectiveFrom":"2000-01-01","effectiveTo":"2026-01-01"}
-                                """))
+                                {"unitPriceVnd":7000,"effectiveFrom":"2000-01-01","effectiveTo":"%s"}
+                                """.formatted(tomorrow)))
                 .andExpect(status().isOk());
         for (String invalid : List.of(
                 "{\"unitPriceVnd\":0,\"effectiveFrom\":\"2026-01-01\"}",
@@ -261,11 +268,11 @@ class ReceivableApiTest {
             mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(invalid))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").isString());
         }
-        String input = "{\"unitPriceVnd\":8000,\"effectiveFrom\":\"2026-01-01\"}";
+        String input = "{\"unitPriceVnd\":8000,\"effectiveFrom\":\"" + tomorrow + "\"}";
         mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(input))
                 .andExpect(status().isCreated());
         mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
-                        .content(input.replace("01-01", "01-02")))
+                        .content(input.replace(tomorrow, LocalDate.parse(tomorrow).plusDays(1).toString())))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RATE_OVERLAP"));
         mvc.perform(get(url).header("Authorization", bearer(2, "accountant", "ACCOUNTANT")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
@@ -308,7 +315,7 @@ class ReceivableApiTest {
     void tc214AccountantMayReadButCannotWriteConfiguration() throws Exception {
         String root = "/api/v1/billing";
         String accountant = bearer(2, "accountant", "ACCOUNTANT");
-        String other = bearer(1, "restricted", "OTHER");
+        String other = bearer(3, "restricted", "OTHER");
         for (String path : List.of("/fees", "/fees/1/rates", "/periods", "/periods/1")) {
             mvc.perform(get(root + path).header("Authorization", accountant)).andExpect(status().isOk());
             mvc.perform(get(root + path).header("Authorization", other)).andExpect(status().isForbidden());
@@ -448,7 +455,8 @@ class ReceivableApiTest {
     }
 
     private String bearer(long id, String username, String role) {
-        return "Bearer " + tokens.issue(new UserDto(id, username, role)).value();
+        var version = jdbc.queryForObject("SELECT session_changed_at FROM app_users WHERE id=?", LocalDateTime.class, id);
+        return "Bearer " + tokens.issue(new UserDto(id, username, role), version).value();
     }
 
     private int count() {

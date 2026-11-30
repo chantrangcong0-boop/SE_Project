@@ -20,11 +20,11 @@ docker build -t ancu:ci .
 bash scripts/smoke-image.sh ancu:ci
 ```
 
-Smoke test khởi tạo và dọn hai container riêng. Tài khoản mẫu chỉ dùng trong MySQL tạm của bài test.
+Smoke test khởi tạo và dọn hai container riêng. Mật khẩu demo được tạo mới cho mỗi lần chạy. Với Playwright và Chromium đã cài, chạy `bash scripts/smoke-image.sh ancu:ci browser` để dùng cùng cơ chế cô lập cho bộ test trình duyệt.
 
 ## Triển khai image đã phát hành
 
-Chuẩn bị MySQL với [schema 01](../database/01_schema.sql) và [migration 05](../database/05_sprint2_receivables.sql). Nếu DB đã có cấu trúc Sprint 1 thì chỉ áp dụng migration 05 một lần. Tạo tài khoản ứng dụng theo các quyền cần cho phiên bản triển khai. Với dữ liệu thật, cấp tài khoản người dùng qua quy trình của nhóm và bỏ qua các file seed demo.
+Chuẩn bị MySQL với [schema 01](../database/01_schema.sql), [migration 05](../database/05_sprint2_receivables.sql) và [migration 07](../database/07_account_active.sql). Nếu DB đã có cấu trúc Sprint 1 thì áp dụng 05 và 07 trên DB đã chọn. Migration 07 chạy một lần và khóa hai tài khoản demo cũ cho đến khi đổi mật khẩu. Với dữ liệu thật, cấp tài khoản người dùng qua quy trình của nhóm và bỏ qua các file seed demo.
 
 Trên máy Linux có Docker, lưu `DB_URL`, `DB_USER`, `DB_PASSWORD` và `APP_AUTH_ALLOWED_ORIGINS` trong file môi trường nằm ngoài repo. `DB_URL` dùng hostname MySQL mà container truy cập được. `APP_AUTH_ALLOWED_ORIGINS` chứa origin HTTPS công khai của ứng dụng, ví dụ `https://ancu.example.com`. Nếu package là riêng tư, đăng nhập `ghcr.io` bằng tài khoản có quyền đọc package.
 

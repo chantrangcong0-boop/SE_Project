@@ -2,7 +2,7 @@
 
 ## Dựng bản demo
 
-1. Dùng MySQL 8.0.16+, JDK 25 và Node.js như [README](../../README.md). Trên một **DB demo riêng**, chạy thứ tự [01 schema](../../database/01_schema.sql) → [02 seed Sprint 1](../../database/02_seed_demo.sql) → [05 migration](../../database/05_sprint2_receivables.sql) → [06 seed Sprint 2](../../database/06_seed_sprint2_demo.sql). Khi áp dụng trên một bản sao Sprint 1 đã có dữ liệu cần giữ, chạy 05 trên DB đã chọn và chỉ nạp 06 cho bản demo tương thích. [Các lệnh MySQL](receivables-api.md#chạy-demo-trên-mysql)
+1. Dùng MySQL 8.0.16+, JDK 25 và Node.js theo [README](../../README.md). Bản demo Windows dùng DB riêng `an_cu_local_demo` do `scripts/start-local.ps1` tạo. Script áp dụng schema 01, migration 05 và 07, nạp seed 02 và 06 khi chưa có dữ liệu, rồi tạo hai tài khoản từ mật khẩu người chạy cung cấp.
 2. Tài khoản ứng dụng cần `SELECT` trên DB đã chọn. Bổ sung quyền theo bảng bên dưới. Tài khoản quản trị schema dùng riêng. Không đưa mật khẩu DB vào mã nguồn hoặc minh chứng.
 3. Từ `backend`, chạy `mvnw.cmd -B verify`, đặt `DB_URL`, `DB_USER`, `DB_PASSWORD`, rồi chạy `java -jar target/backend-0.0.1-SNAPSHOT.jar`. Vite chuyển tiếp `/api` tới backend cổng 8080.
 4. Từ `frontend`, chạy `npm ci`, đặt `$env:VITE_APARTMENT_DATA_SOURCE = 'api'`, chạy `npm run dev`, rồi mở `http://localhost:5173`. Tài khoản tổng hợp của BQL và Kế toán nằm trong [T7 Handover](../../T7_HANDOVER.md).
@@ -16,7 +16,7 @@
 | `billing_targets` | `INSERT, DELETE` |
 | `receivables` | `INSERT` |
 
-`start-local.ps1` dùng luồng cấp quyền Sprint 1. Nếu chạy bằng script đó, áp dụng migration và bổ sung các quyền bảng Sprint 2 trước khi dùng màn phí.
+`start-local.ps1` tự áp dụng các quyền trên cho tài khoản ứng dụng của DB demo. Quản trị viên áp dụng migration 07 một lần trên DB hiện có trước khi nâng backend.
 
 ## Đường tích hợp và nghiệm thu
 
@@ -32,9 +32,9 @@ Không có mock trên luồng chính. Ca TC-S2-17 chủ động ngắt một req
 
 ### Tái chạy
 
-- Dùng một DB demo sạch với hai kỳ seed 2026-10 và 2026-11 chưa phát hành. Mỗi lần chạy tạo phí `S2-UI`, kỳ 2027-01 và phát hành khoản mẫu. Để lặp nguyên bộ, dựng lại DB demo sạch rồi chạy lại 01 → 02 → 05 → 06.
+- Dùng `bash scripts/smoke-image.sh ancu:ci browser` để mỗi lần chạy có MySQL riêng và tự dọn sau test. Bộ trình duyệt tạo phí `S2-UI`, kỳ 2027-01 và phát hành khoản mẫu.
 - Cài Playwright cho bài kiểm thử độc lập. Chạy `npm install --prefix backend/target/sprint2-browser --no-package-lock playwright`, rồi `node backend/target/sprint2-browser/node_modules/playwright/cli.js install chromium`. Đặt `PLAYWRIGHT_MODULE` thành đường dẫn tuyệt đối đến `backend/target/sprint2-browser/node_modules/playwright`. Dùng `CHROMIUM_EXECUTABLE` nếu đã có Chromium cục bộ.
-- Đặt `ANCU_SPRINT2_BQL_PASSWORD` và `ANCU_SPRINT2_ACCOUNTANT_PASSWORD` theo tài khoản demo. Có thể đặt `ANCU_SPRINT2_UI` nếu dùng URL loopback khác và `ANCU_SPRINT2_EVIDENCE` nếu muốn lưu ảnh. Chạy `node tests/api/sprint2-browser.mjs` từ gốc repo. [Mã bài kiểm thử](../../tests/api/sprint2-browser.mjs)
+- Runner tự đặt mật khẩu ngẫu nhiên và URL loopback. Có thể đặt `ANCU_SPRINT2_EVIDENCE` nếu muốn lưu ảnh. [Mã bài kiểm thử](../../tests/api/sprint2-browser.mjs)
 
 ## Kết quả
 

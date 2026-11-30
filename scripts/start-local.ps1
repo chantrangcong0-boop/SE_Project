@@ -14,6 +14,9 @@ $jar = Join-Path $projectRoot 'backend\target\backend-0.0.1-SNAPSHOT.jar'
 if (-not (Test-Path $java)) { throw 'JDK 25 is missing. Set JAVA_HOME or -JavaHome.' }
 if (-not (Test-Path $MySqlBin)) { throw 'MySQL client is missing. Pass -MySqlBin.' }
 if (-not (Test-Path $jar)) { throw 'Build backend first: backend\mvnw.cmd -B verify' }
+if (-not $env:AN_CU_BQL_PASSWORD -or -not $env:AN_CU_ACCOUNTANT_PASSWORD) {
+    throw 'Set AN_CU_BQL_PASSWORD and AN_CU_ACCOUNTANT_PASSWORD for the local demo.'
+}
 
 function Test-Port([int]$Port) {
     $client = [Net.Sockets.TcpClient]::new()
@@ -36,7 +39,7 @@ $dialog.TopMost = $true
 $dialog.FormBorderStyle = 'FixedDialog'
 $dialog.MaximizeBox = $false
 $label = New-Object Windows.Forms.Label
-$label.Text = 'Existing MySQL admin for setup; backend can read and manage apartments.'
+$label.Text = 'Existing MySQL admin for setup of the isolated An Cư demo database.'
 $label.SetBounds(18, 15, 430, 35)
 $userLabel = New-Object Windows.Forms.Label
 $userLabel.Text = 'MySQL user'
@@ -107,68 +110,36 @@ function Invoke-LocalSql([string]$Sql) {
 
 Write-Output 'DATABASE: checking MySQL login (credentials are never printed).'
 $null = Invoke-LocalSql 'SELECT 1;'
-$databaseExists = Invoke-LocalSql "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='an_cu_sprint1';"
-$schemaSql = Get-Content -LiteralPath (Join-Path $projectRoot 'database\01_schema.sql') -Raw -Encoding UTF8
-$seedSql = Get-Content -LiteralPath (Join-Path $projectRoot 'database\02_seed_demo.sql') -Raw -Encoding UTF8
-
-if ($databaseExists -eq '0') {
-    $null = Invoke-LocalSql $schemaSql
-    $null = Invoke-LocalSql $seedSql
-    Write-Output 'DATABASE: official schema and demo seed initialized.'
-} else {
-    # Validate existing schema before making any additive changes.
-    $expected = @{
-        apartments = @('id','code','area_m2')
-        residents = @('id','apartment_id','full_name')
-        roles = @('code','label')
-        app_users = @('id','username','password_hash','role_code')
-    }
-    $missingTables = @()
-    foreach ($table in $expected.Keys) {
-        $columns = Invoke-LocalSql "SELECT column_name FROM information_schema.columns WHERE table_schema='an_cu_sprint1' AND table_name='$table' ORDER BY ordinal_position;"
-        if ($columns) {
-            foreach ($column in $expected[$table]) {
-                if ($column -notin ($columns -split '\r?\n')) { throw "Existing $table schema differs. No ALTER or overwrite will be attempted." }
-            }
-        } else {
-            $missingTables += $table
-        }
-    }
-    # Official CREATE IF NOT EXISTS only fills missing tables; no ALTER.
-    if ($missingTables.Count) { $null = Invoke-LocalSql $schemaSql }
-    $inserts = [regex]::Matches($seedSql, '(?s)INSERT INTO (\w+) \(([^)]+)\) VALUES(.*?);')
-    $missing = @()
-    foreach ($insert in $inserts) {
-        $table = $insert.Groups[1].Value
-        $columns = $insert.Groups[2].Value
-        $key = ($columns -split ',')[0].Trim()
-        foreach ($row in [regex]::Matches($insert.Groups[3].Value, '\(([^)]+)\)')) {
-            $tuple = $row.Groups[1].Value
-            $values = $tuple -split ','
-            $keyValue = $values[0].Trim()
-            $exists = Invoke-LocalSql "SELECT COUNT(*) FROM an_cu_sprint1.$table WHERE $key=$keyValue;"
-            if ($exists -ne '0') { continue }
-            if ($table -in @('apartments','app_users')) {
-                $uniqueColumn = if ($table -eq 'apartments') { 'code' } else { 'username' }
-                $uniqueValue = $values[1].Trim()
-                if ((Invoke-LocalSql "SELECT COUNT(*) FROM an_cu_sprint1.$table WHERE $uniqueColumn=$uniqueValue;") -ne '0') {
-                    throw "Seed identifier conflicts in $table. No row will be overwritten."
-                }
-            }
-            $missing += "INSERT INTO $table ($columns) VALUES ($tuple);"
-        }
-    }
-    if ($missing.Count) {
-        $null = Invoke-LocalSql ("USE an_cu_sprint1; START TRANSACTION; " + ($missing -join ' ') + ' COMMIT;')
-    }
-    Write-Output "DATABASE: existing rows preserved; $($missing.Count) missing official demo rows added."
+$database = 'an_cu_local_demo'
+function Read-DemoSql([string]$File) {
+    $sql = Get-Content -LiteralPath (Join-Path $projectRoot "database\$File") -Raw -Encoding UTF8
+    return "USE $database; $sql"
 }
-Write-Output ('DATABASE: ' + (Invoke-LocalSql "SELECT CONCAT('apartments=',(SELECT COUNT(*) FROM an_cu_sprint1.apartments),', residents=',(SELECT COUNT(*) FROM an_cu_sprint1.residents),', users=',(SELECT COUNT(*) FROM an_cu_sprint1.app_users));"))
+$schema = Get-Content -LiteralPath (Join-Path $projectRoot 'database\01_schema.sql') -Raw -Encoding UTF8
+$null = Invoke-LocalSql ($schema.Replace('an_cu_sprint1', $database))
+$activeColumn = Invoke-LocalSql "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='$database' AND table_name='app_users' AND column_name='active';"
+if ($activeColumn -eq '0') {
+    $null = Invoke-LocalSql (Read-DemoSql '07_account_active.sql')
+}
+$null = Invoke-LocalSql (Read-DemoSql '05_sprint2_receivables.sql')
+if ((Invoke-LocalSql "SELECT (SELECT COUNT(*) FROM $database.apartments) + (SELECT COUNT(*) FROM $database.roles);") -eq '0') {
+    $seed = Get-Content -LiteralPath (Join-Path $projectRoot 'database\02_seed_demo.sql') -Raw -Encoding UTF8
+    $null = Invoke-LocalSql ($seed.Replace('an_cu_sprint1', $database))
+}
+if ((Invoke-LocalSql "SELECT COUNT(*) FROM $database.app_users;") -eq '0') {
+    $accounts = & $java '-Dloader.main=com.example.backend.auth.DemoAccountSql' -cp $jar 'org.springframework.boot.loader.launch.PropertiesLauncher'
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to provision demo accounts. Verify both password environment variables.' }
+    $null = Invoke-LocalSql ("USE $database; " + ($accounts -join [Environment]::NewLine))
+}
+if ((Invoke-LocalSql "SELECT (SELECT COUNT(*) FROM $database.fee_types) + (SELECT COUNT(*) FROM $database.billing_periods);") -eq '0') {
+    $null = Invoke-LocalSql (Read-DemoSql '06_seed_sprint2_demo.sql')
+}
+Write-Output "DATABASE: initialized $database with Sprint 2 billing and authentication schema."
 
 # Least-privilege application identity. Root credentials are never persisted.
 $secretDirectory = Join-Path $env:LOCALAPPDATA 'AnCuLocal'
-$secretPath = Join-Path $secretDirectory 'mysql-app.credential.xml'
-$applicationUser = 'an_cu_t8_app'
+$secretPath = Join-Path $secretDirectory 'mysql-demo-app.credential.xml'
+$applicationUser = 'an_cu_local_demo_app'
 if (Test-Path -LiteralPath $secretPath) {
     $applicationCredential = Import-Clixml -LiteralPath $secretPath
     if ($applicationCredential -isnot [PSCredential] -or $applicationCredential.UserName -ne $applicationUser) {
@@ -188,21 +159,34 @@ if (Test-Path -LiteralPath $secretPath) {
     $applicationCredential | Export-Clixml -LiteralPath $secretPath -NoClobber
     $generatedPassword = $null
 }
-$null = Invoke-LocalSql "GRANT SELECT ON an_cu_sprint1.* TO '$applicationUser'@'localhost'; GRANT INSERT, UPDATE, DELETE ON an_cu_sprint1.apartments TO '$applicationUser'@'localhost';"
+$grant = "'$applicationUser'@'localhost'"
+$null = Invoke-LocalSql @"
+GRANT SELECT ON $database.* TO $grant;
+GRANT INSERT, UPDATE, DELETE ON $database.apartments TO $grant;
+GRANT INSERT, UPDATE ON $database.residents TO $grant;
+GRANT INSERT, UPDATE ON $database.fee_types TO $grant;
+GRANT INSERT, UPDATE ON $database.fee_rates TO $grant;
+GRANT INSERT, UPDATE ON $database.billing_periods TO $grant;
+GRANT INSERT, UPDATE, DELETE ON $database.billing_period_fees TO $grant;
+GRANT INSERT, DELETE ON $database.billing_targets TO $grant;
+GRANT INSERT ON $database.receivables TO $grant;
+"@
 $credential = $applicationCredential
-$null = Invoke-LocalSql 'SELECT COUNT(*) FROM an_cu_sprint1.apartments;'
+$null = Invoke-LocalSql "SELECT COUNT(*) FROM $database.apartments;"
 Write-Output 'DATABASE: application identity verified; credentials encrypted with Windows DPAPI outside Git.'
 
 $runtime = Join-Path ([IO.Path]::GetTempPath()) ('AnCuLocal-' + [Guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $runtime
 $saved = @{}
-foreach ($key in 'DB_URL','DB_USER','DB_PASSWORD','VITE_APARTMENT_DATA_SOURCE','SERVER_PORT','SERVER_ADDRESS') { $saved[$key] = [Environment]::GetEnvironmentVariable($key) }
+foreach ($key in 'DB_URL','DB_USER','DB_PASSWORD','VITE_APARTMENT_DATA_SOURCE','SERVER_PORT','SERVER_ADDRESS','DEBUG','TRACE') { $saved[$key] = [Environment]::GetEnvironmentVariable($key) }
 try {
-    $env:DB_URL = 'jdbc:mysql://localhost:3306/an_cu_sprint1'
+    $env:DB_URL = "jdbc:mysql://localhost:3306/$database"
     $env:DB_USER = $credential.UserName
     $env:DB_PASSWORD = $credential.GetNetworkCredential().Password
     $env:SERVER_PORT = '8080'
     $env:SERVER_ADDRESS = '127.0.0.1'
+    $env:DEBUG = $null
+    $env:TRACE = $null
     $backend = Start-Process -FilePath $java -ArgumentList @('-jar', ('"' + $jar + '"'), '--spring.jpa.hibernate.ddl-auto=none') -WorkingDirectory (Join-Path $projectRoot 'backend') -WindowStyle Hidden -RedirectStandardOutput (Join-Path $runtime 'backend.out.log') -RedirectStandardError (Join-Path $runtime 'backend.err.log') -PassThru
     $env:DB_PASSWORD = $null
     for ($attempt = 0; $attempt -lt 120 -and -not (Test-Port 8080); $attempt++) {

@@ -76,7 +76,7 @@ Với phí cố định, `areaM2` của khoản là null. Ví dụ lỗi preview
 | `GET /fees` | Bearer | 200, mảng đối tượng có `id`, `code`, `name`, `calculationMethod`, `active` |
 | `POST /fees`, `PATCH /fees/{feeId}` | `{"code":"DEMO-AREA","name":"Phí quản lý mẫu","calculationMethod":"per_m2","active":true}` | 201/200, đối tượng đã lưu. Mã giữ nguyên khi sửa. Trùng mã hoặc đổi cách tính sau khi có giá trả 409. |
 | `GET /fees/{feeId}/rates` | Bearer | 200, mảng `id`, `feeTypeId`, `unitPriceVnd`, `effectiveFrom`, `effectiveTo` |
-| `POST /fees/{feeId}/rates`, `PATCH /fees/{feeId}/rates/{rateId}` | `{"unitPriceVnd":7000,"effectiveFrom":"2026-10-01","effectiveTo":null}`. Giá dương, số nguyên, tối đa 12 chữ số. Khoảng nửa mở, không chồng lấn. | 201/200, đối tượng đã lưu. Giá sai trả 400; khoảng chồng lấn trả 409; các khoản đã phát hành giữ snapshot. |
+| `POST /fees/{feeId}/rates`, `PATCH /fees/{feeId}/rates/{rateId}` | `{"unitPriceVnd":7000,"effectiveFrom":"2026-10-01","effectiveTo":null}`. Giá dương, số nguyên, tối đa 12 chữ số. Khoảng nửa mở, không chồng lấn. | 201/200. Khoảng chồng lấn trả 409. Đơn giá đã phát hành khóa giá và ngày bắt đầu. Ngày kết thúc mới phải sau ngày áp giá gần nhất, nếu không trả `409 RATE_ALREADY_USED`. |
 | `GET /periods`, `GET /periods/{periodId}` | Bearer | 200, mảng hoặc đối tượng kỳ kèm `scopeVersion`. Danh sách chưa có kỳ trả `[]`. |
 | `POST /periods` | `{"periodCode":"2027-01","startsOn":"2027-01-01","endsBefore":"2027-02-01","fees":[{"feeTypeId":1,"apartmentIds":[101]}]}` | 201, kỳ `OPEN`. Kỳ phải khớp tháng được chọn. Mỗi phí đang hoạt động và có tập căn không rỗng. Tháng trùng trả 409. |
 | `PATCH /periods/{periodId}/scope` | BQL gửi `scopeVersion` nhận từ GET và toàn bộ `fees` theo định dạng tạo kỳ. | 200, kỳ với phạm vi đã cập nhật. Kỳ đã đóng hoặc đã phát hành bất kỳ khoản nào trả `409 PERIOD_SCOPE_LOCKED`. Phạm vi vừa được người khác cập nhật trả `409 PERIOD_SCOPE_CHANGED`. |
@@ -108,7 +108,7 @@ Lỗi dùng chung `code`, `message` và `field` khi có. Ví dụ `409 {"code":"
 
 ## Chạy demo trên MySQL
 
-1. Dùng một DB demo MySQL 8.0.16+ đã chạy `01_schema.sql` và `02_seed_demo.sql`. Áp dụng [migration 05](../../database/05_sprint2_receivables.sql) trên DB được chọn rồi chạy [seed 06](../../database/06_seed_sprint2_demo.sql) một lần. Các tệp 05 và 06 không đổi DB mặc định.
+1. Dùng DB demo MySQL 8.0.16+ riêng. Chạy schema 01, seed 02, migration 05 và 07, rồi seed 06. Migration 05, 07 và seed 06 dùng database đang được chọn. Tạo tài khoản mẫu với mật khẩu mới qua runner. [Hướng dẫn repo](../../README.md#5-thiết-lập-database)
 2. Cấp quyền ghi và quyền đọc cần thiết theo [bảng quyền DB](integration.md#dựng-bản-demo). Bản tích hợp dùng tài khoản ứng dụng riêng.
 3. Đặt `DB_URL`, `DB_USER`, `DB_PASSWORD` như [README](../../README.md), chạy backend rồi đăng nhập bằng BQL và Kế toán demo. `backend\mvnw.cmd -B verify` chạy bộ unit/HTTP test tự động trên H2. Có thể chạy riêng bằng `-Dtest=FeeCalculationTest,ReceivableApiTest test`.
 4. Gọi preview rồi issue với `{"periodId":1,"feeTypeId":1}`. So sánh A101 với 490.000 đ. Gọi list kỳ 1 để đọc snapshot, rồi gọi issue lần hai để thấy 409. Kỳ 2 vẫn độc lập. Phần giao diện có thể dùng hợp đồng này cho việc 2.6.
@@ -120,9 +120,10 @@ SOURCE database/01_schema.sql
 SOURCE database/02_seed_demo.sql
 USE an_cu_sprint1;
 SOURCE database/05_sprint2_receivables.sql
+SOURCE database/07_account_active.sql
 SOURCE database/06_seed_sprint2_demo.sql
 SELECT code, area_m2 FROM apartments WHERE code = 'A101';
 SELECT id, period_code FROM billing_periods ORDER BY id;
 ```
 
-Nếu đã có DB Sprint 1 với dữ liệu cần giữ, sao lưu, chọn đúng cơ sở dữ liệu, chạy từ bước 05 và dành seed 06 cho DB demo. Xem [kết quả từng dòng và cách chạy smoke test](test-results.md).
+Nếu đã có DB Sprint 1 với dữ liệu cần giữ, sao lưu, chọn đúng cơ sở dữ liệu, áp dụng 05 và 07. Seed 06 dành cho DB demo. [Cách chạy smoke test](test-results.md)

@@ -213,12 +213,15 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
   padding: 0 var(--space-3);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--surface);
 }
 .search-hint { margin: 10px 0 0; font-size: 11px; line-height: 1.6; color: var(--text-muted); }
 .results-toolbar { min-height: 51px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 10px var(--space-6); border-top: 1px solid var(--border); }
 .results-toolbar p { margin: 0; font-size: 12px; font-weight: 550; color: var(--text-secondary); }
 .filter-chip { max-width: 45%; display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1px solid #d9e4ff; border-radius: var(--radius-sm); background: var(--primary-soft); color: var(--primary); font-size: 11px; overflow-wrap: anywhere; }
 .table-scroll { overflow-x: auto; }
+.table-scroll:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .data-table th { padding: 13px var(--space-6); background: var(--surface-muted); color: var(--text-muted); font-weight: 600; font-size: 11px; text-align: left; border-block: 1px solid var(--border); }
 .data-table td { padding: 19px var(--space-6); border-bottom: 1px solid var(--border); }

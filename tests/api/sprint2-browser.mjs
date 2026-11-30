@@ -6,9 +6,10 @@ import { join } from 'node:path'
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const url = new URL(process.env.ANCU_SPRINT2_UI || 'http://127.0.0.1:5173')
-assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname), 'Run only against a fresh local demo database')
-const bqlPassword = process.env.ANCU_SPRINT2_BQL_PASSWORD
-const accountantPassword = process.env.ANCU_SPRINT2_ACCOUNTANT_PASSWORD
+assert.equal(process.env.ANCU_DISPOSABLE_DEMO, '1', 'Use the disposable smoke-image runner')
+assert.ok(url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname), 'Run only against a fresh local demo database')
+const bqlPassword = process.env.AN_CU_BQL_PASSWORD
+const accountantPassword = process.env.AN_CU_ACCOUNTANT_PASSWORD
 assert.ok(bqlPassword && accountantPassword, 'Set the two Sprint 2 demo password variables')
 const evidence = process.env.ANCU_SPRINT2_EVIDENCE
 if (evidence) await mkdir(evidence, { recursive: true })
@@ -274,6 +275,32 @@ try {
   await button(accountant, 'Căn hộ').click()
   await row(accountant, 'A101').waitFor()
   console.log('TC-S2-17: network failure/retry, mobile layout, Sprint 1 A101 list regression')
+
+  await button(bql, 'Căn hộ').click()
+  await row(bql, 'A102').getByRole('button').click()
+  bql.once('dialog', (confirmation) => confirmation.accept())
+  await button(bql, 'Xóa căn hộ').click()
+  await text(bql, 'Không thể xóa căn hộ đang nằm trong phạm vi tính phí của một kỳ thu.')
+
+  await accountant.route('**/api/v1/receivables?periodId=1',
+    (route) => route.fulfill({ json: [{ amountVndExact: 'bad' }] }), { times: 1 })
+  await button(accountant, receivableMenu).click()
+  await accountant.getByLabel('Kỳ thu', { exact: true }).selectOption('1')
+  await text(accountant, 'Máy chủ trả dữ liệu không hợp lệ. Vui lòng tải lại hoặc liên hệ hỗ trợ.')
+  await button(accountant, 'Thử lại').click()
+  await text(accountant, amount)
+
+  const revoked = accountant.waitForRequest((request) => request.url().endsWith('/api/v1/auth/logout'))
+  await accountant.locator('.workspace-account summary').click()
+  await button(accountant, 'Đăng xuất').click()
+  const logoutRequest = await revoked
+  assert.equal((await logoutRequest.response()).status(), 204)
+  const replay = await accountant.request.get(api + '/apartments', {
+    headers: { Authorization: await logoutRequest.headerValue('authorization') },
+  })
+  assert.equal(replay.status(), 401)
+  await accountant.getByLabel('Tài khoản', { exact: true }).and(accountant.locator(':focus')).waitFor()
+  console.log('Hardening: billing delete explanation, malformed DTO recovery and server-side logout')
 } finally {
   await browser.close()
 }

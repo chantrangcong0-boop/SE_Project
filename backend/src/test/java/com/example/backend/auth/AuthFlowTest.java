@@ -200,6 +200,35 @@ class AuthFlowTest {
     }
 
     @Test
+    void logoutRevokesOnlyTheCurrentToken() throws Exception {
+        String first = "Bearer " + login("bql_test");
+        String other = "Bearer " + login("bql_test");
+        mvc.perform(post("/api/v1/auth/logout").header("Authorization", first))
+                .andExpect(status().isNoContent()).andExpect(header().string("Cache-Control", "no-store"));
+        mvc.perform(get("/api/v1/apartments").header("Authorization", first)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/apartments").header("Authorization", other)).andExpect(status().isOk());
+    }
+
+    @Test
+    void accountChangesInvalidateSessionsEvenAfterReactivation() throws Exception {
+        String token = "Bearer " + login("bql_test");
+        jdbc.update("UPDATE app_users SET active=FALSE WHERE id=1");
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(body("bql_test", PASS)))
+                .andExpect(status().isUnauthorized());
+        jdbc.update("UPDATE app_users SET active=TRUE WHERE id=1");
+        mvc.perform(get("/api/v1/apartments").header("Authorization", token)).andExpect(status().isUnauthorized());
+        String fresh = "Bearer " + login("bql_test");
+        jdbc.update("UPDATE app_users SET role_code='ACCOUNTANT' WHERE id=1");
+        mvc.perform(get("/api/v1/apartments").header("Authorization", fresh)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void excessivePasswordLengthIsRejectedBeforeAuthentication() throws Exception {
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(body("bql_test", "đ".repeat(37))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("password"));
+    }
+
+    @Test
     void ac022UnauthenticatedWritesAreBlockedBeforeBodyParsing() throws Exception {
         mvc.perform(patch("/api/v1/apartments/101").contentType(MediaType.APPLICATION_JSON).content("{"))
             .andExpect(status().isUnauthorized());

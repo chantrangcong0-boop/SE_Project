@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $toolRoot = Join-Path $env:LOCALAPPDATA 'AnCuT6Tools'
 $savedEnvironment = @{}
-foreach ($key in @('JAVA_HOME', 'DB_URL', 'DB_USER', 'DB_PASSWORD', 'SERVER_PORT', 'SERVER_ADDRESS')) {
+foreach ($key in @('JAVA_HOME', 'DB_URL', 'DB_USER', 'DB_PASSWORD', 'SERVER_PORT', 'SERVER_ADDRESS', 'DEBUG', 'TRACE')) {
     $savedEnvironment[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
 }
 
@@ -70,6 +70,8 @@ try {
 
     $env:SERVER_PORT = "$Port"
     $env:SERVER_ADDRESS = '127.0.0.1'
+    $env:DEBUG = $null
+    $env:TRACE = $null
     Write-Host "Starting T6 backend at http://localhost:$Port (credentials are not printed)."
     Push-Location (Join-Path $projectRoot 'backend')
     try {

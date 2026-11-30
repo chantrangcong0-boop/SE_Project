@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -46,7 +47,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         }
         ErrorResponse error = switch (status.value()) {
             case 400 -> new ErrorResponse("VALIDATION_ERROR",
-                    "Yêu cầu phải có nội dung JSON hợp lệ.", null);
+                    ex instanceof HttpMessageNotReadableException || ex instanceof HttpMediaTypeNotSupportedException
+                            ? "Yêu cầu phải có nội dung JSON hợp lệ." : "Tham số yêu cầu không hợp lệ.", null);
             case 404 -> new ErrorResponse("NOT_FOUND", "Không tìm thấy tài nguyên.", null);
             case 405 -> new ErrorResponse("METHOD_NOT_ALLOWED", "Phương thức không được hỗ trợ.", null);
             default -> new ErrorResponse("REQUEST_ERROR", "Không thể xử lý yêu cầu.", null);
