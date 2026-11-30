@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { billingRequest, billingRoutes, useBillingData } from '../api/billingApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
 import { area, dateLabel, issuedTime, methodLabel, money } from '../components/billingPresentation.js'
+import { Icon } from '../components/Icon.jsx'
 
 function ReceivablesList({ resource, code }) {
   return (
@@ -37,7 +38,7 @@ function ReceivablesList({ resource, code }) {
   )
 }
 
-function Preview({ data }) {
+function Preview({ data, onIssue, pending }) {
   return (
     <section className="content-card">
       <div className="card-header"><div><h2>Bản tính trước</h2>
@@ -57,13 +58,17 @@ function Preview({ data }) {
         <tbody>{data.items.map((item) => <tr key={item.apartmentId}><th scope="row">{item.apartmentCode}</th>
           <td>{area(item.areaM2)}</td><td>{money(item.amountVndExact)}</td></tr>)}</tbody>
       </table></div>}
+      {onIssue && !data.issues.length && <div className="billing-actions billing-preview-actions">
+        <button type="button" className="button button--primary" disabled={!!pending}
+          onClick={onIssue}>Phát hành khoản phải thu<Icon name="arrowRight" size={17} /></button>
+      </div>}
     </section>
   )
 }
 
-export function ReceivablesPage({ role }) {
+export function ReceivablesPage({ role, initialPeriodId }) {
   const periods = useBillingData(billingRoutes.periods)
-  const [periodId, setPeriodId] = useState('')
+  const [periodId, setPeriodId] = useState(initialPeriodId == null ? '' : String(initialPeriodId))
   const [feeId, setFeeId] = useState('')
   const period = periods.data?.find((item) => String(item.id) === periodId)
   const fee = period?.fees.find((item) => String(item.id) === feeId)
@@ -145,15 +150,14 @@ export function ReceivablesPage({ role }) {
             {canIssue && <div className="billing-actions">
               <button type="button" className="button button--primary" disabled={!eligible || !!pending || periods.loading}
                 onClick={() => send('preview')}>{pending === 'preview' ? 'Đang tính…' : 'Xem trước'}</button>
-              {eligible && preview && !preview.issues.length && <button type="button" className="button button--secondary"
-                disabled={!!pending} onClick={() => dialog.current.showModal()}>Phát hành khoản phải thu</button>}
             </div>}
           </div>
         )}</DataState>
         {notice && <BillingNotice>{notice}</BillingNotice>}
         {error && <BillingNotice error={error} />}
       </section>
-      {preview && <Preview data={preview} />}
+      {preview && <Preview data={preview} pending={pending}
+        onIssue={eligible ? () => dialog.current.showModal() : null} />}
       {period && <ReceivablesList resource={rows} code={period.periodCode} />}
       <dialog ref={dialog} className="billing-dialog" aria-labelledby="issue-confirmation"
         onCancel={(event) => { if (inFlight.current) event.preventDefault() }}>

@@ -69,7 +69,6 @@ export function ApartmentListPage({ dataSource, onOpenApartment, onApartmentsCha
     <div className="page-container">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Căn hộ & cư dân</p>
           <h1>Quản lý căn hộ</h1>
           <p className="page-description">
             Tra cứu thông tin cơ bản và cư dân đang liên kết với từng căn hộ.
@@ -83,7 +82,7 @@ export function ApartmentListPage({ dataSource, onOpenApartment, onApartmentsCha
 
       <section className="content-card" aria-labelledby="apartment-list-title" aria-busy={state.status === 'loading'}>
         <div className="card-header apartment-list-header">
-          <div className="section-heading"><span className="section-icon"><Icon name="building" size={20} /></span><div><h2 id="apartment-list-title">Danh sách căn hộ</h2><p>Tra cứu hồ sơ và mở chi tiết để xem cư dân.</p></div></div>
+          <div className="section-heading"><span className="section-icon"><Icon name="building" size={20} /></span><h2 id="apartment-list-title">Danh sách căn hộ</h2></div>
           {canManage && !creating && (
             <button className="button button--primary" type="button" onClick={() => setCreating(true)}>Thêm căn hộ</button>
           )}
@@ -143,7 +142,6 @@ export function ApartmentListPage({ dataSource, onOpenApartment, onApartmentsCha
         {state.status === 'success' && (
           <ApartmentTable apartments={state.apartments} onOpenApartment={onOpenApartment} />
         )}
-        {state.status === 'success' && <div className="table-footer"><Icon name="info" size={15} /><span>Chọn “Xem chi tiết” để tra cứu thông tin căn hộ và cư dân liên quan.</span></div>}
       </section>
     </div>
   )

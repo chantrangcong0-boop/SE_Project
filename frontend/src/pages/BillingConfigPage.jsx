@@ -133,7 +133,9 @@ export function BillingConfigPage({ role }) {
               <th scope="col">Đơn vị</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
             <tbody>{rows.map((fee) => <tr key={fee.id}>
               <th scope="row">{fee.code}</th><td>{fee.name}</td><td>{methodLabel(fee.calculationMethod)}</td>
-              <td>{unit(fee.calculationMethod)}</td><td>{fee.active ? 'Đang áp dụng' : 'Ngừng áp dụng'}</td>
+              <td>{unit(fee.calculationMethod)}</td><td><span className={`billing-status billing-status--${fee.active ? 'active' : 'closed'}`}>
+                {fee.active ? 'Đang áp dụng' : 'Ngừng áp dụng'}
+              </span></td>
               <td><div className="billing-actions">
                 <button className="button button--secondary" type="button" aria-pressed={selectedId === fee.id}
                   onClick={() => setSelectedId(fee.id)}>Xem đơn giá</button>

@@ -1,90 +1,101 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import './App.css'
+import './workspace.css'
 import { Icon } from './components/Icon.jsx'
+import { WorkspaceSearch } from './components/WorkspaceSearch.jsx'
 import { apartmentDataSource, dataSourceInfo } from './data/apartmentDataSource.js'
 import { ApartmentDetailPage } from './pages/ApartmentDetailPage.jsx'
 import { ApartmentListPage } from './pages/ApartmentListPage.jsx'
 import { BillingConfigPage } from './pages/BillingConfigPage.jsx'
 import { BillingPeriodsPage } from './pages/BillingPeriodsPage.jsx'
+import { OverviewPage } from './pages/OverviewPage.jsx'
 import { ReceivablesPage } from './pages/ReceivablesPage.jsx'
 import { LoginPage } from './pages/LoginPage.jsx'
 import { authSession, canReadApartments, roleLabels } from './auth/authSession.js'
 import { ErrorState } from './components/AsyncState.jsx'
 
-function readApartmentIdFromUrl() {
-  const rawId = new URLSearchParams(window.location.search).get('apartmentId')
-  if (!rawId) return null
+const navigation = [
+  { key: 'overview', name: 'Tổng quan', icon: 'dashboard' },
+  { key: 'apartments', name: 'Căn hộ', icon: 'building' },
+  { key: 'fees', name: 'Danh mục phí', icon: 'layers', Page: BillingConfigPage },
+  { key: 'periods', name: 'Kỳ thu', icon: 'calendar', Page: BillingPeriodsPage },
+  { key: 'receivables', name: 'Khoản phải thu', icon: 'receipt', Page: ReceivablesPage },
+]
+const navigationGroups = [
+  { name: 'Không gian làm việc', items: navigation.slice(0, 1) },
+  { name: 'Hồ sơ', items: navigation.slice(1, 2) },
+  { name: 'Thu phí', items: navigation.slice(2), billing: true },
+]
 
-  const apartmentId = Number(rawId)
-  return Number.isSafeInteger(apartmentId) && apartmentId > 0 ? apartmentId : null
+function positiveId(value) {
+  const id = Number(value)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
-const billingPages = {
-  fees: { name: 'Danh mục phí', Page: BillingConfigPage, icon: 'database' },
-  periods: { name: 'Kỳ thu', Page: BillingPeriodsPage, icon: 'calendar' },
-  receivables: { name: 'Khoản phải thu', Page: ReceivablesPage, icon: 'receipt' },
+function readRoute() {
+  const query = new URLSearchParams(window.location.search)
+  const apartmentId = positiveId(query.get('apartmentId'))
+  const requested = navigation.find((item) => item.key === query.get('view'))
+  const section = requested && (!requested.Page || dataSourceInfo.mode === 'api') ? requested.key
+    : apartmentId ? 'apartments' : 'overview'
+  return {
+    section,
+    apartmentId: section === 'apartments' ? apartmentId : null,
+    periodId: section === 'receivables' ? positiveId(query.get('periodId')) : null,
+  }
 }
 
-function readSection() {
-  const section = new URLSearchParams(window.location.search).get('view')
-  return dataSourceInfo.mode === 'api' && Object.hasOwn(billingPages, section) ? section : 'apartments'
+function Brand({ onOpen }) {
+  return (
+    <a className="brand" href="?" aria-label="An Cư · Tổng quan" onClick={(event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      onOpen('overview')
+    }}>
+      <span className="brand-mark"><Icon name="building" size={23} /></span>
+      <span><strong>An Cư</strong><small>Quản lý chung cư</small></span>
+    </a>
+  )
 }
 
-function Dashboard({ user }) {
-  const [selectedApartmentId, setSelectedApartmentId] = useState(readApartmentIdFromUrl)
-  const [section, setSection] = useState(readSection)
+function Dashboard({ user, dark, toggleTheme }) {
+  const [route, setRoute] = useState(readRoute)
   const [apartmentsRevision, setApartmentsRevision] = useState(0)
-  const canManageApartments = user?.role === 'BQL'
-  const BillingPage = billingPages[section]?.Page
   const mainRef = useRef(null)
-  const previousId = useRef(selectedApartmentId)
-  const previousSection = useRef(section)
+  const previous = useRef(route)
+  const { section, apartmentId, periodId } = route
+  const current = navigation.find((item) => item.key === section)
+  const Page = current.Page
+  const navItems = user ? navigation : navigation.slice(0, 2)
+  const groupName = Page ? 'Thu phí' : section === 'apartments' ? 'Hồ sơ' : 'Không gian làm việc'
 
   useEffect(() => {
-    if (previousId.current !== selectedApartmentId || previousSection.current !== section) {
+    if (previous.current !== route) {
       mainRef.current?.focus({ preventScroll: true })
-      previousId.current = selectedApartmentId
-      previousSection.current = section
+      previous.current = route
     }
-  }, [section, selectedApartmentId])
+  }, [route])
 
   useEffect(() => {
-    const handlePopState = () => {
-      setSection(readSection())
-      setSelectedApartmentId(readApartmentIdFromUrl())
-    }
+    const handlePopState = () => setRoute(readRoute())
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  const openApartment = (apartmentId) => {
-    const url = new URL(window.location.href)
-    url.searchParams.set('apartmentId', String(apartmentId))
-    window.history.pushState({}, '', url)
-    setSelectedApartmentId(apartmentId)
-    window.scrollTo({ top: 0, behavior: 'instant' })
-  }
-
-  const returnToList = () => {
+  function navigate(next, id = null) {
     const url = new URL(window.location.href)
     url.searchParams.delete('apartmentId')
-    url.searchParams.delete('view')
-    window.history.pushState({}, '', url)
-    setSection('apartments')
-    setSelectedApartmentId(null)
+    url.searchParams.delete('periodId')
+    if (next === 'overview') url.searchParams.delete('view')
+    else url.searchParams.set('view', next)
+    if (next === 'apartments' && id) url.searchParams.set('apartmentId', id)
+    if (next === 'receivables' && id) url.searchParams.set('periodId', id)
+    if (url.href !== window.location.href) window.history.pushState({}, '', url)
+    setRoute(readRoute())
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
-  const openSection = (next) => {
-    const url = new URL(window.location.href)
-    url.searchParams.delete('apartmentId')
-    url.searchParams.set('view', next)
-    window.history.pushState({}, '', url)
-    setSelectedApartmentId(null)
-    setSection(next)
-    window.scrollTo({ top: 0, behavior: 'instant' })
-  }
-
+  const openApartment = (id) => navigate('apartments', id)
   const refreshApartments = () => setApartmentsRevision((value) => value + 1)
 
   return (
@@ -92,102 +103,86 @@ function Dashboard({ user }) {
       <a className="skip-link" href="#main-content">Đến nội dung chính</a>
       <header className="app-header">
         <div className="header-inner">
-          <a className="brand" href="?" aria-label="An Cư - Trang danh sách căn hộ"
-            onClick={(event) => {
-              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              returnToList()
-            }}>
-            <span className="brand-mark" aria-hidden="true">
-              <Icon name="building" size={24} />
-            </span>
-            <span>
-              <strong>AN CƯ</strong>
-              <small>Không gian sống. Quản lý thông minh.</small>
-            </span>
-          </a>
+          <div className="mobile-brand"><Brand onOpen={navigate} /></div>
+          <nav className="workspace-path" aria-label="Đường dẫn">
+            <span>{groupName}</span><Icon name="chevronRight" size={14} />
+            <strong aria-current="page">{current.name}</strong>
+          </nav>
 
           <div className="header-context">
-            <span className="workspace-label">Không gian quản lý</span>
-          <div
-            className={`source-badge source-badge--${dataSourceInfo.mode}`}
-            title={dataSourceInfo.description}
-          >
-            <Icon name="database" size={16} />
-            <span>{dataSourceInfo.mode === 'mock' ? 'MOCK · Dữ liệu mẫu' : dataSourceInfo.label}</span>
-          </div>
-          {user && <div className="account-controls"><div><strong>{user.username}</strong><span>{roleLabels[user.role]}</span></div><button className="button button--secondary" type="button" onClick={authSession.logout}>Đăng xuất</button></div>}
+            <WorkspaceSearch items={navItems} onNavigate={navigate} onOpenApartment={openApartment}
+              dataSource={apartmentDataSource} />
+            <button className="icon-button theme-switch" type="button"
+              aria-label={dark ? 'Dùng giao diện sáng' : 'Dùng giao diện tối'}
+              title={dark ? 'Giao diện sáng' : 'Giao diện tối'} onClick={toggleTheme}>
+              <Icon name={dark ? 'sun' : 'moon'} size={19} />
+            </button>
+            {user ? <details className="workspace-account">
+              <summary aria-label={`Tài khoản ${user.username}`}>
+                <span className="workspace-avatar"><Icon name="user" size={19} /></span>
+                <span className="workspace-account-label"><strong>{user.username}</strong><small>{roleLabels[user.role]}</small></span>
+                <Icon name="chevronDown" size={15} />
+              </summary>
+              <div className="workspace-account-menu">
+                <p><strong>{user.username}</strong><small>{roleLabels[user.role]}</small></p>
+                <button className="button button--secondary" type="button" onClick={authSession.logout}>Đăng xuất</button>
+              </div>
+            </details> : <span className="source-badge">Dữ liệu mẫu</span>}
           </div>
         </div>
       </header>
 
-      <div className="workspace">
-        <aside className="side-navigation" aria-label="Điều hướng chính">
-          <div className="sidebar-heading"><span className="sidebar-monogram">AC</span><div><strong>An Cư</strong><span>Quản lý chung cư</span></div></div>
-          <p className="nav-label">Không gian làm việc</p>
-          <nav aria-label="Quản lý chung cư">
-          <button className={`nav-item ${section === 'apartments' ? 'nav-item--active' : ''}`} type="button"
-            onClick={returnToList} aria-current={section === 'apartments' ? 'page' : undefined}>
-            <Icon name="building" size={19} />
-            <span>Căn hộ</span>
-            <Icon name="chevronRight" size={16} />
-          </button>
-          {user && Object.entries(billingPages).map(([id, page]) => (
-            <button key={id} className={`nav-item ${section === id ? 'nav-item--active' : ''}`} type="button"
-              onClick={() => openSection(id)} aria-current={section === id ? 'page' : undefined}>
-              <Icon name={page.icon} size={19} /><span>{page.name}</span><Icon name="chevronRight" size={16} />
-            </button>
+      <aside className="side-navigation" aria-label="Điều hướng chính">
+        <div className="sidebar-heading"><Brand onOpen={navigate} /></div>
+        <nav aria-label="Quản lý chung cư">
+          {navigationGroups.filter((group) => user || !group.billing).map((group) => (
+            <div className="nav-group" key={group.name}>
+              <p className="nav-label">{group.name}</p>
+              {group.items.map((item) => (
+                <button key={item.key} className={`nav-item ${section === item.key ? 'nav-item--active' : ''}`}
+                  type="button" onClick={() => navigate(item.key)}
+                  aria-current={section === item.key ? 'page' : undefined}>
+                  <Icon name={item.icon} size={19} /><span>{item.name}</span>
+                  {section === item.key && <Icon name="chevronRight" size={16} />}
+                </button>
+              ))}
+            </div>
           ))}
-          </nav>
-          <div className="nav-note">
-            <Icon name="info" size={18} />
-            <p>
-              <strong>Thông tin tập trung</strong>
-              <span>Tra cứu căn hộ và cư dân trong cùng một không gian.</span>
-            </p>
-          </div>
-        </aside>
+        </nav>
+      </aside>
 
-        <main className="main-content" id="main-content" tabIndex={-1} ref={mainRef}>
-          {BillingPage ? <BillingPage key={section} role={user.role} /> : <>
-          {selectedApartmentId === null && (
-            <nav className="breadcrumbs" aria-label="Đường dẫn">
-              <span>Không gian quản lý</span><Icon name="chevronRight" size={14} />
-              <span aria-current="page">Căn hộ</span>
-            </nav>
-          )}
-          <div hidden={selectedApartmentId !== null}>
-            <ApartmentListPage
-              dataSource={apartmentDataSource}
-              canManage={canManageApartments}
-              revision={apartmentsRevision}
-              onOpenApartment={openApartment}
-              onApartmentsChanged={refreshApartments}
-            />
+      <main className="main-content" id="main-content" tabIndex={-1} ref={mainRef}>
+        {section === 'overview' && <OverviewPage dataSource={apartmentDataSource} revision={apartmentsRevision}
+          billingEnabled={!!user} onNavigate={navigate} onOpenApartment={openApartment} />}
+        {Page && <Page key={`${section}:${periodId ?? ''}`} role={user.role} initialPeriodId={periodId} />}
+        {section === 'apartments' && <>
+          <div hidden={apartmentId !== null}>
+            <ApartmentListPage dataSource={apartmentDataSource} canManage={user?.role === 'BQL'}
+              revision={apartmentsRevision} onOpenApartment={openApartment} onApartmentsChanged={refreshApartments} />
           </div>
-          {selectedApartmentId !== null && (
-            <ApartmentDetailPage
-              key={selectedApartmentId}
-              apartmentId={selectedApartmentId}
-              dataSource={apartmentDataSource}
-              canManage={canManageApartments}
-              onBack={returnToList}
-              onApartmentsChanged={refreshApartments}
-            />
-          )}
-          </>}
-        </main>
-      </div>
-
-      <footer className="app-footer">
-        <p>An Cư <span> / </span> Quản lý chung cư</p>
-      </footer>
+          {apartmentId !== null && <ApartmentDetailPage key={apartmentId} apartmentId={apartmentId}
+            dataSource={apartmentDataSource} canManage={user?.role === 'BQL'} onBack={() => navigate('apartments')}
+            onApartmentsChanged={refreshApartments} />}
+        </>}
+      </main>
     </div>
   )
 }
 
 function App() {
   const session = useSyncExternalStore(authSession.subscribe, authSession.getSnapshot)
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem('an-cu-theme') === 'dark'
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    try { localStorage.setItem('an-cu-theme', dark ? 'dark' : 'light') } catch { /* Theme still applies for this visit. */ }
+  }, [dark])
+
   useEffect(() => {
     if (dataSourceInfo.mode !== 'api') return
     const timer = window.setInterval(authSession.checkSession, 1000)
@@ -200,14 +195,15 @@ function App() {
     }
   }, [])
 
-  if (dataSourceInfo.mode === 'mock') return <Dashboard />
+  const toggleTheme = () => setDark((value) => !value)
+  if (dataSourceInfo.mode === 'mock') return <Dashboard dark={dark} toggleTheme={toggleTheme} />
   if (session.status !== 'authenticated') {
-    return <LoginPage session={session} onLogin={authSession.login} />
+    return <LoginPage session={session} onLogin={authSession.login} dark={dark} toggleTheme={toggleTheme} />
   }
   if (!canReadApartments(session.user)) {
     return <ErrorState title="Không đủ quyền truy cập" message="Tài khoản này không có quyền xem căn hộ." onBack={authSession.logout} backLabel="Đăng xuất" />
   }
-  return <Dashboard user={session.user} />
+  return <Dashboard user={session.user} dark={dark} toggleTheme={toggleTheme} />
 }
 
 export default App

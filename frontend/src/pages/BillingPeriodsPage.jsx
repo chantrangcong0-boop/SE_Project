@@ -102,7 +102,9 @@ export function BillingPeriodsPage({ role }) {
               <th scope="col">Trạng thái</th><th scope="col">Phạm vi áp dụng</th></tr></thead>
             <tbody>{rows.map((period) => <tr key={period.id}>
               <th scope="row">{period.periodCode}</th><td>{dateLabel(period.startsOn)}</td><td>{dateLabel(period.endsBefore)}</td>
-              <td>{period.status === 'OPEN' ? 'Đang mở' : 'Đã đóng'}</td>
+              <td><span className={`billing-status billing-status--${period.status === 'OPEN' ? 'active' : 'closed'}`}>
+                {period.status === 'OPEN' ? 'Đang mở' : 'Đã đóng'}
+              </span></td>
               <td>{period.fees.length ? <ul className="billing-list">{period.fees.map((fee) => <li key={fee.id}>
                 {fee.code} · {fee.targets.map((target) => target.code).join(', ') || 'Chưa có căn hộ'}
               </li>)}</ul> : 'Chưa có phí'}</td>
