@@ -87,6 +87,8 @@ Xem [hướng dẫn chạy với MySQL và tài khoản demo](docs/LOCAL_RUN_T8.
 
 Để dùng danh mục phí, kỳ thu và khoản phải thu Sprint 2, chạy migration 05, seed demo 06 và cấp quyền ghi bảng phí cho tài khoản ứng dụng theo [hướng dẫn tích hợp Sprint 2](docs/sprint-2/integration.md). Các màn thu phí dùng API thật trong chế độ `api`.
 
+GitHub Actions kiểm tra pull request và phát hành image Docker từ `main`. Xem [hướng dẫn CI/CD và triển khai](docs/CI_CD.md).
+
 ## 8. API thử nghiệm
 
 Lấy danh sách căn hộ:
