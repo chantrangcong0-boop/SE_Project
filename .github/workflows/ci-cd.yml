@@ -52,6 +52,23 @@ jobs:
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --tag ancu:ci .
           bash scripts/smoke-image.sh ancu:ci
+      - name: Install Chromium for Sprint 2
+        run: |
+          npm install --prefix backend/target/sprint2-browser --no-save --no-package-lock playwright@1.65.1
+          node backend/target/sprint2-browser/node_modules/playwright/cli.js install --with-deps --only-shell chromium
+      - name: Verify Sprint 2 in Chromium
+        env:
+          PLAYWRIGHT_MODULE: ${{ github.workspace }}/backend/target/sprint2-browser/node_modules/playwright
+          ANCU_SPRINT2_EVIDENCE: backend/target/sprint2-evidence
+        run: bash scripts/smoke-image.sh ancu:ci browser
+      - name: Upload Sprint 2 demo evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sprint-2-demo
+          path: backend/target/sprint2-evidence/*.png
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
       - name: Save verified image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash

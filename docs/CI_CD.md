@@ -4,7 +4,7 @@ Workflow [CI/CD](../.github/workflows/ci-cd.yml) chạy khi có pull request và
 
 | Bước | Công việc |
 | --- | --- |
-| `Verify` | Maven Wrapper với JDK 25, `npm ci`, lint, test và Vite build ở chế độ API. Đóng gói frontend và backend vào cùng một image. Chạy image với MySQL 8.4 riêng, kiểm tra giao diện, đăng nhập, phân quyền và phát hành khoản phải thu. |
+| `Verify` | Maven Wrapper với JDK 25, `npm ci`, lint, test và Vite build ở chế độ API. Đóng gói frontend và API vào cùng image. Chạy smoke test HTTP và kịch bản Chromium với hai MySQL 8.4 tạm riêng. Ảnh của lượt qua kiểm thử được lưu trong artifact `sprint-2-demo`. |
 | `Publish image` | Chỉ chạy trên `main` sau khi `Verify` thành công. Đưa đúng image đã kiểm thử lên GHCR với tag `sha-<commit>` và ghi digest vào tóm tắt workflow. GitHub cấp token cho job phát hành. |
 
 Có thể đặt `Verify` thành status check bắt buộc trong ruleset của `main` để chặn merge khi CI lỗi.

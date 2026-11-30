@@ -87,7 +87,7 @@ http://localhost:5173
 
 Xem [hướng dẫn chạy với MySQL và tài khoản demo](docs/LOCAL_RUN_T8.md), [rà soát Sprint 1](docs/sprint-1/demo-readiness.md) và [cách chạy smoke test API](tests/api/README.md).
 
-Các màn thu phí dùng API thật trong chế độ `api`. Cấp quyền ghi bảng phí cho tài khoản ứng dụng theo [hướng dẫn tích hợp Sprint 2](docs/sprint-2/integration.md).
+Các màn thu phí dùng API thật trong chế độ `api`. Xem [hướng dẫn tích hợp Sprint 2](docs/sprint-2/integration.md), [kịch bản demo](docs/sprint-2/demo-script.md) và [biên bản Sprint Review 2](docs/sprint-2/sprint-review.md).
 
 GitHub Actions kiểm tra pull request và phát hành image Docker từ `main`. Xem [hướng dẫn CI/CD và triển khai](docs/CI_CD.md).
 

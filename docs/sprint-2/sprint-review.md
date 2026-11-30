@@ -1,0 +1,32 @@
+# Biên bản Sprint Review 2
+
+**Dự thảo ngày 30/11/2026, chờ Tạ Đức Hiển duyệt.** Bản này ghi những gì đã đối chiếu với tracker và kiểm chứng trên bản demo. [Tracker Sprint 2](https://docs.google.com/spreadsheets/d/1nCfB7OQIdEKNLMDpVYHvNKt1qaHZ3PTEYN2xTS5Kr7Q/edit?gid=33674067#gid=33674067)
+
+## Ca nghiệm thu chính
+
+A101 kỳ 2026-10 dùng đơn giá 7.000 đ/m² và diện tích 70 m². Xem trước hiện **490.000 đ**. Phát hành lưu **490.000 đ**, `UNPAID` và thông tin tính tại thời điểm ghi. Tháng 10 có hai khoản, tổng **927.500 đ**. Gọi lại trả 409 và giữ số dòng. Kỳ khác vẫn được phát hành riêng. [Kết quả theo ca](test-results.md) · [Kịch bản demo](demo-script.md)
+
+## Đối chiếu theo WBS
+
+| WBS | Người phụ trách theo tracker | Kết quả và minh chứng | Việc cần quyết định |
+| --- | --- | --- | --- |
+| 2.1 | Nguyễn Đức Huy | Có bảng loại phí, công thức, hiệu lực, kỳ thu, vai trò và quy tắc phát hành lặp cho demo. [Phân tích của Huy](https://docs.google.com/document/d/1RLEqkRaEo1HOREkGm90Ds92pP5I_OwuW/edit) · [Đầu vào và ma trận demo](policy-input.md) | Xác nhận tên phí thật, đối tượng, ngày áp giá, làm tròn và quyền chính thức. [Question Log](question-log.md) |
+| 2.2 | Trang Công Chấn | Hoàn thành 2.2.1–2.2.5. [Business Context](business-context.md) · [BR](business-rules.md) · [Use Case](use-cases.md) · [US và AC](acceptance.md) · [Truy vết](traceability.md) | Cập nhật quy tắc khi 2.1 có quyết định. |
+| 2.3 | Lưu Thúy Dương | 2.3.1–2.3.4 có ERD và từ điển dữ liệu. Phần kỹ thuật của 2.3.5 đã kiểm migration, khóa ngoại và chặn trùng trên DB demo. [SDD](data-design.md) · [Rà migration](data-design.md#s2-migration-review) | 2.3.5 chờ xác nhận khóa nghiệp vụ theo hộ hay căn hộ. [Q-S2-07](question-log.md#q-s2-07) |
+| 2.4 | Trần Thái Minh | Đã kiểm lưu và đọc lại danh mục phí, đơn giá, kỳ thu. BQL ghi cấu hình, Kế toán đọc. Đơn giá đã phát hành được bảo toàn. [PR #5](https://github.com/chantrangcong0-boop/SE_Project/pull/5) · [Hợp đồng cấu hình](receivables-api.md#api-cấu-hình) | Quyền nghiệp vụ ngoài phạm vi demo nằm trong Q-S2-04/Q-S2-06. |
+| 2.5 | Trang Công Chấn | Hoàn thành 2.5.1–2.5.5. Hai công thức, A101, API phát hành và xử lý lặp/đồng thời đã có kết quả. [PR #4](https://github.com/chantrangcong0-boop/SE_Project/pull/4) · [TC-S2-01–05](test-results.md#kết-quả-theo-ca) | Dùng quy tắc demo cho đến khi chốt các điểm 2.1. |
+| 2.6 | Nguyễn Văn Huấn | Đã kiểm chọn kỳ/phí, xem trước, xác nhận, tổng theo kỳ, chi tiết snapshot, lỗi mạng và phát hành lặp. [PR #5](https://github.com/chantrangcong0-boop/SE_Project/pull/5) · [Minh chứng UI](integration.md#đường-tích-hợp-và-nghiệm-thu) | — |
+| 2.7 | Tạ Đức Hiển | Đã chạy đơn vị, API và trình duyệt với hai vai trò, gồm sai quyền, lỗi dữ liệu và kiểm trùng. [Kết quả kiểm thử](test-results.md) · [Workflow CI](https://github.com/chantrangcong0-boop/SE_Project/actions/workflows/ci-cd.yml) | Ca phụ thuộc chính sách chưa duyệt vẫn ghi Pending. |
+| 2.8 | Đoàn Công Minh | Có migration, seed, cấp tài khoản mẫu, cách dựng lại và luồng UI → API → MySQL. Bộ kiểm thử dùng DB tạm cho từng lượt. [Hướng dẫn và kết quả](integration.md) | DB đã chạy Sprint 1 cần áp dụng migration theo hướng dẫn trước khi nâng backend. |
+| 2.9 | Tạ Đức Hiển và Nguyễn Danh Tiến Nam | 2.9.1 có rà truy vết. 2.9.2 có kịch bản cùng ảnh dự phòng. 2.9.3 hồ sơ đã đồng bộ với bản demo. 2.9.4 có dự thảo biên bản và backlog bên dưới. [Rà tài liệu](traceability.md#rà-soát-tài-liệu-và-ca-kiểm-thử) · [Kịch bản](demo-script.md) | Tạ Đức Hiển duyệt biên bản, phạm vi demo và danh sách việc chuyển sang Sprint 3. 2.9.3 cập nhật lần cuối sau khi có quyết định nghiệp vụ. |
+
+## Đề xuất Sprint 3
+
+| Ưu tiên | Việc đề xuất | Lý do và kết quả cần có | Người theo dõi dự kiến | Điều kiện bắt đầu |
+| --- | --- | --- | --- | --- |
+| P0 | Xác nhận đối tượng chịu phí, kỳ, khóa trùng và quyền phát hành | Chốt căn hộ hay hộ, danh sách căn, quyền duyệt/phát hành và điều kiện sửa hoặc đóng kỳ. Có quyết định gắn nguồn cho Q-S2-01, 04, 05, 06, 07. | Nguyễn Đức Huy, Lưu Thúy Dương và Tạ Đức Hiển | Có người xác nhận chính sách và dữ liệu đại diện. |
+| P0 | Xác nhận thời điểm áp giá, diện tích và làm tròn | Đối chiếu ca đổi giá giữa tháng và ca A102 có phần lẻ. Cập nhật BR, AC và dữ liệu kiểm thử khi có quyết định cho Q-S2-02, 03. | Nguyễn Đức Huy, Lưu Thúy Dương, Trang Công Chấn | Có căn cứ về giá và diện tích dùng khi tính. |
+| P1 | Ghi nhận thanh toán thủ công và tính số còn nợ | Kiểm hai vai trò, ghi thu một phần, chặn thu vượt số còn lại và giữ lịch sử. | Trang Công Chấn, Lưu Thúy Dương, Tạ Đức Hiển | Chốt chính sách ghi thu, sửa sai và mối liên hệ giữa khoản thu với khoản phải thu. |
+| P2 | Tra cứu số dư và chuẩn bị biên nhận | Đối chiếu số phải thu, đã thu và còn nợ sau từng lần ghi nhận. | Nguyễn Văn Huấn, Trần Thái Minh | API thanh toán và quy tắc số dư đã qua kiểm thử. |
+
+Tạ Đức Hiển xác nhận ưu tiên và người phụ trách cuối cùng khi duyệt. Mọi quyết định áp dụng dữ liệu thật cập nhật vào [Question Log](question-log.md).

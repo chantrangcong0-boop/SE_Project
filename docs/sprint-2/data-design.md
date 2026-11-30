@@ -6,7 +6,7 @@
 
 [Schema Sprint 1](../../database/01_schema.sql) hiện có `apartments(id, code, area_m2)`, `residents(id, apartment_id, full_name)`, `app_users(id, username, password_hash, role_code)` và `roles(code, label)`. Các dòng A101 (101, 70,00 m²), A102 (102, 62,50 m²) và B201 (103, 82,00 m²) đến từ [seed Sprint 1](../../database/02_seed_demo.sql). Sprint 1 liên kết cư dân trực tiếp đến căn hộ, vì thế mẫu Sprint 2 dùng căn hộ làm chủ thể khoản phải thu. [Q-S2-07](question-log.md#q-s2-07)
 
-Migration bổ sung bảng, khóa ngoại và ràng buộc mà không đổi cấu trúc bốn bảng Sprint 1. Căn hộ dùng để tính phí được bảo vệ khỏi xóa. API xóa căn trả `409 APARTMENT_HAS_BILLING_TARGETS` khi có ràng buộc này. Các liên kết về người phát hành chỉ dùng ID tài khoản, không sao chép mật khẩu hoặc dữ liệu cư dân. [BR05](business-rules.md#br05)
+Migration 05 bổ sung bảng, khóa ngoại và ràng buộc cho Sprint 2. Migration 07 thêm `active` và `session_changed_at` vào `app_users` để API kiểm tra hiệu lực phiên khi trạng thái, quyền hoặc mật khẩu đổi. Căn hộ nằm trong phạm vi tính phí được bảo vệ khỏi xóa. API trả `409 APARTMENT_HAS_BILLING_TARGETS`. Khoản phải thu liên kết người phát hành qua ID tài khoản. [BR05](business-rules.md#br05) · [Migration 07](../../database/07_account_active.sql)
 
 ## ERD
 

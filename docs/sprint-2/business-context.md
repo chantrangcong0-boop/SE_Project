@@ -10,11 +10,11 @@ Thanh toán, biên nhận, xuất báo cáo và lịch phát hành tự động 
 
 | Vai trò | Đầu vào và trách nhiệm |
 | --- | --- |
-| BQL (`BQL`) | Duy trì căn hộ, cấu hình danh mục và đơn giá, tạo kỳ. Trong bản demo, BQL được xem trước, phát hành và tra cứu. |
+| BQL (`BQL`) | Duy trì căn hộ, cấu hình danh mục và đơn giá, tạo kỳ. Trong demo, BQL được sửa phạm vi kỳ đang mở trước lần phát hành đầu tiên, xem trước, phát hành và tra cứu. |
 | Kế toán (`ACCOUNTANT`) | Đọc danh mục, đơn giá, kỳ và dữ liệu căn hộ. Trong bản demo, Kế toán được xem trước, phát hành và tra cứu. |
 | Người xác nhận quy tắc | Nguyễn Đức Huy đối chiếu nguồn và đưa câu hỏi tới người có thẩm quyền. Tạ Đức Hiển chốt phạm vi demo và duyệt đầu ra Sprint 2. |
 
-Quyền sửa kỳ, phê duyệt và hủy/reissue đang chờ xác nhận trong [Question Log](question-log.md).
+Chính sách sửa, đóng kỳ, phê duyệt và hủy hoặc phát hành lại trên dữ liệu thật được theo dõi trong [Question Log](question-log.md).
 
 ## Thuật ngữ
 
@@ -42,5 +42,6 @@ Quyền sửa kỳ, phê duyệt và hủy/reissue đang chờ xác nhận trong
 - [Danh mục quy tắc](business-rules.md) · [Nguồn chính sách và bảng minh họa](policy-input.md) · [Question Log](question-log.md)
 - [Use Case](use-cases.md) · [User Story và tiêu chí nghiệm thu](acceptance.md) · [Bảng truy vết](traceability.md)
 - [Thiết kế dữ liệu và migration](data-design.md) · [Hợp đồng API và cách chạy](receivables-api.md) · [Kết quả kiểm thử](test-results.md)
+- [Kịch bản demo](demo-script.md) · [Biên bản Sprint Review 2](sprint-review.md)
 
 Nguồn đầu vào gồm tracker Sprint 2 và tab hướng dẫn, [Business Context Sprint 1](../sprint-1/business-context.md), và tài liệu đề xuất An Cư nêu trong [policy-input.md](policy-input.md).

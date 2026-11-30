@@ -17,6 +17,7 @@ Là BQL, tôi muốn đặt giá có hiệu lực để tính theo đúng mức 
 | --- | --- | --- | --- |
 | <a id="ac-s2-02-1"></a>AC-S2-02.1 | BQL nhập đơn giá 7.000 đ/m² có hiệu lực từ 01/10. | Lưu và mở lại. | Giá, đơn vị và ngày khớp giá trị đã nhập. [BR06](business-rules.md#br06) · [BR09](business-rules.md#br09) |
 | <a id="ac-s2-02-2"></a>AC-S2-02.2 | BQL nhập đơn giá 0 hoặc ngày kết thúc trước ngày bắt đầu. | Lưu giá. | API từ chối và không có giá mới. [BR06](business-rules.md#br06) · [BR09](business-rules.md#br09) |
+| <a id="ac-s2-02-3"></a>AC-S2-02.3 | Đơn giá đã dùng để phát hành. | BQL sửa giá, ngày bắt đầu hoặc đặt ngày kết thúc bằng hay trước ngày áp giá gần nhất. | Nhận 409 `RATE_ALREADY_USED`. Có thể đặt ngày kết thúc sau lần áp giá cuối và tạo giá mới tiếp nối. Snapshot cũ giữ nguyên. [BR09](business-rules.md#br09) |
 
 ## US-S2-03
 
@@ -26,6 +27,7 @@ Là người lập kỳ, tôi muốn chỉ rõ tháng, loại phí và căn áp 
 | --- | --- | --- | --- |
 | <a id="ac-s2-03-1"></a>AC-S2-03.1 | BQL có mã kỳ 2026-10, phí `DEMO-AREA` và căn A101. | Tạo kỳ với ngày bắt đầu 01/10, kết thúc trước 01/11. | Kỳ có đúng mã, ngày, phí, mục tiêu A101. Kế toán đọc được và gọi tạo kỳ trực tiếp bị từ chối. [BR02](business-rules.md#br02) · [BR04](business-rules.md#br04) · [BR18](business-rules.md#br18) · [BR19](business-rules.md#br19) |
 | <a id="ac-s2-03-2"></a>AC-S2-03.2 | Kỳ 2026-10 đã tồn tại. | Tạo thêm kỳ cùng tháng. | API từ chối, kỳ gốc giữ nguyên. [BR08](business-rules.md#br08) · [BR18](business-rules.md#br18) |
+| <a id="ac-s2-03-3"></a>AC-S2-03.3 | Kỳ đang mở và chưa có khoản đã phát hành. | BQL cập nhật danh sách phí/căn. Kế toán gọi cùng API, hoặc BQL lưu với phiên bản cũ hay sau khi đã phát hành. | BQL hợp lệ lưu được phạm vi mới. Kế toán nhận 403. Phiên bản cũ hoặc kỳ khóa trả 409 và giữ nguyên dữ liệu. [BR02](business-rules.md#br02) · [BR18](business-rules.md#br18) · [BR19](business-rules.md#br19) |
 
 ## US-S2-04
 

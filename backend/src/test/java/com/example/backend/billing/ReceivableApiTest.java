@@ -254,6 +254,12 @@ class ReceivableApiTest {
         mvc.perform(patch(url + "/1").header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"unitPriceVnd\":8000,\"effectiveFrom\":\"2000-01-01\"}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RATE_ALREADY_USED"));
+        mvc.perform(patch(url + "/1").header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"unitPriceVnd":7000,"effectiveFrom":"2000-01-01","effectiveTo":"2000-01-02"}
+                                """))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RATE_ALREADY_USED"))
+                .andExpect(jsonPath("$.field").value("effectiveTo"));
         String tomorrow = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1).toString();
         mvc.perform(patch(url + "/1")
                         .header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
