@@ -102,7 +102,7 @@ export function WorkspaceSearch({ items, onNavigate, onOpenApartment, dataSource
         <form onSubmit={submit}>
           <label className="sr-only" htmlFor="workspace-search-input">Tên trang hoặc mã căn hộ</label>
           <Icon name="search" size={19} />
-          <input type="search" id="workspace-search-input" ref={input} value={query} maxLength={32}
+          <input id="workspace-search-input" ref={input} value={query} maxLength={32} enterKeyHint="search"
             role="combobox" aria-autocomplete="list" aria-expanded={!!optionCount} aria-controls="workspace-search-options"
             aria-activedescendant={active >= 0 && active < optionCount ? optionId(active) : undefined} onKeyDown={handleArrow}
             placeholder="Ví dụ A101 hoặc Kỳ thu" onChange={(event) => {
