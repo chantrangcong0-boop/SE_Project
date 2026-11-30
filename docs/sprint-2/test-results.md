@@ -17,7 +17,7 @@ Chạy ngày **29/11/2026** trên JDK 25, Spring Boot 4.0.9, H2 và MySQL Commun
 | <a id="tc-s2-09"></a>TC-S2-09 | Đặt 7.001 đ/m² để A101 hợp lệ nhưng A102 có lẻ VNĐ. Xem trước, sau đó gọi phát hành. | Lỗi gắn A102, phát hành dừng cả tập. | **Pass.** Preview chỉ rõ A102, issue 409 và 0 khoản mới trên H2. |
 | <a id="tc-s2-10"></a>TC-S2-10 | Xóa A101 đang có liên kết tính phí. | 409 và giữ lại hồ sơ. | **Pass** trên H2. |
 
-TC-S2-03–10 nằm trong [ReceivableApiTest](../../backend/src/test/java/com/example/backend/billing/ReceivableApiTest.java). Các AC cấu hình và UI chưa có kết quả được ghi ở [bảng truy vết](traceability.md).
+TC-S2-03–15 nằm trong [ReceivableApiTest](../../backend/src/test/java/com/example/backend/billing/ReceivableApiTest.java). Bản tích hợp ngày 30/11 bổ sung TC-S2-11–17 cho cấu hình, quyền và UI → API → MySQL. [Kết quả bản tích hợp](integration.md#kết-quả)
 
 ## Kiểm tra theo vai trò
 
@@ -25,10 +25,11 @@ TC-S2-03–10 nằm trong [ReceivableApiTest](../../backend/src/test/java/com/ex
 | --- | --- | --- | --- |
 | Đọc khoản phải thu theo kỳ | Cho phép / HTTP 200 | Cho phép / HTTP 200 | [TC-S2-03](#tc-s2-03) |
 | Xem trước và phát hành | Cho phép trong demo / HTTP 200, 201 trong các lần thử | Cho phép trong demo / HTTP 200, 201 trong các lần thử | [TC-S2-05](#tc-s2-05) · [TC-S2-06](#tc-s2-06) |
-| Ghi danh mục, đơn giá và kiểm trên UI | Cho phép theo đề xuất / Blocked | Từ chối theo đề xuất / Blocked | Chờ 2.4.1–2.4.4 và UI 2.6. |
+| Ghi danh mục và đơn giá | Cho phép / UI lưu và đọc lại, API 201/200 | Từ chối / UI không hiện nút ghi, API 403 | [TC-S2-11/12/14](integration.md#kết-quả). Dữ liệu cấu hình giữ nguyên khi Kế toán gọi ghi. |
+| Tạo kỳ | Cho phép / UI tạo và đọc lại, API 201 | Từ chối / UI không hiện nút tạo, API 403 | [TC-S2-13/14](integration.md#kết-quả). |
 | Phê duyệt, sửa hoặc đóng kỳ | Pending / Blocked | Pending / Blocked | Chờ [Q-S2-04](question-log.md#q-s2-04) và [Q-S2-06](question-log.md#q-s2-06). |
 
-Trong các ca đã chạy không còn lỗi mở. Từng AC chưa có test được ghi riêng trong [bảng truy vết](traceability.md).
+Các ô quyền phê duyệt và sửa/đóng kỳ còn Blocked theo nguồn nghiệp vụ. [Bảng truy vết](traceability.md)
 
 ## Dữ liệu MySQL kiểm tra trực tiếp
 

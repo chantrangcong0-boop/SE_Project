@@ -7,10 +7,10 @@ Cả BQL và Kế toán có thể gọi các đường dẫn dưới đây theo 
 | Phương thức và đường dẫn | Đầu vào | Thành công |
 | --- | --- | --- |
 | `POST /api/v1/receivables/preview` | JSON `{"periodId":1,"feeTypeId":1}` | `200`, kỳ, phí, cách tính, ngày tính giá, giá, các dòng tính được, tổng và lỗi theo căn nếu có |
-| `POST /api/v1/receivables/issue` | Cùng JSON sau khi người dùng xác nhận | `201`, mảng các khoản đã lưu trong kỳ và phí vừa phát hành |
+| `POST /api/v1/receivables/issue` | `periodId`, `feeTypeId` và `previewKey` từ lần xem trước khi xác nhận trên UI | `201`, mảng các khoản đã lưu trong kỳ và phí vừa phát hành |
 | `GET /api/v1/receivables?periodId=1` | `periodId` là số nguyên dương | `200`, mảng khoản phải thu thuộc kỳ. Kỳ chưa phát hành trả `[]`. |
 
-Preview chỉ đọc. Khi confirm, API kiểm tra lại dữ liệu và tính tại thời điểm phát hành. Khi có lỗi, cả lần phát hành dừng. `totalVnd` là tổng các dòng tính được, còn `issues` khác rỗng thì cặp kỳ–phí không thể phát hành.
+Preview chỉ đọc. Khi xác nhận, API kiểm tra lại dữ liệu và tính tại thời điểm phát hành. Nếu `previewKey` đã đổi, API yêu cầu xem trước lại. API giữ tương thích với khách từ PR #4 chỉ gửi hai ID. `totalVnd` là tổng các dòng tính được, còn `issues` khác rỗng thì cặp kỳ–phí không thể phát hành. Mỗi dòng có thêm `amountVndExact` và preview có `totalVndExact` dưới dạng chuỗi số nguyên để JavaScript hiển thị tiền chính xác, kể cả số vượt giới hạn số nguyên an toàn.
 
 Ví dụ preview kỳ 2026-10, phí diện tích:
 
@@ -63,13 +63,52 @@ Với phí cố định, `areaM2` của khoản là null. Ví dụ lỗi preview
 | 401/403 | Trạng thái phiên/quyền của API Sprint 1 | Đăng nhập lại hoặc báo thiếu quyền. |
 | 404 | `PERIOD_FEE_NOT_FOUND`, `PERIOD_NOT_FOUND` | Tải lại danh sách kỳ/phí. |
 | 409 | `ALREADY_ISSUED` | Thông báo đã phát hành và mở tra cứu kỳ. Bản ghi gốc được giữ. |
+| 409 | `PREVIEW_CHANGED` | Yêu cầu xem trước lại trước khi xác nhận. Dữ liệu chưa được ghi. |
 | 409 | `NOT_ISSUABLE`, `NO_BILLING_TARGETS` | Kiểm trạng thái kỳ/phí và danh sách căn. |
 | 409 | `RATE_NOT_EFFECTIVE`, `RATE_AMBIGUOUS`, `INVALID_RECEIVABLES` | Kiểm cấu hình giá hoặc mở lại preview để đọc lỗi theo căn. |
+
+## API cấu hình
+
+Đường dẫn bên dưới nối sau `/api/v1/billing`. BQL và Kế toán đọc được cả ba loại cấu hình. BQL ghi cấu hình trong demo. Phê duyệt, đóng/sửa kỳ và hủy khoản đang chờ quyết định. [Ma trận và nguồn](policy-input.md#s2-permissions)
+
+| Endpoint | Request mẫu và kiểm tra | Phản hồi chính |
+| --- | --- | --- |
+| `GET /fees` | Bearer | 200, mảng đối tượng có `id`, `code`, `name`, `calculationMethod`, `active` |
+| `POST /fees`, `PATCH /fees/{feeId}` | `{"code":"DEMO-AREA","name":"Phí quản lý mẫu","calculationMethod":"per_m2","active":true}` | 201/200, đối tượng đã lưu. Mã giữ nguyên khi sửa. Trùng mã hoặc đổi cách tính sau khi có giá trả 409. |
+| `GET /fees/{feeId}/rates` | Bearer | 200, mảng `id`, `feeTypeId`, `unitPriceVnd`, `effectiveFrom`, `effectiveTo` |
+| `POST /fees/{feeId}/rates`, `PATCH /fees/{feeId}/rates/{rateId}` | `{"unitPriceVnd":7000,"effectiveFrom":"2026-10-01","effectiveTo":null}`. Giá dương, số nguyên, tối đa 12 chữ số. Khoảng nửa mở, không chồng lấn. | 201/200, đối tượng đã lưu. Giá sai trả 400; khoảng chồng lấn trả 409; các khoản đã phát hành giữ snapshot. |
+| `GET /periods`, `GET /periods/{periodId}` | Bearer | 200, mảng hoặc đối tượng kỳ. Danh sách chưa có kỳ trả `[]`. |
+| `POST /periods` | `{"periodCode":"2027-01","startsOn":"2027-01-01","endsBefore":"2027-02-01","fees":[{"feeTypeId":1,"apartmentIds":[101]}]}` | 201, kỳ `OPEN`. Kỳ phải khớp tháng được chọn. Mỗi phí đang hoạt động và có tập căn không rỗng. Tháng trùng trả 409. |
+
+Ví dụ một kỳ để UI nạp lựa chọn:
+
+```json
+{
+  "id": 1,
+  "periodCode": "2026-10",
+  "startsOn": "2026-10-01",
+  "endsBefore": "2026-11-01",
+  "status": "OPEN",
+  "fees": [
+    {
+      "id": 1,
+      "code": "DEMO-AREA",
+      "name": "Phí quản lý mẫu theo diện tích",
+      "calculationMethod": "per_m2",
+      "active": true,
+      "issued": false,
+      "targets": [{"id": 101, "code": "A101"}, {"id": 102, "code": "A102"}]
+    }
+  ]
+}
+```
+
+Lỗi dùng chung `code`, `message` và `field` khi có. Ví dụ `409 {"code":"RATE_OVERLAP","message":"Khoảng hiệu lực trùng với một đơn giá đã có.","field":"effectiveFrom"}`. Kế toán gọi ghi nhận 403 trước khi server xử lý body. [Kết quả HTTP và UI](integration.md#kết-quả)
 
 ## Chạy demo trên MySQL
 
 1. Dùng một DB demo MySQL 8.0.16+ đã chạy `01_schema.sql` và `02_seed_demo.sql`. Áp dụng [migration 05](../../database/05_sprint2_receivables.sql) trên DB được chọn rồi chạy [seed 06](../../database/06_seed_sprint2_demo.sql) một lần. Các tệp 05 và 06 không đổi DB mặc định.
-2. Với tài khoản DB ứng dụng Sprint 1 đã có quyền đọc và ghi căn hộ, cấp thêm `INSERT` trên `receivables` và `UPDATE` trên `billing_period_fees` cho khóa `FOR UPDATE`. Tài khoản cần `SELECT` trên các bảng mới. Không cấp quyền DDL cho ứng dụng.
+2. Cấp quyền ghi và quyền đọc cần thiết theo [bảng quyền DB](integration.md#dựng-bản-demo). Bản tích hợp dùng tài khoản ứng dụng riêng.
 3. Đặt `DB_URL`, `DB_USER`, `DB_PASSWORD` như [README](../../README.md), chạy backend rồi đăng nhập bằng BQL và Kế toán demo. `backend\mvnw.cmd -B verify` chạy bộ unit/HTTP test tự động trên H2. Có thể chạy riêng bằng `-Dtest=FeeCalculationTest,ReceivableApiTest test`.
 4. Gọi preview rồi issue với `{"periodId":1,"feeTypeId":1}`. So sánh A101 với 490.000 đ. Gọi list kỳ 1 để đọc snapshot, rồi gọi issue lần hai để thấy 409. Kỳ 2 vẫn độc lập. Phần giao diện có thể dùng hợp đồng này cho việc 2.6.
 

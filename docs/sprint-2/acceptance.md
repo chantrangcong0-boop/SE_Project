@@ -24,7 +24,7 @@ Là người lập kỳ, tôi muốn chỉ rõ tháng, loại phí và căn áp 
 
 | ID | Given | When | Then |
 | --- | --- | --- | --- |
-| <a id="ac-s2-03-1"></a>AC-S2-03.1 | BQL/Kế toán theo quyền demo có mã kỳ 2026-10, phí `DEMO-AREA` và căn A101. | Tạo kỳ với ngày bắt đầu 01/10, kết thúc trước 01/11. | Kỳ có đúng mã, ngày, phí, mục tiêu A101. [BR02](business-rules.md#br02) · [BR04](business-rules.md#br04) · [BR18](business-rules.md#br18) · [BR19](business-rules.md#br19) |
+| <a id="ac-s2-03-1"></a>AC-S2-03.1 | BQL có mã kỳ 2026-10, phí `DEMO-AREA` và căn A101. | Tạo kỳ với ngày bắt đầu 01/10, kết thúc trước 01/11. | Kỳ có đúng mã, ngày, phí, mục tiêu A101. Kế toán đọc được và gọi tạo kỳ trực tiếp bị từ chối. [BR02](business-rules.md#br02) · [BR04](business-rules.md#br04) · [BR18](business-rules.md#br18) · [BR19](business-rules.md#br19) |
 | <a id="ac-s2-03-2"></a>AC-S2-03.2 | Kỳ 2026-10 đã tồn tại. | Tạo thêm kỳ cùng tháng. | API từ chối, kỳ gốc giữ nguyên. [BR08](business-rules.md#br08) · [BR18](business-rules.md#br18) |
 
 ## US-S2-04
@@ -38,6 +38,7 @@ Là BQL hoặc Kế toán, tôi muốn xem trước và phát hành khoản ph�
 | <a id="ac-s2-04-3"></a>AC-S2-04.3 | Cặp 2026-10 và phí đã phát hành, hoặc hai phiên gọi cùng cặp. | Gửi yêu cầu lặp/đồng thời. | Giữ duy nhất một dòng cho từng căn, yêu cầu thứ hai trả 409. Cùng căn/phí ở kỳ khác vẫn phát hành được. [BR08](business-rules.md#br08) |
 | <a id="ac-s2-04-4"></a>AC-S2-04.4 | Thiếu phiên, phiên sai vai trò hoặc hai vai trò hợp lệ. | Gọi trực tiếp API phát hành. | Thiếu phiên trả 401, sai vai trò 403, BQL/Kế toán hợp lệ có thể phát hành theo demo. [BR01](business-rules.md#br01) · [BR02](business-rules.md#br02) |
 | <a id="ac-s2-04-5"></a>AC-S2-04.5 | Thiếu mã kỳ/phí, kỳ đóng, không có giá, có hai giá hoặc A102 ra số lẻ VNĐ. | Gọi phát hành. | Trả lỗi theo hợp đồng và giữ 0 khoản mới, kể cả khi A101 hợp lệ. Ca số lẻ xuất hiện trong danh sách lỗi xem trước. [BR04](business-rules.md#br04) · [BR07](business-rules.md#br07) · [BR09](business-rules.md#br09) · [BR10](business-rules.md#br10) · [BR18](business-rules.md#br18) · [BR19](business-rules.md#br19) |
+| <a id="ac-s2-04-6"></a>AC-S2-04.6 | UI đã xem trước và đơn giá đổi trước khi xác nhận. | Gửi xác nhận với mã bản tính cũ, rồi xem trước lại. | Lần đầu trả 409 và không lưu. Xác nhận bản tính mới lưu đúng số tiền mới. [BR07](business-rules.md#br07) · [BR09](business-rules.md#br09) |
 
 ## US-S2-05
 
@@ -45,5 +46,5 @@ Là BQL hoặc Kế toán, tôi muốn tra cứu khoản đã phát hành theo k
 
 | ID | Given | When | Then |
 | --- | --- | --- | --- |
-| <a id="ac-s2-05-1"></a>AC-S2-05.1 | Kỳ 2026-10 đã phát hành A101, kỳ 2026-11 chưa phát hành. Diện tích và giá gốc đã đổi. | Tra cứu lần lượt hai kỳ. | Tháng 10 vẫn có A101 với 490.000 đ, 70 m², 7.000 đ/m² và `UNPAID`. Tháng 11 trả rỗng. [BR09](business-rules.md#br09) · [BR20](business-rules.md#br20) · [BR21](business-rules.md#br21) |
+| <a id="ac-s2-05-1"></a>AC-S2-05.1 | Kỳ 2026-10 đã phát hành A101 và A102, kỳ 2026-11 chưa phát hành. Diện tích và giá gốc đã đổi. | Tra cứu lần lượt hai kỳ và mở chi tiết A101. | Tháng 10 có 2 khoản, tổng 927.500 đ. A101 giữ 490.000 đ, 70 m², 7.000 đ/m² và `UNPAID`. Tháng 11 trả rỗng. [BR09](business-rules.md#br09) · [BR20](business-rules.md#br20) · [BR21](business-rules.md#br21) |
 | <a id="ac-s2-05-2"></a>AC-S2-05.2 | A101 có liên kết tính phí. | BQL gọi xóa hồ sơ căn hộ. | Nhận 409, căn và các khóa tham chiếu được giữ lại. [BR05](business-rules.md#br05) |

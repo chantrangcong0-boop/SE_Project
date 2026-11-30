@@ -72,6 +72,14 @@ public class SecurityConfig {
                     .hasRole("BQL")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/apartments/*")
                     .hasRole("BQL")
+                .requestMatchers(HttpMethod.GET, "/api/v1/billing/fees", "/api/v1/billing/fees/*/rates",
+                        "/api/v1/billing/periods", "/api/v1/billing/periods/*")
+                    .hasAnyRole("BQL", "ACCOUNTANT")
+                .requestMatchers(HttpMethod.POST, "/api/v1/billing/fees", "/api/v1/billing/fees/*/rates",
+                        "/api/v1/billing/periods")
+                    .hasRole("BQL")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/billing/fees/*", "/api/v1/billing/fees/*/rates/*")
+                    .hasRole("BQL")
                 .requestMatchers(HttpMethod.GET, "/api/v1/receivables")
                     .hasAnyRole("BQL", "ACCOUNTANT")
                 .requestMatchers(HttpMethod.POST, "/api/v1/receivables/preview", "/api/v1/receivables/issue")

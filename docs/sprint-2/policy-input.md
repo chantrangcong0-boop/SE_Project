@@ -6,6 +6,8 @@
 
 **Nguồn S1.** [Business Context](../sprint-1/business-context.md), [schema](../../database/01_schema.sql) và [seed](../../database/02_seed_demo.sql) Sprint 1.
 
+**Phân tích 2.1 ngày 30/11.** [Bảng của Nguyễn Đức Huy](https://docs.google.com/document/d/1RLEqkRaEo1HOREkGm90Ds92pP5I_OwuW/edit) ghi ca mẫu A101 có nguồn và các chính sách khác còn chờ. Phần cấu hình dùng ma trận demo BQL ghi và Kế toán đọc. Quyền phát hành chỉ mang trạng thái kiểm thử demo.
+
 ## 2.1.1 · Loại phí và đối tượng
 
 | Loại phí | Đối tượng demo | Cách tính và đơn vị | Nguồn | Xác nhận |
@@ -37,8 +39,8 @@ Ví dụ A101 có dòng `(2026-10, DEMO-AREA, A101)` nên được tính. B201 t
 | Hành động | BQL | Kế toán | Căn cứ hoặc câu hỏi |
 | --- | --- | --- | --- |
 | Xem danh mục, giá, kỳ và khoản phải thu | Cho phép | Cho phép | PA BR02 |
-| Thay đổi danh mục/giá | Cho phép | Từ chối | PA BR02/BR06. API cấu hình thuộc 2.4. |
-| Tạo kỳ | Cho phép | Cho phép theo đề xuất | PA BR07. Chi tiết quản lý kỳ chờ Q-S2-04/Q-S2-06. |
+| Thay đổi danh mục/giá | Cho phép trong demo | Từ chối trong demo | Phân tích 2.1 của Huy và PA BR02/BR06. |
+| Tạo kỳ | Cho phép trong demo | Từ chối trong demo | Màn tạo kỳ dùng cùng ma trận ghi cấu hình. Quyền chính thức chờ Q-S2-04/Q-S2-06. |
 | Sửa/đóng kỳ, phê duyệt, hủy/phát hành lại sau hủy | Pending | Pending | [Q-S2-04](question-log.md#q-s2-04) · [Q-S2-06](question-log.md#q-s2-06) |
 | Xem trước và phát hành | Cho phép trong demo | Cho phép trong demo | PA BR02/BR07 và [Q-S2-06](question-log.md#q-s2-06). |
 

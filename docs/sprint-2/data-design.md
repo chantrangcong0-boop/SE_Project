@@ -36,7 +36,7 @@ Mọi trường trong bảng từ điển bắt buộc, trừ dòng ghi tùy ch�
 | `fee_types.active` | `BOOLEAN`, mặc định true |
 | `fee_rates.id` · `fee_type_id` | `BIGINT` tự tăng, PK · `BIGINT` FK đến danh mục. Cặp `(fee_type_id, id)` duy nhất cho FK của khoản phải thu. |
 | `fee_rates.unit_price_vnd` | `DECIMAL(12,0)`, giá trị dương |
-| `fee_rates.effective_from` · `effective_to` | `DATE` bao gồm · `DATE` loại trừ, tùy chọn. Bắt đầu duy nhất theo loại phí. API phát hành kiểm đúng một giá tại ngày tính. API cấu hình sẽ cần kiểm khoảng hiệu lực chồng lấn. |
+| `fee_rates.effective_from` · `effective_to` | `DATE` bao gồm · `DATE` loại trừ, tùy chọn. Bắt đầu duy nhất theo loại phí. API cấu hình chặn khoảng chồng lấn; API phát hành kiểm đúng một giá tại ngày tính. |
 
 <a id="s2-periods"></a>
 
@@ -73,6 +73,7 @@ Ví dụ kỳ `1 / 2026-10` từ 2026-10-01 đến trước 2026-11-01 áp dụn
 ## 2.3.5 · Ràng buộc và review migration
 
 - [Migration 05](../../database/05_sprint2_receivables.sql) thêm sáu bảng với PK/FK, khóa duy nhất của kỳ, khóa trùng khoản phải thu, điều kiện dương, khoảng ngày và kiểm tra snapshot.
-- `UNIQUE (billing_period_id, fee_type_id, apartment_id)` áp dụng ở DB. API khóa dòng kỳ–phí bằng `FOR UPDATE`, kiểm tập mục tiêu/giá rồi ghi trong một giao dịch. FK hạn chế xóa/cập nhật khóa cha đã tham chiếu.
+- `UNIQUE (billing_period_id, fee_type_id, apartment_id)` áp dụng ở DB. API cấu hình khóa dòng loại phí khi ghi giá. Phát hành lấy khóa loại phí rồi khóa dòng kỳ–phí, kiểm tập mục tiêu/giá và ghi trong một giao dịch. FK hạn chế xóa/cập nhật khóa cha đã tham chiếu.
 - Chạy migration một lần sau DDL Sprint 1. Với MySQL DDL tự commit, kiểm tra máy đích trước khi chạy và xem các bảng đã tạo nếu có lỗi giữa chừng. Seed demo chạy riêng trong giao dịch và dùng dữ liệu tổng hợp.
 - MySQL 8.0.45 đã áp dụng thứ tự 01 → 02 → 05 → 06, giữ ba bản ghi căn hộ Sprint 1 và tạo bốn dòng phạm vi tính phí. Đối chiếu ràng buộc từ kết quả [kiểm thử thực tế](test-results.md).
+- Rà lại DDL đã merge ở [PR #4](https://github.com/chantrangcong0-boop/SE_Project/pull/4) trên DB thử ngày 30/11. MySQL trả 1452 cho FK căn không tồn tại và 1062 cho khóa khoản trùng; hai dòng gốc giữ nguyên. Phần kỹ thuật đã xác minh; khóa nghiệp vụ cần Huy/Dương chốt theo [Q-S2-07](question-log.md#q-s2-07). [Minh chứng](integration.md#kết-quả)

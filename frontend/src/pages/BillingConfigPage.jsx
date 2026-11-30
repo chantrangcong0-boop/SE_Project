@@ -1,0 +1,150 @@
+import { useState } from 'react'
+import { billingRequest, billingRoutes, useBillingData, useBillingSave } from '../api/billingApi.js'
+import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
+import { amountLabel, dateLabel, methodLabel, unit } from '../components/billingPresentation.js'
+
+function FeeForm({ fee, onSaved, onCancel }) {
+  const { save, saving, error } = useBillingSave()
+  function submit(event) {
+    event.preventDefault()
+    const values = new FormData(event.currentTarget)
+    const code = fee?.code ?? values.get('code')
+    const payload = {
+      code, name: values.get('name'), calculationMethod: values.get('calculationMethod'),
+      active: values.get('active') === 'true',
+    }
+    save(() => billingRequest(fee ? `${billingRoutes.fees}/${fee.id}` : billingRoutes.fees,
+      fee ? 'PATCH' : 'POST', payload), onSaved)
+  }
+  return (
+    <form className="billing-form" onSubmit={submit}>
+      <h3>{fee ? `Sửa loại phí ${fee.code}` : 'Thêm loại phí'}</h3>
+      <fieldset disabled={saving} className="billing-grid">
+        <Field label="Mã phí" name="code" error={error}>{(props) =>
+          <input {...props} defaultValue={fee?.code} readOnly={!!fee} maxLength={32} required />}</Field>
+        <Field label="Tên loại phí" name="name" error={error}>{(props) =>
+          <input {...props} defaultValue={fee?.name} maxLength={120} required />}</Field>
+        <Field label="Cách tính" name="calculationMethod" error={error}>{(props) =>
+          <select {...props} defaultValue={fee?.calculationMethod || 'fixed'}>
+            <option value="fixed">Cố định · đ/căn</option>
+            <option value="per_m2">Theo diện tích · đ/m²</option>
+          </select>}</Field>
+        <Field label="Trạng thái loại phí" name="active" error={error}>{(props) =>
+          <select {...props} defaultValue={String(fee?.active ?? true)}>
+            <option value="true">Đang áp dụng</option><option value="false">Ngừng áp dụng</option>
+          </select>}</Field>
+      </fieldset>
+      {error && !['code', 'name', 'calculationMethod', 'active'].includes(error.field) && <BillingNotice error={error} />}
+      <div className="billing-actions">
+        <button className="button button--primary" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu loại phí'}</button>
+        <button className="button button--secondary" type="button" onClick={onCancel} disabled={saving}>Hủy</button>
+      </div>
+    </form>
+  )
+}
+
+function RateForm({ rate, path, fee, onSaved, onCancel }) {
+  const { save, saving, error } = useBillingSave()
+  function submit(event) {
+    event.preventDefault()
+    const values = new FormData(event.currentTarget)
+    const payload = {
+      unitPriceVnd: Number(values.get('unitPriceVnd')),
+      effectiveFrom: values.get('effectiveFrom'),
+      effectiveTo: values.get('effectiveTo') || null,
+    }
+    save(() => billingRequest(rate ? `${path}/${rate.id}` : path, rate ? 'PATCH' : 'POST', payload), onSaved)
+  }
+  return (
+    <form className="billing-form" onSubmit={submit}>
+      <h3>{rate ? 'Sửa đơn giá' : 'Thêm đơn giá'}</h3>
+      <fieldset disabled={saving} className="billing-grid">
+        <Field label={`Đơn giá (${unit(fee.calculationMethod)})`} name="unitPriceVnd" error={error}>{(props) =>
+          <input {...props} type="number" min="1" max="999999999999" step="1" required defaultValue={rate?.unitPriceVnd} />}</Field>
+        <Field label="Ngày bắt đầu hiệu lực" name="effectiveFrom" error={error}>{(props) =>
+          <input {...props} type="date" required defaultValue={rate?.effectiveFrom} />}</Field>
+        <Field label="Ngày hết hiệu lực (không bao gồm)" name="effectiveTo" error={error}>{(props) =>
+          <input {...props} type="date" defaultValue={rate?.effectiveTo ?? ''} />}</Field>
+      </fieldset>
+      {error && !['unitPriceVnd', 'effectiveFrom', 'effectiveTo'].includes(error.field) && <BillingNotice error={error} />}
+      <div className="billing-actions">
+        <button className="button button--primary" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu đơn giá'}</button>
+        <button className="button button--secondary" type="button" onClick={onCancel} disabled={saving}>Hủy</button>
+      </div>
+    </form>
+  )
+}
+
+function Rates({ fee, canWrite }) {
+  const path = `${billingRoutes.fees}/${fee.id}/rates`
+  const rates = useBillingData(path)
+  const [editor, setEditor] = useState(null)
+  const [notice, setNotice] = useState('')
+  return (
+    <section className="content-card">
+      <div className="card-header">
+        <div><h2>Đơn giá · {fee.code}</h2><p>{fee.name}</p></div>
+        {canWrite && !editor && !rates.loading && <button className="button button--primary" type="button"
+          onClick={() => { setEditor({}); setNotice('') }}>Thêm đơn giá</button>}
+      </div>
+      {notice && <BillingNotice>{notice}</BillingNotice>}
+      {editor && <RateForm key={editor.id ?? 'new'} rate={editor.id ? editor : null} fee={fee} path={path}
+        onCancel={() => setEditor(null)} onSaved={() => {
+          setEditor(null); setNotice('Đã lưu đơn giá.'); rates.reload()
+        }} />}
+      <DataState resource={rates} loading="Đang tải đơn giá…" empty="Loại phí chưa có đơn giá.">{(rows) => (
+        <div className="table-scroll"><table className="data-table billing-table">
+          <thead><tr><th scope="col">Đơn giá</th><th scope="col">Hiệu lực từ</th><th scope="col">Đến trước</th>{canWrite && <th scope="col">Thao tác</th>}</tr></thead>
+          <tbody>{rows.map((rate) => <tr key={rate.id}>
+            <td>{amountLabel(rate.unitPriceVnd)} {unit(fee.calculationMethod)}</td>
+            <td>{dateLabel(rate.effectiveFrom)}</td><td>{dateLabel(rate.effectiveTo)}</td>
+            {canWrite && <td><button className="button button--secondary" type="button" disabled={!!editor}
+              onClick={() => { setEditor(rate); setNotice('') }}>Sửa đơn giá</button></td>}
+          </tr>)}</tbody>
+        </table></div>
+      )}</DataState>
+    </section>
+  )
+}
+
+export function BillingConfigPage({ role }) {
+  const canWrite = role === 'BQL'
+  const fees = useBillingData(billingRoutes.fees)
+  const [selectedId, setSelectedId] = useState(null)
+  const [editor, setEditor] = useState(null)
+  const [notice, setNotice] = useState('')
+  const selected = fees.data?.find((fee) => fee.id === selectedId)
+  return (
+    <div className="page-container billing-page">
+      <header className="page-heading"><div><h1>Danh mục phí</h1><p className="page-description">Loại phí và đơn giá theo thời gian hiệu lực.</p></div></header>
+      <section className="content-card">
+        <div className="card-header"><h2>Loại phí</h2>
+          {canWrite && !editor && !fees.loading && <button className="button button--primary" type="button"
+            onClick={() => { setEditor({}); setNotice('') }}>Thêm loại phí</button>}
+        </div>
+        {notice && <BillingNotice>{notice}</BillingNotice>}
+        {editor && <FeeForm key={editor.id ?? 'new'} fee={editor.id ? editor : null}
+          onCancel={() => setEditor(null)} onSaved={(fee) => {
+            setSelectedId(fee.id); setEditor(null); setNotice('Đã lưu loại phí.'); fees.reload()
+          }} />}
+        <DataState resource={fees} loading="Đang tải danh mục phí…" empty="Chưa có loại phí.">{(rows) => (
+          <div className="table-scroll"><table className="data-table billing-table">
+            <thead><tr><th scope="col">Mã phí</th><th scope="col">Tên loại phí</th><th scope="col">Cách tính</th>
+              <th scope="col">Đơn vị</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+            <tbody>{rows.map((fee) => <tr key={fee.id}>
+              <th scope="row">{fee.code}</th><td>{fee.name}</td><td>{methodLabel(fee.calculationMethod)}</td>
+              <td>{unit(fee.calculationMethod)}</td><td>{fee.active ? 'Đang áp dụng' : 'Ngừng áp dụng'}</td>
+              <td><div className="billing-actions">
+                <button className="button button--secondary" type="button" aria-pressed={selectedId === fee.id}
+                  onClick={() => setSelectedId(fee.id)}>Xem đơn giá</button>
+                {canWrite && <button className="button button--secondary" type="button" disabled={!!editor}
+                  onClick={() => { setEditor(fee); setNotice('') }}>Sửa loại phí</button>}
+              </div></td>
+            </tr>)}</tbody>
+          </table></div>
+        )}</DataState>
+      </section>
+      {selected && <Rates key={selected.id} fee={selected} canWrite={canWrite} />}
+    </div>
+  )
+}

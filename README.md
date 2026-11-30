@@ -85,6 +85,8 @@ http://localhost:5173
 
 Xem [hướng dẫn chạy với MySQL và tài khoản demo](docs/LOCAL_RUN_T8.md), [rà soát Sprint 1](docs/sprint-1/demo-readiness.md) và [cách chạy smoke test API](tests/api/README.md).
 
+Để dùng danh mục phí, kỳ thu và khoản phải thu Sprint 2, chạy migration 05, seed demo 06 và cấp quyền ghi bảng phí cho tài khoản ứng dụng theo [hướng dẫn tích hợp Sprint 2](docs/sprint-2/integration.md). Các màn thu phí dùng API thật trong chế độ `api`.
+
 ## 8. API thử nghiệm
 
 Lấy danh sách căn hộ:

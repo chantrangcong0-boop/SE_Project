@@ -28,9 +28,9 @@ Tên nghiệp vụ được dùng thống nhất từ tracker đến đặc tả
 
 ## UC-S2-03
 
-**Lập kỳ thu và chọn phạm vi áp dụng.** Tác nhân BQL hoặc Kế toán theo quyền demo. Tiền điều kiện là danh mục phí và hồ sơ căn hộ tồn tại. Người dùng mở danh sách kỳ.
+**Lập kỳ thu và chọn phạm vi áp dụng.** BQL tạo kỳ, cả BQL và Kế toán đọc/chọn kỳ theo quyền demo. Tiền điều kiện là danh mục phí và hồ sơ căn hộ tồn tại. Người dùng mở danh sách kỳ.
 
-1. Tác nhân nhập mã tháng, thời gian, trạng thái, chọn phí và các căn áp dụng. [BR02](business-rules.md#br02) · [BR18](business-rules.md#br18) · [BR19](business-rules.md#br19)
+1. BQL nhập mã tháng, chọn phí đang hoạt động và các căn áp dụng. Hệ thống dùng khoảng ngày của tháng và tạo kỳ `OPEN`. [BR02](business-rules.md#br02) · [BR18](business-rules.md#br18) · [BR19](business-rules.md#br19)
 2. Hệ thống lưu kỳ và các liên kết. Mã kỳ trùng, ngày sai hoặc tham chiếu thiếu bị từ chối. [BR04](business-rules.md#br04) · [BR08](business-rules.md#br08) · [BR18](business-rules.md#br18)
 3. Kết thúc khi có mã kỳ để chọn ở UC-S2-04. Quy tắc sửa/đóng kỳ chờ [Q-S2-04](question-log.md#q-s2-04).
 
@@ -40,7 +40,7 @@ Tên nghiệp vụ được dùng thống nhất từ tracker đến đặc tả
 
 1. Hệ thống kiểm quyền, kiểm kỳ `OPEN`, phí active và tập căn áp dụng. [BR02](business-rules.md#br02) · [BR04](business-rules.md#br04) · [BR18](business-rules.md#br18) · [BR19](business-rules.md#br19)
 2. Hệ thống chọn đơn giá theo ngày, dùng đúng công thức và hiển thị dòng A101 cùng tổng. Nếu có số lẻ thì ghi lỗi theo căn. [BR06](business-rules.md#br06) · [BR09](business-rules.md#br09) · [BR10](business-rules.md#br10)
-3. Khi tác nhân xác nhận, hệ thống kiểm lại điều kiện, tính lại và lưu toàn bộ snapshot cùng trạng thái `UNPAID`. [BR07](business-rules.md#br07) · [BR20](business-rules.md#br20)
+3. Khi tác nhân xác nhận, hệ thống kiểm lại điều kiện và đối chiếu bản tính đã xem, rồi lưu toàn bộ snapshot cùng trạng thái `UNPAID`. Nếu giá hoặc dữ liệu tính thay đổi, UI yêu cầu xem trước lại. [BR07](business-rules.md#br07) · [BR09](business-rules.md#br09) · [BR20](business-rules.md#br20)
 4. Sai quyền, không có đơn giá hiệu lực, dữ liệu không hợp lệ, phát hành lặp hoặc phát hành đồng thời lần đến sau đều để dữ liệu gốc nguyên vẹn. [BR02](business-rules.md#br02) · [BR07](business-rules.md#br07) · [BR08](business-rules.md#br08) · [BR09](business-rules.md#br09) · [BR10](business-rules.md#br10)
 5. Luồng kết thúc bằng danh sách khoản mới. Không xóa căn còn tham chiếu tính phí. [BR05](business-rules.md#br05) · [BR20](business-rules.md#br20)
 

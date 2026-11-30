@@ -1,6 +1,9 @@
 package com.example.backend.billing;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -8,7 +11,9 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.example.backend.common.ApiException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -52,9 +57,14 @@ class ReceivableService {
     }
 
     @Transactional
-    public List<Receivable> issue(Long periodId, Long feeTypeId, long issuedBy) {
+    public List<Receivable> issue(Long periodId, Long feeTypeId, long issuedBy, String previewKey) {
         requireId("periodId", periodId);
         requireId("feeTypeId", feeTypeId);
+        if (previewKey != null && !previewKey.matches("[0-9a-f]{64}")) {
+            throw ApiException.validation("previewKey", "Mã đối chiếu bản tính không hợp lệ.");
+        }
+        // Configuration writes and issuance take the fee lock first.
+        requirePeriodFee(jdbc.queryForList("SELECT id FROM fee_types WHERE id=? FOR UPDATE", Long.class, feeTypeId));
         // Serialize issuances for the same period and fee before reading existing receivables.
         requirePeriodFee(jdbc.queryForList("""
                 SELECT fee_type_id FROM billing_period_fees
@@ -64,6 +74,9 @@ class ReceivableService {
         Preview preview = calculate(periodId, feeTypeId, now.atZone(BILLING_ZONE).toLocalDate());
         if (!preview.issues().isEmpty()) {
             throw conflict("INVALID_RECEIVABLES", "Có khoản phải thu không hợp lệ. Hãy xem lại bản tính trước.");
+        }
+        if (previewKey != null && !previewKey.equals(preview.previewKey())) {
+            throw conflict("PREVIEW_CHANGED", "Giá hoặc dữ liệu tính phí đã thay đổi. Hãy xem trước lại để xác nhận.");
         }
         LocalDateTime utc = LocalDateTime.ofInstant(now, ZoneOffset.UTC);
         List<Object[]> parameters = preview.items().stream()
@@ -172,12 +185,39 @@ class ReceivableService {
 
     record Preview(long periodId, String periodCode, long feeTypeId, String feeCode, String calculationMethod,
             LocalDate rateDate, long rateId, BigDecimal unitPriceVnd, List<Quote> items,
-            List<Issue> issues, BigDecimal totalVnd) { }
-    record Quote(long apartmentId, String apartmentCode, BigDecimal areaM2, BigDecimal amountVnd) { }
+            List<Issue> issues, BigDecimal totalVnd) {
+        @JsonProperty("previewKey")
+        public String previewKey() {
+            StringBuilder values = new StringBuilder().append(periodId).append('|').append(feeTypeId)
+                    .append('|').append(calculationMethod).append('|').append(rateDate).append('|').append(rateId)
+                    .append('|').append(unitPriceVnd.toPlainString());
+            for (Quote item : items) {
+                values.append('|').append(item.apartmentId()).append(':').append(item.areaM2())
+                        .append(':').append(item.amountVnd().toPlainString());
+            }
+            try {
+                byte[] digest = MessageDigest.getInstance("SHA-256")
+                        .digest(values.toString().getBytes(StandardCharsets.UTF_8));
+                return HexFormat.of().formatHex(digest);
+            } catch (NoSuchAlgorithmException ex) {
+                throw new IllegalStateException("SHA-256 is unavailable", ex);
+            }
+        }
+
+        @JsonProperty("totalVndExact")
+        public String totalVndExact() { return totalVnd.toPlainString(); }
+    }
+    record Quote(long apartmentId, String apartmentCode, BigDecimal areaM2, BigDecimal amountVnd) {
+        @JsonProperty("amountVndExact")
+        public String amountVndExact() { return amountVnd.toPlainString(); }
+    }
     record Issue(long apartmentId, String apartmentCode, String field, String message) { }
     record Receivable(long id, long periodId, String periodCode, long feeTypeId, String feeCode,
             long apartmentId, String apartmentCode, long rateId, String calculationMethod, BigDecimal areaM2,
-            BigDecimal unitPriceVnd, BigDecimal amountVnd, String status, Instant issuedAt, long issuedBy) { }
+            BigDecimal unitPriceVnd, BigDecimal amountVnd, String status, Instant issuedAt, long issuedBy) {
+        @JsonProperty("amountVndExact")
+        public String amountVndExact() { return amountVnd.toPlainString(); }
+    }
     private record Configuration(String periodCode, String periodStatus, String feeCode, String method,
             boolean feeActive) { }
     private record Rate(long id, BigDecimal price) { }

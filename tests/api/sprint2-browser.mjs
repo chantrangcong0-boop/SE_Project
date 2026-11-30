@@ -1,0 +1,231 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+
+const require = createRequire(import.meta.url)
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const url = new URL(process.env.ANCU_SPRINT2_UI || 'http://127.0.0.1:5173')
+assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname), 'Run only against a fresh local demo database')
+const bqlPassword = process.env.ANCU_SPRINT2_BQL_PASSWORD
+const accountantPassword = process.env.ANCU_SPRINT2_ACCOUNTANT_PASSWORD
+assert.ok(bqlPassword && accountantPassword, 'Set the two Sprint 2 demo password variables')
+const evidence = process.env.ANCU_SPRINT2_EVIDENCE
+if (evidence) await mkdir(evidence, { recursive: true })
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE })
+
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+const text = (page, value) => page.getByText(value, { exact: true }).first().waitFor()
+const heading = (page, name) => page.getByRole('heading', { name, exact: true }).waitFor()
+const row = (page, value) => page.getByRole('row').filter({ hasText: value })
+const feeMenu = 'Danh mục phí'
+const periodMenu = 'Kỳ thu'
+const receivableMenu = 'Khoản phải thu'
+const selectedFee = 'DEMO-AREA'
+const amount = '490.000 đ'
+const api = '/api/v1'
+
+async function capture(page, name) {
+  if (evidence) await page.screenshot({ path: join(evidence, name), animations: 'disabled', fullPage: true })
+}
+
+async function signIn(username, password) {
+  const page = await browser.newPage({ baseURL: url.origin, viewport: { width: 1340, height: 900 } })
+  page.setDefaultTimeout(7000)
+  await page.goto(url.href)
+  await page.getByLabel('Tài khoản').fill(username)
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
+  await button(page, 'Đăng nhập').click()
+  await button(page, feeMenu).waitFor()
+  return page
+}
+
+async function selectDemo(page, value) {
+  await button(page, receivableMenu).click()
+  await page.getByLabel('Kỳ thu', { exact: true }).selectOption(value)
+  await page.getByLabel('Loại phí áp dụng').selectOption('1')
+}
+
+async function preview(page) {
+  await button(page, 'Xem trước').click()
+  await heading(page, 'Bản tính trước')
+  await text(page, amount)
+}
+
+async function expectIssued(page) {
+  await heading(page, 'Khoản phải thu đã phát hành')
+  await text(page, amount)
+  await text(page, '927.500 đ')
+  const detail = page.locator('summary').filter({ hasText: `Chi tiết A101 · ${selectedFee}` })
+  await detail.click()
+  await text(page, '7.000 đ/m²')
+  await text(page, '70 m²')
+}
+
+try {
+  const bql = await signIn('demo_bql', bqlPassword)
+  const accountant = await signIn('demo_ketoan', accountantPassword)
+  await bql.getByRole('row').filter({ hasText: 'A101' }).waitFor()
+  await button(bql, feeMenu).click()
+  await button(bql, 'Thêm loại phí').click()
+  await bql.getByLabel('Mã phí').fill('S2-UI')
+  await bql.getByLabel('Tên loại phí').fill('Phí kiểm thử tích hợp')
+  await button(bql, 'Lưu loại phí').click()
+  await text(bql, 'Đã lưu loại phí.')
+  await row(bql, 'S2-UI').getByRole('button', { name: 'Sửa loại phí' }).click()
+  await bql.getByLabel('Tên loại phí').fill('Phí cố định kiểm thử')
+  await button(bql, 'Lưu loại phí').click()
+  await row(bql, 'S2-UI').getByText('Phí cố định kiểm thử').waitFor()
+
+  await button(bql, 'Thêm đơn giá').click()
+  await bql.getByLabel('Đơn giá (đ/căn)', { exact: true }).fill('125000')
+  await bql.getByLabel('Ngày bắt đầu hiệu lực').fill('2026-10-01')
+  await button(bql, 'Lưu đơn giá').click()
+  await text(bql, '125.000 đ/căn')
+  await button(bql, 'Sửa đơn giá').click()
+  await bql.getByLabel('Đơn giá (đ/căn)', { exact: true }).fill('126000')
+  await button(bql, 'Lưu đơn giá').click()
+  await text(bql, '126.000 đ/căn')
+  await button(bql, 'Thêm đơn giá').click()
+  await bql.getByLabel('Đơn giá (đ/căn)', { exact: true }).fill('130000')
+  await bql.getByLabel('Ngày bắt đầu hiệu lực').fill('2026-11-01')
+  await button(bql, 'Lưu đơn giá').click()
+  await text(bql, 'Khoảng hiệu lực trùng với một đơn giá đã có.')
+  assert.equal(await bql.getByLabel('Ngày bắt đầu hiệu lực').getAttribute('aria-invalid'), 'true')
+  await button(bql, 'Hủy').click()
+  await capture(bql, 'sprint2-config.png')
+  console.log('TC-S2-11/12: created and edited fee/rate, read back, overlap error bound to field')
+
+  await button(bql, periodMenu).click()
+  await button(bql, 'Tạo kỳ thu').click()
+  await bql.getByLabel('Tháng thu').fill('2027-01')
+  await bql.getByRole('checkbox', { name: /S2-UI/ }).check()
+  await bql.getByRole('group', { name: 'Căn hộ áp dụng · S2-UI' }).getByRole('checkbox', { name: 'A101' }).check()
+  await button(bql, 'Lưu kỳ thu').click()
+  await text(bql, 'Đã tạo kỳ thu 2027-01.')
+  await row(bql, '2027-01').getByText('S2-UI · A101').waitFor()
+  console.log('TC-S2-13: created monthly period with fee and A101; reloaded from API')
+
+  await button(accountant, feeMenu).click()
+  const demoFee = row(accountant, selectedFee)
+  await demoFee.getByRole('button', { name: 'Xem đơn giá' }).click()
+  await text(accountant, '7.000 đ/m²')
+  for (const label of ['Thêm loại phí', 'Sửa loại phí', 'Thêm đơn giá', 'Sửa đơn giá']) {
+    assert.equal(await button(accountant, label).count(), 0)
+  }
+  await button(accountant, periodMenu).click()
+  await row(accountant, '2027-01').getByText('S2-UI · A101').waitFor()
+  assert.equal(await button(accountant, 'Tạo kỳ thu').count(), 0)
+
+  const login = await accountant.request.post(api + '/auth/login', {
+    data: { username: 'demo_ketoan', password: accountantPassword },
+  })
+  assert.equal(login.status(), 200)
+  const headers = { Authorization: 'Bearer ' + (await login.json()).accessToken }
+  const config = api + '/billing'
+  const reads = [config + '/fees', config + '/fees/1/rates', config + '/periods']
+  async function snapshot() {
+    return Promise.all(reads.map(async (path) => {
+      const response = await accountant.request.get(path, { headers })
+      assert.equal(response.status(), 200)
+      return response.json()
+    }))
+  }
+  const before = await snapshot()
+  for (const [method, path] of [
+    ['POST', '/fees'], ['PATCH', '/fees/1'], ['POST', '/fees/1/rates'],
+    ['PATCH', '/fees/1/rates/1'], ['POST', '/periods'],
+  ]) {
+    const response = await accountant.request.fetch(config + path, { method, headers, data: {} })
+    assert.equal(response.status(), 403, method + ' ' + path)
+  }
+  assert.deepEqual(await snapshot(), before)
+  console.log('TC-S2-14: accountant viewed real data and could not write UI/API; persisted config unchanged')
+
+  await selectDemo(bql, '1')
+  await selectDemo(accountant, '1')
+  await text(accountant, 'Kỳ này chưa có khoản phải thu.')
+  await preview(bql)
+  await preview(accountant)
+  await capture(accountant, 'sprint2-preview.png')
+  await button(accountant, 'Phát hành khoản phải thu').click()
+  const confirmation = accountant.getByRole('dialog', { name: 'Xác nhận phát hành' })
+  await confirmation.getByRole('button', { name: 'Xác nhận phát hành', exact: true }).click()
+  await text(accountant, 'Đã phát hành 2 khoản cho kỳ 2026-10.')
+  await expectIssued(accountant)
+  await capture(accountant, 'sprint2-issued.png')
+  await button(bql, 'Phát hành khoản phải thu').click()
+  await bql.getByRole('dialog').getByRole('button', { name: 'Xác nhận phát hành', exact: true }).click()
+  await text(bql, 'Khoản phải thu đã được phát hành. Hệ thống đang tải lại danh sách kỳ.')
+  await expectIssued(bql)
+  await capture(bql, 'sprint2-duplicate.png')
+
+  const listUrl = api + '/receivables?periodId=1'
+  const list = await accountant.request.get(listUrl, { headers })
+  assert.equal(list.status(), 200)
+  const persisted = await list.json()
+  assert.deepEqual(persisted.map(({ apartmentCode, amountVndExact, status }) => [apartmentCode, amountVndExact, status]), [
+    ['A101', '490000', 'UNPAID'], ['A102', '437500', 'UNPAID'],
+  ])
+  assert.ok(persisted.every(({ periodId, feeTypeId }) => periodId === 1 && feeTypeId === 1))
+  await accountant.getByLabel('Kỳ thu', { exact: true }).selectOption('2')
+  await text(accountant, 'Kỳ này chưa có khoản phải thu.')
+  assert.equal(await accountant.getByText(amount, { exact: true }).count(), 0)
+  const second = await accountant.request.get(api + '/receivables?periodId=2', { headers })
+  assert.deepEqual(await second.json(), [])
+  await accountant.getByLabel('Loại phí áp dụng').selectOption('1')
+  await preview(accountant)
+  await button(accountant, 'Phát hành khoản phải thu').click()
+  await accountant.getByRole('dialog').getByRole('button', { name: 'Xác nhận phát hành', exact: true }).click()
+  await text(accountant, 'Đã phát hành 1 khoản cho kỳ 2026-11.')
+  const firstAfter = await accountant.request.get(listUrl, { headers })
+  assert.deepEqual(await firstAfter.json(), persisted)
+  console.log('TC-S2-03/05/16: browser preview, publish A101 490000, persisted snapshots, duplicate rejection and isolated second period')
+
+  const configuredFee = before[0].find(({ code }) => code === 'S2-UI')
+  const configuredPeriod = before[2].find(({ periodCode }) => periodCode === '2027-01')
+  assert.ok(configuredFee && configuredPeriod)
+  await bql.getByLabel('Kỳ thu', { exact: true }).selectOption(String(configuredPeriod.id))
+  await bql.getByLabel('Loại phí áp dụng').selectOption(String(configuredFee.id))
+  await button(bql, 'Xem trước').click()
+  await text(bql, '126.000 đ')
+  const bqlLogin = await bql.request.post(api + '/auth/login', { data: { username: 'demo_bql', password: bqlPassword } })
+  assert.equal(bqlLogin.status(), 200)
+  const bqlHeaders = { Authorization: 'Bearer ' + (await bqlLogin.json()).accessToken }
+  const ratePath = `${config}/fees/${configuredFee.id}/rates`
+  const rates = await bql.request.get(ratePath, { headers: bqlHeaders })
+  assert.equal(rates.status(), 200)
+  const [rate] = await rates.json()
+  const edit = await bql.request.patch(`${ratePath}/${rate.id}`, {
+    headers: bqlHeaders,
+    data: { unitPriceVnd: 127000, effectiveFrom: rate.effectiveFrom },
+  })
+  assert.equal(edit.status(), 200)
+  await button(bql, 'Phát hành khoản phải thu').click()
+  await bql.getByRole('dialog').getByRole('button', { name: 'Xác nhận phát hành', exact: true }).click()
+  await text(bql, 'Dữ liệu đã thay đổi. Hãy xem trước lại rồi xác nhận.')
+  const newPeriodUrl = `${api}/receivables?periodId=${configuredPeriod.id}`
+  const notYetIssued = await bql.request.get(newPeriodUrl, { headers: bqlHeaders })
+  assert.deepEqual(await notYetIssued.json(), [])
+  await button(bql, 'Xem trước').click()
+  await text(bql, '127.000 đ')
+  await button(bql, 'Phát hành khoản phải thu').click()
+  await bql.getByRole('dialog').getByRole('button', { name: 'Xác nhận phát hành', exact: true }).click()
+  await text(bql, 'Đã phát hành 1 khoản cho kỳ 2027-01.')
+  const freshAmounts = await bql.request.get(newPeriodUrl, { headers: bqlHeaders })
+  assert.deepEqual((await freshAmounts.json()).map(({ amountVndExact }) => amountVndExact), ['127000'])
+  console.log('TC-S2-15: BQL rejected outdated confirmation, recalculated after rate change and then published')
+
+  await accountant.route('**/api/v1/receivables?periodId=1', (route) => route.abort(), { times: 1 })
+  await accountant.getByLabel('Kỳ thu', { exact: true }).selectOption('1')
+  await text(accountant, 'Không thể kết nối hoặc xử lý yêu cầu. Vui lòng thử lại.')
+  await button(accountant, 'Thử lại').click()
+  await text(accountant, amount)
+  await accountant.setViewportSize({ width: 390, height: 844 })
+  assert.ok(await accountant.locator('body').evaluate((body) => body.scrollWidth <= window.innerWidth))
+  await button(accountant, 'Căn hộ').click()
+  await row(accountant, 'A101').waitFor()
+  console.log('TC-S2-17: network failure/retry, mobile layout, Sprint 1 A101 list regression')
+} finally {
+  await browser.close()
+}
