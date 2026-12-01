@@ -30,3 +30,5 @@ application-local.properties
 # Python HTTP verification helper
 __pycache__/
 *.py[cod]
+
+/tmp
