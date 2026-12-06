@@ -53,7 +53,8 @@ async function preview(page) {
   const previewHeading = page.getByRole('heading', { name: 'Bản tính trước', exact: true })
   await previewHeading.and(page.locator(':focus')).waitFor()
   await page.getByText(/^Ngày áp giá .*Theo ngày thực hiện, giờ Việt Nam$/).waitFor()
-  await text(page, amount)
+  const table = page.getByRole('region', { name: 'Bảng tính trước' })
+  await row(table, 'A101').getByText(amount, { exact: true }).waitFor()
 }
 
 async function expectIssued(page) {
@@ -252,6 +253,9 @@ try {
   await button(accountant, 'Phát hành khoản phải thu').click()
   await accountant.getByRole('dialog').getByRole('button', { name: 'Xác nhận phát hành', exact: true }).click()
   await text(accountant, 'Đã phát hành 1 khoản cho kỳ 2026-11.')
+  const secondPeriodTable = accountant.getByRole('region', { name: 'Bảng khoản đã phát hành' })
+  await row(secondPeriodTable, 'A101').getByText(amount, { exact: true }).waitFor()
+  assert.equal(await secondPeriodTable.locator('tbody').getByRole('row').count(), 1)
   const firstAfter = await accountant.request.get(listUrl, { headers })
   assert.deepEqual(await firstAfter.json(), persisted)
   console.log('TC-S2-03/05/16: browser preview, publish A101 490000, persisted snapshots, duplicate rejection and isolated second period')
@@ -297,6 +301,15 @@ try {
   await text(accountant, 'Không thể kết nối hoặc xử lý yêu cầu. Vui lòng thử lại.')
   await button(accountant, 'Thử lại').click()
   await text(accountant, amount)
+  const reloadedList = accountant.waitForResponse((response) =>
+    response.url() === new URL(listUrl, url).href && response.request().method() === 'GET')
+  await button(accountant, 'Tải lại').click()
+  const reloaded = await reloadedList
+  assert.equal(reloaded.status(), 200)
+  assert.deepEqual(await reloaded.json(), persisted)
+  await expectIssued(accountant)
+  await capture(accountant, 'sprint2-period-reload.png')
+  console.log('REG-S2-01: November shows one A101 row; October reload fetched and restored both original snapshots')
   await accountant.setViewportSize({ width: 390, height: 844 })
   assert.ok(await accountant.locator('body').evaluate((body) => body.scrollWidth <= window.innerWidth))
   await button(accountant, 'Căn hộ').click()
