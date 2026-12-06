@@ -1,0 +1,87 @@
+%% HT.02.2 - Use Case An Cư
+%% Người thực hiện: Lưu Thùy Dương | 06/12/2026
+%% Baseline: 1c86dc7
+%% Source HEAD: e9ad07305a8621165b1615fc711cfe93c6251a85
+%% Phạm vi: bản demo Sprint 1-2 hiện hành, không phải quyền nghiệp vụ cuối.
+%% Nguồn UML chuẩn, bố cục cố định: use-case.drawio (hai trang).
+%% Mermaid biểu diễn tương đương chức năng và quan hệ, không phải ký pháp UML gốc.
+%% Nguồn đối chiếu (từ thư mục gốc repo):
+%% docs/sprint-1/use-cases.md; docs/sprint-1/business-rules.md
+%% docs/sprint-2/use-cases.md; docs/sprint-2/business-rules.md
+%% docs/sprint-2/question-log.md; docs/closeout/HT-01-sprint2-policy-baseline.md
+%% backend/src/main/java/com/example/backend/security/SecurityConfig.java
+%% SDD T4 v0.1, 16/11/2026 (gói ZIP T4 trong ../wireframe-index.md)
+
+flowchart TB
+    subgraph VIEW1["Sprint 1 - Quản lý hồ sơ"]
+        direction LR
+        BQL1["Ban quản lý<br/>(BQL)"]
+        KT1["Kế toán<br/>(ACCOUNTANT)"]
+        subgraph SYS1["HỆ THỐNG AN CƯ"]
+            direction TB
+            U01(["Đăng nhập<br/>UC-S1-01"])
+            U03(["Đăng xuất<br/>UC-S1-03"])
+            U04(["Xem danh sách và tìm căn hộ<br/>UC-S1-04"])
+            U05(["Xem chi tiết căn hộ<br/>UC-S1-05"])
+            U05R(["Xem cư dân thuộc căn hộ<br/>UC-S1-05"])
+            U06(["Thêm căn hộ, sửa diện tích<br/>UC-S1-06"])
+            U07(["Xóa căn hộ có điều kiện<br/>UC-S1-07"])
+            U05 -.->|«include»| U05R
+        end
+        BQL1 --- U01
+        BQL1 --- U03
+        BQL1 --- U04
+        BQL1 --- U05
+        BQL1 --- U06
+        BQL1 --- U07
+        U01 --- KT1
+        U03 --- KT1
+        U04 --- KT1
+        U05 --- KT1
+        N1["Ghi chú: UC-S1-02, BR-S1-02 kiểm tra phiên và quyền.<br/>Q-01: quyền ghi cư dân chưa chốt.<br/>BR-S1-09, BR05: chỉ xóa căn không có cư dân và liên kết tính phí.<br/>Q-03: chính sách lịch sử còn mở.<br/>Q-02, UC-S1-08: thêm/sửa cư dân chưa triển khai."]
+    end
+
+    subgraph VIEW2["Sprint 2 - Quản lý khoản phải thu"]
+        direction LR
+        BQL2["Ban quản lý<br/>(BQL)"]
+        KT2["Kế toán<br/>(ACCOUNTANT)"]
+        subgraph SYS2["HỆ THỐNG AN CƯ"]
+            direction TB
+            F01R(["Xem danh mục phí<br/>UC-S2-01"])
+            F02R(["Xem đơn giá<br/>UC-S2-02"])
+            F03R(["Xem kỳ thu<br/>UC-S2-03"])
+            F04P(["Xem trước tính phí<br/>UC-S2-04"])
+            F04I(["Phát hành khoản phải thu<br/>UC-S2-04"])
+            F05(["Tra cứu khoản phải thu theo kỳ<br/>UC-S2-05"])
+            F01W(["Tạo và sửa danh mục phí<br/>UC-S2-01"])
+            F02W(["Tạo và sửa đơn giá<br/>UC-S2-02"])
+            F03W(["Lập kỳ thu và sửa phạm vi<br/>UC-S2-03"])
+        end
+        BQL2 --- F01R
+        BQL2 --- F02R
+        BQL2 --- F03R
+        BQL2 --- F04P
+        BQL2 --- F04I
+        BQL2 --- F05
+        BQL2 --- F01W
+        BQL2 --- F02W
+        BQL2 --- F03W
+        F01R --- KT2
+        F02R --- KT2
+        F03R --- KT2
+        F04P --- KT2
+        F04I --- KT2
+        F05 --- KT2
+        N2["Ghi chú: Quyền nghiệp vụ chính thức chờ xác nhận (Pending Q-S2-06, BR02).<br/>BR18, BR19: sửa phạm vi kỳ mở và chưa phát hành.<br/>BR07, BR08, BR09, BR10: xem trước chỉ đọc; phát hành kiểm lại và chống trùng.<br/>BR20, BR21: lưu snapshot, tra cứu theo kỳ.<br/>Không gồm thanh toán Sprint 3."]
+    end
+
+    classDef actor fill:#ffffff,stroke:#333333,color:#111111;
+    classDef usecase fill:#f5f5f5,stroke:#555555,color:#111111;
+    classDef note fill:#ffffff,stroke:#999999,color:#111111,stroke-dasharray: 4 3;
+    class BQL1,KT1,BQL2,KT2 actor;
+    class U01,U03,U04,U05,U05R,U06,U07,F01R,F02R,F03R,F04P,F04I,F05,F01W,F02W,F03W usecase;
+    class N1,N2 note;
+    style SYS1 fill:#ffffff,stroke:#333333,color:#111111
+    style SYS2 fill:#ffffff,stroke:#333333,color:#111111
+    style VIEW1 fill:#ffffff,stroke:#999999,color:#111111
+    style VIEW2 fill:#ffffff,stroke:#999999,color:#111111
