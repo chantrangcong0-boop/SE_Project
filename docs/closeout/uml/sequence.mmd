@@ -14,8 +14,8 @@ sequenceDiagram
     Controller->>Service: preview(periodId, feeTypeId)
     Service->>DB: Đọc trạng thái kỳ, loại phí, khoản đã phát hành, giá và căn hộ
     alt Không thể lập bản tính (ví dụ đã phát hành hoặc không có giá hiệu lực)
-        Service-->>Controller: ApiException kèm mã lỗi
-        Controller-->>UI: Phản hồi lỗi
+        Service-->>Errors: ApiException kèm mã lỗi
+        Errors-->>UI: Phản hồi lỗi
         UI-->>User: Hiển thị thông báo
     else Lập bản tính
         loop Từng căn hộ áp dụng
@@ -25,20 +25,23 @@ sequenceDiagram
         Note over Service,DB: Xem trước chỉ đọc. A101: 70 m² × 7.000 đ/m² = 490.000 đ.
         Service-->>Controller: Preview (items, issues, totalVnd)
         Controller-->>UI: 200 và previewKey
-        UI-->>User: Hiện bản tính; chặn phát hành nếu có issues
+        UI-->>User: Hiện bản tính, chặn phát hành nếu có issues
     end
 
     opt Bản tính hợp lệ và người dùng xác nhận
         User->>UI: Xác nhận phát hành
         UI->>Controller: POST /api/v1/receivables/issue (periodId, feeTypeId, previewKey)
-        Controller->>Service: issue(periodId, feeTypeId, user.id(), previewKey)
+        Controller->>Service: issue(periodId, feeTypeId, actor.id(), previewKey)
         Service->>DB: Khóa kỳ, loại phí và cấu hình phí của kỳ (FOR UPDATE)
         Service->>DB: Đọc lại dữ liệu và kiểm tra khoản đã phát hành
-        Service->>Calc: Tính lại từng khoản
+        opt Chưa có khoản đã phát hành
+            Service->>Calc: Tính lại từng khoản
+        end
         alt Đã phát hành
             Service-->>Errors: ApiException (ALREADY_ISSUED)
             Errors-->>UI: 409 ALREADY_ISSUED
-            UI->>Controller: Tải lại kỳ và danh sách khoản phải thu
+            UI->>Controller: GET /api/v1/receivables?periodId
+            Note right of UI: Đồng thời tải lại danh sách qua API kỳ thu
         else Dữ liệu tính phí không hợp lệ
             Service-->>Errors: ApiException (INVALID_RECEIVABLES)
             Errors-->>UI: 409 INVALID_RECEIVABLES
@@ -49,10 +52,12 @@ sequenceDiagram
             UI-->>User: Yêu cầu xem trước lại
         else Bản tính khớp
             Service->>DB: Ghi hàng loạt snapshot khoản phải thu (UNPAID)
+            Note over Service,DB: SQL có khóa duy nhất theo kỳ, loại phí và căn hộ
             Service->>DB: Đọc lại các khoản đã ghi
             Service-->>Controller: Danh sách Receivable
             Controller-->>UI: 201 Created
-            UI->>Controller: Tải lại kỳ và danh sách khoản phải thu
+            UI->>Controller: GET /api/v1/receivables?periodId
+            Note right of UI: Đồng thời tải lại danh sách qua API kỳ thu
             UI-->>User: Hiện thông báo phát hành thành công
         end
     end
