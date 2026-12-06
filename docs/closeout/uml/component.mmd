@@ -1,0 +1,50 @@
+---
+title: An Cư Sprint 1–2 · Component Diagram · Bản Mermaid
+config:
+  theme: neutral
+  flowchart:
+    wrappingWidth: 290
+    nodeSpacing: 28
+    rankSpacing: 30
+---
+%% HT.04 · An Cư Sprint 1–2 · Baseline 1c86dc742b59d8e68eb8170fad620cb0d744a0bb
+%% Nguồn: frontend/src/App.jsx, frontend/src/api/, backend/src/main/java/com/example/backend/, database/.
+%% Bản ký pháp UML: component.puml. Bảng đối chiếu nguồn: ../demo-runbook.md.
+flowchart TB
+    STAFF["Ban quản lý · Kế toán"]
+    PAGES["«component» React SPA<br/>Đăng nhập · Căn hộ và cư dân<br/>Phí, kỳ thu và khoản phải thu"]
+
+    subgraph BACKEND["Backend Java 25 · Spring Boot"]
+        direction TB
+        REST["«interface» REST API<br/>/api/v1 · HTTP / JSON"]
+        SECURITY["security<br/>Kiểm tra token Bearer và vai trò"]
+        AUTH["«component» auth<br/>Đăng nhập và đăng xuất"]
+        APARTMENT["«component» apartment<br/>Căn hộ và tra cứu cư dân"]
+        BILLING["«component» billing<br/>Cấu hình phí và kỳ thu<br/>Xem trước · Phát hành · Tra cứu"]
+        SESSION["TokenStore<br/>Phiên lưu trong bộ nhớ"]
+
+        REST --> SECURITY
+        SECURITY -->|"/auth"| AUTH
+        SECURITY -->|"/apartments"| APARTMENT
+        SECURITY -->|"/billing và /receivables"| BILLING
+        AUTH -.->|"Cấp và thu hồi phiên"| SESSION
+        SECURITY -.->|"Tra phiên"| SESSION
+    end
+
+    DB[("MySQL<br/>Tài khoản · Căn hộ và cư dân<br/>Phí, kỳ thu và khoản phải thu")]
+
+    STAFF --> PAGES
+    PAGES -.->|"Sử dụng API"| REST
+    AUTH -.->|"Spring Data JPA"| DB
+    SECURITY -.->|"Spring Data JPA · đối chiếu tài khoản"| DB
+    APARTMENT -.->|"Spring Data JPA"| DB
+    BILLING -.->|"JdbcTemplate"| DB
+
+    classDef person fill:#ede9fe,stroke:#6d28d9,color:#24114c
+    classDef ui fill:#e0f2fe,stroke:#0369a1,color:#0c354f
+    classDef service fill:#ecfdf5,stroke:#047857,color:#064e3b
+    classDef storage fill:#fff7ed,stroke:#c2410c,color:#7c2d12
+    class STAFF person
+    class PAGES,REST ui
+    class SECURITY,AUTH,APARTMENT,BILLING service
+    class SESSION,DB storage

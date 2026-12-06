@@ -1,0 +1,38 @@
+HT.04 · Minh chứng tái chạy A101 · 06/12/2026
+Người kiểm: Codex
+SHA mã nguồn: 1c86dc742b59d8e68eb8170fad620cb0d744a0bb
+Nguồn bản chạy: git archive của SHA trên; label revision của image khớp SHA.
+Môi trường: Windows; Docker 29.9.3; Temurin 25.0.5.1; Node 24.18.0; MySQL 8.4.13 thử; Edge 158 (Chromium).
+URL lượt Chromium có ảnh: http://127.0.0.1:50102. Cổng loopback do runner cấp, chỉ dùng trong lượt kiểm. Container và mạng thử tự dọn sau mỗi lượt.
+
+Build và kiểm tra
+PASS · Trong backend (container Temurin 25): bash mvnw -B verify · 83 test, 0 lỗi.
+PASS · Trong frontend: npm ci; npm run lint -- --deny-warnings; npm test; VITE_APARTMENT_DATA_SOURCE=api npm run build · 38 test, 0 lỗi.
+PASS · Từ gốc bản chạy: docker build --label org.opencontainers.image.revision=1c86dc742b59d8e68eb8170fad620cb0d744a0bb -t ancu:ht04-1c86dc7 .
+
+PASS (exit 0) · bash scripts/smoke-image.sh ancu:ht04-1c86dc7 api
+test_ac_02_4_accountant_write_is_denied_and_a101_is_unchanged (__main__.Sprint1ApiTest.test_ac_02_4_accountant_write_is_denied_and_a101_is_unchanged) ... ok
+test_ac_04_1_both_roles_can_list_apartments (__main__.Sprint1ApiTest.test_ac_04_1_both_roles_can_list_apartments) ... ok
+Ran 8 tests in 2.343s
+OK
+Ran 1 test in 1.316s
+OK
+TC-S2-03 preview A101 70 × 7000 = 490000; no rows written
+TC-S2-06/07 no session -> 401; invalid period -> 400; still zero rows
+TC-S2-03/04/05 persisted 2 rows; concurrent 201/409; repeat 409; records unchanged
+TC-S2-01/04/06 fixed 120000; both roles issued; second period independent
+
+PASS (exit 0) · bash scripts/smoke-image.sh ancu:ht04-1c86dc7 browser
+Ran 8 tests in 2.367s
+OK
+TC-S2-11/12: created and edited fee/rate, read back, overlap error bound to field
+TC-S2-13: bulk creation, filtered scope edit and persisted targets
+TC-S2-14: accountant viewed real data and could not write UI/API; persisted config unchanged
+TC-S2-03/05/16: browser preview, publish A101 490000, persisted snapshots, duplicate rejection and isolated second period
+TC-S2-15: BQL rejected outdated confirmation, recalculated after rate change and then published
+TC-S2-17: network failure/retry, mobile layout, Sprint 1 A101 list regression
+
+Kỳ 2026-10, phí DEMO-AREA: A101 70 m² × 7.000 đ/m² = 490.000 đ, trạng thái UNPAID sau phát hành.
+A102 là 437.500 đ. Tổng hai khoản của kỳ là 927.500 đ.
+Ảnh cùng SHA đã che tên đăng nhập mẫu: HT-04_A101-preview_1c86dc7.png và HT-04_A101-issued_1c86dc7.png.
+Phạm vi: kiểm tự động trên Docker; chưa tái chạy start-local.ps1 trên MySQL cài trực tiếp Windows.

@@ -1,0 +1,48 @@
+@startuml
+' HT.04 · Baseline 1c86dc742b59d8e68eb8170fad620cb0d744a0bb
+' Nguồn đối chiếu theo từng phần: ../demo-runbook.md
+title An Cư Sprint 1–2 · UML Deployment Diagram
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam defaultTextAlignment center
+skinparam nodesep 24
+skinparam ranksep 32
+
+node "Máy phát triển Windows" as Dev <<device>> {
+    node "Trình duyệt" as Web <<executionEnvironment>>
+    node "Node.js chạy Vite\nChế độ API" as Vite <<executionEnvironment>>
+    node "JVM 25 chạy Spring Boot" as Jvm <<executionEnvironment>> {
+        artifact "backend-0.0.1-SNAPSHOT.jar" as DevJar
+    }
+    node "MySQL thử\nan_cu_local_demo" as LocalSql <<executionEnvironment>>
+
+    Web -- Vite : HTTP\nlocalhost:5173
+    Vite -- Jvm : Proxy HTTP /api\nlocalhost:8080
+    Jvm -- LocalSql : JDBC / TCP\nlocalhost:3306
+}
+
+node "Máy kiểm thử Docker\nMáy local hoặc runner Ubuntu của GitHub Actions" as TestHost {
+    node "Bộ kiểm HTTP / Chromium" as TestClient <<executionEnvironment>>
+    node "Docker Engine" as Engine <<executionEnvironment>> {
+        node "Container An Cư\nSpring Boot phục vụ UI và API" as App <<executionEnvironment>> {
+            artifact "app.jar" as AppJar
+            artifact "web/\nVite dist ở chế độ API" as Dist
+            AppJar -[hidden]down- Dist
+        }
+        node "Container MySQL 8.4\nDB và seed thử cho mỗi lượt" as TestSql <<executionEnvironment>>
+    }
+
+    TestClient -- App : HTTP loopback\ncổng host động tới 8080
+    App -- TestSql : JDBC / TCP 3306\nmạng Docker riêng
+}
+
+Dev -[hidden]down- TestHost
+
+legend bottom
+  **CI/CD** · Job Verify build JAR và Vite dist. Dockerfile đóng gói cả hai vào image.
+  PR vào main hoặc push lên main kích hoạt Verify. Khi push lên main và Verify đạt, job Publish image đưa image đã kiểm lên GHCR.
+  **Dự kiến · 3.3.4** · Môi trường người chấm theo phương án Linux và reverse proxy HTTPS, chờ xác minh URL và quyền truy cập.
+endlegend
+@enduml

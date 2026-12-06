@@ -1,0 +1,46 @@
+---
+title: An Cư Sprint 1–2 · Deployment Diagram · Bản Mermaid
+config:
+  theme: neutral
+  flowchart:
+    wrappingWidth: 210
+    nodeSpacing: 25
+    rankSpacing: 35
+---
+%% HT.04 · An Cư Sprint 1–2 · Baseline 1c86dc742b59d8e68eb8170fad620cb0d744a0bb
+%% Nguồn: scripts/start-local.ps1, frontend/vite.config.js, Dockerfile, scripts/smoke-image.sh,
+%% .github/workflows/ci-cd.yml và docs/CI_CD.md. Bản ký pháp UML: deployment.puml.
+flowchart TB
+    subgraph WINDOWS["«device» Máy Windows · demo tương tác"]
+        direction LR
+        BROWSER["Trình duyệt"] -->|"http://localhost:5173"| VITE["Vite · React<br/>Chế độ API"]
+        VITE -->|"Proxy /api · cổng 8080"| LOCAL_APP["JVM 25 chạy Spring Boot<br/>«artifact» JAR backend"]
+        LOCAL_APP -->|"JDBC · cổng 3306"| LOCAL_DB[("MySQL thử<br/>an_cu_local_demo")]
+    end
+
+    subgraph ACTIONS["GitHub Actions · Ubuntu · PR vào main hoặc push lên main"]
+        direction LR
+        BUILD["Job Verify<br/>Maven + Vite build JAR và dist API"] -->|"Dockerfile"| IMAGE["«artifact» Image An Cư<br/>app.jar và web/ (Vite dist)"]
+        IMAGE --> TEST["Smoke HTTP và Chromium<br/>Ảnh lưu vào sprint-2-demo"]
+        TEST -->|"HTTP loopback · cổng động"| APP["Container ứng dụng<br/>Cổng 8080"]
+        APP -->|"JDBC · mạng Docker riêng"| TEST_DB[("MySQL 8.4 tạm<br/>Mỗi lượt có DB và seed riêng")]
+        TEST -->|"Push lên main · Verify đạt"| REGISTRY["Job Publish image<br/>GHCR · tag theo SHA và digest"]
+    end
+
+    subgraph PLANNED["Phương án cho người chấm · chờ xác minh ở 3.3.4"]
+        direction LR
+        HTTPS["Reverse proxy HTTPS"] -.-> LINUX_APP["Docker trên máy Linux<br/>Image từ GHCR theo digest"]
+        LINUX_APP -.-> REVIEW_DB[("MySQL môi trường thử")]
+    end
+
+    WINDOWS ~~~ ACTIONS
+    ACTIONS ~~~ PLANNED
+
+    classDef local fill:#e0f2fe,stroke:#0369a1,color:#0c354f
+    classDef ci fill:#ecfdf5,stroke:#047857,color:#064e3b
+    classDef output fill:#fff7ed,stroke:#c2410c,color:#7c2d12
+    classDef planned fill:#f8fafc,stroke:#64748b,color:#334155,stroke-dasharray:5 4
+    class BROWSER,VITE,LOCAL_APP,LOCAL_DB local
+    class BUILD,IMAGE,APP,TEST,TEST_DB ci
+    class REGISTRY output
+    class HTTPS,LINUX_APP,REVIEW_DB planned
