@@ -1,0 +1,78 @@
+HT.07 | 2026-12-06 (Asia/Ho_Chi_Minh) | Windows / Git Bash / Docker Desktop Linux
+Application image reused with matching OCI revision. Test runs used separate disposable MySQL 8.4.13 databases.
+Browser: Chrome 158.0.8127.108 via CHROMIUM_EXECUTABLE. First browser attempt stopped at launch because the default Playwright browser was absent.
+curl empty replies below occurred during startup polling. The runner retried successfully.
+
+Suite: browser
+Application SHA: e806428c6a22d6218dc3cecaad03f85d5628ede6
+Image: sha256:8180fb408d1c15e4000e3fbfa124ec05236ab8e2af10c756df49b9185666bbfb
+Image revision: e806428c6a22d6218dc3cecaad03f85d5628ede6
+Browser test SHA256: 5e308b9450dc9831ca8c859bf6619d7e70f9d31c50413211a5b991cfa80259c0
+Node: v24.16.0
+Python: Python 3.13.11
+Playwright: Version 1.65.1
+Command: bash scripts/smoke-image.sh ancu:ci browser
+curl: (52) Empty reply from server
+curl: (52) Empty reply from server
+curl: (52) Empty reply from server
+curl: (52) Empty reply from server
+test_ac_01_3_incorrect_password (__main__.Sprint1ApiTest.test_ac_01_3_incorrect_password) ... ok
+test_ac_01_4_missing_credentials (__main__.Sprint1ApiTest.test_ac_01_4_missing_credentials) ... ok
+test_ac_02_1_all_read_routes_require_login (__main__.Sprint1ApiTest.test_ac_02_1_all_read_routes_require_login) ... ok
+test_ac_02_4_accountant_write_is_denied_and_a101_is_unchanged (__main__.Sprint1ApiTest.test_ac_02_4_accountant_write_is_denied_and_a101_is_unchanged) ... ok
+test_ac_04_1_both_roles_can_list_apartments (__main__.Sprint1ApiTest.test_ac_04_1_both_roles_can_list_apartments) ... ok
+test_ac_05_search_uses_full_normalized_code (__main__.Sprint1ApiTest.test_ac_05_search_uses_full_normalized_code) ... ok
+test_ac_06_apartment_detail_and_missing_id (__main__.Sprint1ApiTest.test_ac_06_apartment_detail_and_missing_id) ... ok
+test_ac_09_residents_are_scoped_to_apartment (__main__.Sprint1ApiTest.test_ac_09_residents_are_scoped_to_apartment) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.763s
+
+OK
+TC-S2-11/12: created and edited fee/rate, read back, overlap error bound to field
+TC-S2-13: bulk creation, filtered scope edit and persisted targets
+TC-S2-14: accountant viewed real data and could not write UI/API; persisted config unchanged
+TC-S2-03/05/16: browser preview, publish A101 490000, persisted snapshots, duplicate rejection and isolated second period
+TC-S2-15: BQL rejected outdated confirmation, recalculated after rate change and then published
+REG-S2-01: November shows one A101 row; October reload fetched and restored both original snapshots
+TC-S2-17: network failure/retry, mobile layout, Sprint 1 A101 list regression
+Hardening: billing delete explanation, malformed DTO recovery and server-side logout
+Result: PASS
+
+Suite: api
+Application SHA: e806428c6a22d6218dc3cecaad03f85d5628ede6
+Image: sha256:8180fb408d1c15e4000e3fbfa124ec05236ab8e2af10c756df49b9185666bbfb
+Image revision: e806428c6a22d6218dc3cecaad03f85d5628ede6
+Browser test SHA256: 5e308b9450dc9831ca8c859bf6619d7e70f9d31c50413211a5b991cfa80259c0
+Node: v24.16.0
+Python: Python 3.13.11
+Playwright: Version 1.65.1
+Command: bash scripts/smoke-image.sh ancu:ci api
+curl: (52) Empty reply from server
+curl: (52) Empty reply from server
+curl: (52) Empty reply from server
+curl: (52) Empty reply from server
+test_ac_01_3_incorrect_password (__main__.Sprint1ApiTest.test_ac_01_3_incorrect_password) ... ok
+test_ac_01_4_missing_credentials (__main__.Sprint1ApiTest.test_ac_01_4_missing_credentials) ... ok
+test_ac_02_1_all_read_routes_require_login (__main__.Sprint1ApiTest.test_ac_02_1_all_read_routes_require_login) ... ok
+test_ac_02_4_accountant_write_is_denied_and_a101_is_unchanged (__main__.Sprint1ApiTest.test_ac_02_4_accountant_write_is_denied_and_a101_is_unchanged) ... ok
+test_ac_04_1_both_roles_can_list_apartments (__main__.Sprint1ApiTest.test_ac_04_1_both_roles_can_list_apartments) ... ok
+test_ac_05_search_uses_full_normalized_code (__main__.Sprint1ApiTest.test_ac_05_search_uses_full_normalized_code) ... ok
+test_ac_06_apartment_detail_and_missing_id (__main__.Sprint1ApiTest.test_ac_06_apartment_detail_and_missing_id) ... ok
+test_ac_09_residents_are_scoped_to_apartment (__main__.Sprint1ApiTest.test_ac_09_residents_are_scoped_to_apartment) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.060s
+
+OK
+test_fresh_demo_issuance (__main__.Sprint2HttpTest.test_fresh_demo_issuance) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.981s
+
+OK
+TC-S2-03 preview A101 70 × 7000 = 490000; no rows written
+TC-S2-06/07 no session -> 401; invalid period -> 400; still zero rows
+TC-S2-03/04/05 persisted 2 rows; concurrent 201/409; repeat 409; records unchanged
+TC-S2-01/04/06 fixed 120000; both roles issued; second period independent
+Result: PASS
