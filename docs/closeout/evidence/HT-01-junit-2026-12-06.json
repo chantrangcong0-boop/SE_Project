@@ -1,0 +1,58 @@
+{
+  "task": "HT.01",
+  "sourceSha": "e806428c6a22d6218dc3cecaad03f85d5628ede6",
+  "dateLocal": "2026-12-06",
+  "timezone": "Asia/Bangkok",
+  "workingDirectory": "backend",
+  "command": ".\\mvnw.cmd -B \"-Dtest=FeeCalculationTest,ReceivableApiTest\" package",
+  "environment": {
+    "java": "25.0.5",
+    "database": "H2 isolated Spring tests; MySQL evidence is separate"
+  },
+  "status": "PASS",
+  "tests": 18,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "name": "com.example.backend.billing.FeeCalculationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timeSeconds": 0.051,
+      "testCases": [
+        "tc202AreaUsesConfiguredRateAndRequiresPositiveArea",
+        "tc201FixedUsesConfiguredVndRegardlessOfArea"
+      ]
+    },
+    {
+      "name": "com.example.backend.billing.ReceivableApiTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timeSeconds": 6.316,
+      "testCases": [
+        "tc213PeriodScopePersistsAndInvalidChangesRollBack",
+        "tc207InvalidSelectionOrFeeStateLeavesDataUnchanged",
+        "tc214AccountantMayReadButCannotWriteConfiguration",
+        "scopeUpdateAndIssueCannotBothSucceedAgainstAnUnchangedPreview",
+        "tc211FeeCatalogPersistsAndValidatesIdentityAndMethod",
+        "closedOrPartiallyIssuedPeriodsLockTheWholeScope",
+        "tc215RejectsAnOutdatedConfirmationAndAcceptsFreshPreview",
+        "tc206RolesAllowedAndMissingOrUnauthorizedRoleDenied",
+        "tc205ConcurrentRequestsAndDatabaseUniqueness",
+        "tc209PreviewShowsFractionalAmountAndEntireIssuanceFails",
+        "tc204RepeatReturnsConflictAndKeepsOriginalRows",
+        "tc203A101PreviewIssueAndStoredSnapshot",
+        "periodScopeUpdateIsVersionedAndInvalidatesAChangedPreview",
+        "tc210ApartmentReferencedByBillingCannotBeDeleted",
+        "tc208MissingOrAmbiguousRateLeavesDataUnchanged",
+        "tc212RateRangesValidateAndSnapshotSurvivesChanges"
+      ]
+    }
+  ],
+  "buildFinishedAt": "2026-12-06T14:10:28+07:00"
+}

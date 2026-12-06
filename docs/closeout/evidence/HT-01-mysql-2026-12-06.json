@@ -1,0 +1,167 @@
+{
+  "task": "HT.01",
+  "sourceSha": "e806428c6a22d6218dc3cecaad03f85d5628ede6",
+  "startedAtUtc": "2026-12-06T07:18:41.780482+00:00",
+  "environment": {
+    "java": "25.0.5",
+    "mysql": "8.4.13",
+    "database": "an_cu_ht01",
+    "isolated": true,
+    "httpPort": 18083,
+    "mysqlPort": 13317
+  },
+  "checks": [
+    {
+      "id": "M01",
+      "status": "PASS",
+      "description": "Fresh schema and seed, no receivables"
+    },
+    {
+      "id": "M02",
+      "status": "PASS",
+      "description": "Official HTTP smoke: preview no writes; concurrent 201/409; repeat 409 unchanged; both roles; fixed and second period",
+      "command": "python -B tests/api/test_sprint2.py",
+      "exitCode": 0
+    },
+    {
+      "id": "M03",
+      "status": "PASS",
+      "areaBatch": [
+        {
+          "id": 1,
+          "periodId": 1,
+          "periodCode": "2026-10",
+          "feeTypeId": 1,
+          "feeCode": "DEMO-AREA",
+          "apartmentId": 101,
+          "apartmentCode": "A101",
+          "rateId": 1,
+          "calculationMethod": "per_m2",
+          "areaM2": 70.0,
+          "unitPriceVnd": 7000,
+          "amountVnd": 490000,
+          "status": "UNPAID",
+          "issuedAt": "2026-12-06T07:18:53.712098Z",
+          "issuedBy": 1,
+          "amountVndExact": "490000"
+        },
+        {
+          "id": 2,
+          "periodId": 1,
+          "periodCode": "2026-10",
+          "feeTypeId": 1,
+          "feeCode": "DEMO-AREA",
+          "apartmentId": 102,
+          "apartmentCode": "A102",
+          "rateId": 1,
+          "calculationMethod": "per_m2",
+          "areaM2": 62.5,
+          "unitPriceVnd": 7000,
+          "amountVnd": 437500,
+          "status": "UNPAID",
+          "issuedAt": "2026-12-06T07:18:53.712098Z",
+          "issuedBy": 1,
+          "amountVndExact": "437500"
+        }
+      ],
+      "areaBatchTotal": 927500,
+      "allFeesPeriodTotal": 1047500,
+      "sqlRows": "101\t70.00\t7000\t490000\tUNPAID\n102\t62.50\t7000\t437500\tUNPAID"
+    },
+    {
+      "id": "M04",
+      "status": "PASS",
+      "error": "ERROR 1062 (23000) at line 1: Duplicate entry '1-1-101' for key 'receivables.uq_receivables_target'",
+      "beforeSha256": "1750df0034a131a97a8abc3594e24f191d26125eed093af66d68830264e46af9",
+      "afterSha256": "1750df0034a131a97a8abc3594e24f191d26125eed093af66d68830264e46af9"
+    },
+    {
+      "id": "M05",
+      "status": "PASS",
+      "description": "B201 exists but is not targeted or charged"
+    },
+    {
+      "id": "M06",
+      "status": "PASS",
+      "httpStatus": 403,
+      "description": "Accountant cannot write configuration; row count unchanged"
+    },
+    {
+      "id": "M07",
+      "status": "PASS",
+      "httpStatus": 409,
+      "code": "PERIOD_SCOPE_LOCKED"
+    },
+    {
+      "id": "M08",
+      "status": "PASS",
+      "description": "Changing current apartment area to 72 does not change old snapshot 70 / 490000; restored 70"
+    },
+    {
+      "id": "M09",
+      "status": "PASS",
+      "calculation": "62.50 * 7001 = 437562.50",
+      "preview": {
+        "periodId": 3,
+        "periodCode": "2026-12",
+        "feeTypeId": 3,
+        "feeCode": "HT01-FRACTION",
+        "calculationMethod": "per_m2",
+        "rateDate": "2026-12-06",
+        "rateId": 4,
+        "unitPriceVnd": 7001,
+        "items": [
+          {
+            "apartmentId": 101,
+            "apartmentCode": "A101",
+            "areaM2": 70.0,
+            "amountVnd": 490070,
+            "amountVndExact": "490070"
+          }
+        ],
+        "issues": [
+          {
+            "apartmentId": 102,
+            "apartmentCode": "A102",
+            "field": "amountVnd",
+            "message": "Số tiền có phần lẻ VNĐ. Cần quy tắc làm tròn trước khi phát hành."
+          }
+        ],
+        "totalVnd": 490070,
+        "previewKey": "70f3537da1a77cc8daee4da33ac5ad228fa6b92267a4f0fcb913f220ec47de49",
+        "totalVndExact": "490070"
+      },
+      "issueStatus": 409,
+      "issueCode": "INVALID_RECEIVABLES",
+      "rowsAfter": 0
+    },
+    {
+      "id": "M10",
+      "status": "PASS",
+      "httpStatus": 409,
+      "code": "RATE_NOT_EFFECTIVE"
+    },
+    {
+      "id": "M11",
+      "status": "PASS",
+      "httpStatus": 409,
+      "code": "RATE_AMBIGUOUS",
+      "fixture": "Admin inserted overlapping rates directly only in disposable DB, bypassing API validation"
+    }
+  ],
+  "businessApproval": "Q-S2-01..07 remain Pending",
+  "sqlSha256": {
+    "01_schema.sql": "92d356be5652e1a2a01161ed35cea013bfbe96243dfd2c7daebb6dd802d3db01",
+    "02_seed_demo.sql": "b41034c43cf94c140c19c6512d02ec494324782bf65dc569d379c7d951a628c1",
+    "05_sprint2_receivables.sql": "90e08c0893c6d5f036417521ff7527a6680e17ce0b3d12ca22b99eb79eb38fd2",
+    "06_seed_sprint2_demo.sql": "5551b003598d2f3cb8bd6e02e2273abfc29a42fe99c59be37432b8c15724e4fa",
+    "07_account_active.sql": "750c4dd711c307392dbb4afbb59daa0a0f6d146e1b6a2af8efbe6ad87e16ff2d"
+  },
+  "status": "PASS",
+  "cleanup": {
+    "backendStopped": true,
+    "mysqlStopped": true,
+    "preexistingServicesModified": false
+  },
+  "finishedAtUtc": "2026-12-06T07:18:56.694888+00:00"
+}
