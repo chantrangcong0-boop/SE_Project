@@ -1,0 +1,11 @@
+TC-S2-03 preview A101 70 � 7000 = 490000; no rows written
+TC-S2-06/07 no session -> 401; invalid period -> 400; still zero rows
+TC-S2-03/04/05 persisted 2 rows; concurrent 201/409; repeat 409; records unchanged
+TC-S2-01/04/06 fixed 120000; both roles issued; second period independent
+
+test_fresh_demo_issuance (__main__.Sprint2HttpTest.test_fresh_demo_issuance) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.227s
+
+OK
