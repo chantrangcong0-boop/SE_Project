@@ -1,0 +1,41 @@
+@startuml
+' HT.04 · Baseline 1c86dc742b59d8e68eb8170fad620cb0d744a0bb
+' Nguồn đối chiếu theo từng phần: ../demo-runbook.md
+title An Cư Sprint 1–2 · UML Component Diagram
+
+allowmixing
+hide circle
+hide members
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam defaultTextAlignment center
+skinparam nodesep 24
+skinparam ranksep 28
+
+component "Giao diện An Cư\nReact SPA" as Web
+class "REST API\n/api/v1" as Api <<interface>>
+
+component "Backend An Cư · Spring Boot" as Server {
+    component "Xác thực và phân quyền\nauth · security" as Auth
+    component "Căn hộ và cư dân\napartment" as Apartment
+    component "Phí, kỳ thu và khoản phải thu\nbilling" as Billing
+    Auth -[hidden]right- Apartment
+    Apartment -[hidden]right- Billing
+}
+
+class "SQL" as Sql <<interface>>
+component "MySQL" as MySql
+
+Web ..> Api : «use»\nHTTP / JSON
+Server .up.|> Api
+Auth ..> Sql : «use»\nSpring Data\nJPA
+Apartment ..> Sql : «use»\nSpring Data\nJPA
+Billing ..> Sql : «use»\nJdbcTemplate
+MySql .up.|> Sql
+
+note bottom of Auth
+  Phiên Bearer do TokenStore giữ
+  trong bộ nhớ của backend.
+end note
+@enduml
