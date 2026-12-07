@@ -1,0 +1,73 @@
+%% HT.02.3 - Activity Diagram An Cư
+%% Lưu Thùy Dương | 06/12/2026
+%% Baseline: 1c86dc7
+%% Source HEAD: e9ad07305a8621165b1615fc711cfe93c6251a85
+%% Bản demo Sprint 1–2; quyền chính thức Pending Q-S2-06.
+%% Nguồn bố cục UML: activity.drawio; Mermaid là biểu diễn tương đương.
+%% Nguồn: docs/sprint-1/use-cases.md; docs/sprint-2/use-cases.md; docs/sprint-2/acceptance.md; docs/sprint-2/business-rules.md; docs/sprint-2/question-log.md; docs/closeout/HT-01-sprint2-policy-baseline.md
+flowchart TB
+    subgraph USER["BQL hoặc Kế toán - quyền demo"]
+        direction TB
+        start(("●"))
+        open(["Tra cứu, mở căn A101"])
+        choose(["Mở Khoản phải thu; chọn kỳ<br/>2026-10, phí DEMO-AREA;<br/>bấm Xem trước"])
+        review(["Đối chiếu bản tính và tổng tiền"])
+        confirm{"Xác nhận<br/>phát hành?"}
+        cancel(["Hủy thao tác, không phát hành"])
+        end3(("◎"))
+        query(["Tra cứu khoản phải thu theo kỳ"])
+    end
+    subgraph SYS["Hệ thống An Cư"]
+        direction TB
+        detail(["Hiển thị hồ sơ A101<br/>Diện tích 70 m²"])
+        check(["Kiểm tra quyền, kỳ, phí,<br/>phạm vi và trạng thái phát hành"])
+        dup1{"Cặp kỳ–phí<br/>đã phát hành?"}
+        dupmsg1(["Báo đã phát hành; hướng dẫn<br/>tra cứu khoản đã có"])
+        end1(("◎"))
+        calc(["Lấy giá hiệu lực, tính cả tập;<br/>kiểm tra lỗi theo từng căn<br/>(xem trước, không ghi)"])
+        valid{"Bản tính<br/>hợp lệ?"}
+        bad1(["Báo lỗi, không ghi; hướng dẫn<br/>sửa dữ liệu theo quyền hoặc<br/>chọn lại và xem trước lại"])
+        end2(("◎"))
+        view(["Hiển thị bản tính và ngày áp giá<br/>A101: 490.000 đ; A102: 437.500 đ<br/>Tổng đợt: 927.500 đ"])
+        lock(["Khóa giao dịch; đọc lại dữ liệu,<br/>kiểm lại điều kiện, previewKey"])
+        dup2{"Cặp kỳ–phí<br/>đã phát hành?"}
+        dupmsg2(["409 ALREADY_ISSUED;<br/>tra cứu khoản đã có, không ghi"])
+        end4(("◎"))
+        valid2{"Điều kiện và<br/>bản tính còn<br/>hợp lệ?"}
+        bad2(["Từ chối, không ghi khoản mới;<br/>hướng dẫn xem trước lại<br/>hoặc sửa dữ liệu theo quyền"])
+        end5(("◎"))
+        save(["Lưu toàn bộ khoản theo cặp kỳ–phí;<br/>snapshot, trạng thái UNPAID"])
+        result(["Hiển thị khoản đã lưu của kỳ<br/>A101: 490.000 đ, UNPAID<br/>(giữ giá và diện tích snapshot)"])
+        end6(("◎"))
+    end
+    start --> open
+    open --> detail
+    detail --> choose
+    choose --> check
+    check --> dup1
+    dup1 --> |"[Có]"| dupmsg1
+    dupmsg1 --> end1
+    dup1 --> |"[Không]"| calc
+    calc --> valid
+    valid --> |"[Không]"| bad1
+    bad1 --> end2
+    valid --> |"[Có]"| view
+    view --> review
+    review --> confirm
+    confirm --> |"[Không]"| cancel
+    cancel --> end3
+    confirm --> |"[Có]"| lock
+    lock --> dup2
+    dup2 --> |"[Có]"| dupmsg2
+    dupmsg2 --> end4
+    dup2 --> |"[Không]"| valid2
+    valid2 --> |"[Không]"| bad2
+    bad2 --> end5
+    valid2 --> |"[Có]"| save
+    save --> query
+    query --> result
+    result --> end6
+    classDef act fill:#ffffff,stroke:#222222,color:#222222;
+    classDef decision fill:#ffffff,stroke:#222222,color:#222222;
+    class open,detail,choose,check,dupmsg1,calc,bad1,view,review,cancel,lock,dupmsg2,bad2,save,query,result act;
+    class dup1,valid,confirm,dup2,valid2 decision;
