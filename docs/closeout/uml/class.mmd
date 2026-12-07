@@ -1,0 +1,66 @@
+%% Nguồn: package billing và JdbcTemplate trong Spring JDBC.
+classDiagram
+    direction LR
+
+    class ReceivableController {
+        ~preview(Selection selection) Preview
+        ~issue(Selection selection, UserDto actor) List~Receivable~
+        ~list(Long periodId) List~Receivable~
+    }
+    class Selection {
+        <<record>>
+        Long periodId
+        Long feeTypeId
+        String previewKey
+    }
+    class ReceivableService {
+        +preview(Long periodId, Long feeTypeId) Preview
+        +issue(Long periodId, Long feeTypeId, long issuedBy, String previewKey) List~Receivable~
+        +list(Long periodId) List~Receivable~
+        -calculate(long periodId, long feeTypeId, LocalDate rateDate) Preview
+    }
+    class FeeCalculation {
+        ~amount(String method, BigDecimal unitPrice, BigDecimal area) BigDecimal$
+    }
+    class JdbcTemplate
+    class Preview {
+        <<record>>
+        long periodId
+        long feeTypeId
+        List~Quote~ items
+        List~Issue~ issues
+        BigDecimal totalVnd
+        +previewKey() String
+    }
+    class Quote {
+        <<record>>
+        long apartmentId
+        String apartmentCode
+        BigDecimal areaM2
+        BigDecimal amountVnd
+    }
+    class Issue {
+        <<record>>
+        long apartmentId
+        String apartmentCode
+        String field
+        String message
+    }
+    class Receivable {
+        <<record>>
+        long id
+        long periodId
+        long feeTypeId
+        long apartmentId
+        BigDecimal amountVnd
+        String status
+    }
+
+    ReceivableController --> ReceivableService : gọi
+    ReceivableController ..> Selection : nhận
+    ReceivableService --> JdbcTemplate : truy vấn và ghi
+    ReceivableService ..> FeeCalculation : tính từng khoản
+    ReceivableService ..> Preview : lập bản tính
+    ReceivableService ..> Receivable : ánh xạ kết quả
+    Preview --> "0..*" Quote : items
+    Preview --> "0..*" Issue : issues
