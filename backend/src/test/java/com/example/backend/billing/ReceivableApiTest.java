@@ -112,10 +112,10 @@ class ReceivableApiTest {
     void tc204RepeatReturnsConflictAndKeepsOriginalRows() throws Exception {
         String auth = bearer(1, "bql", "BQL");
         call("/issue", DEMO, auth).andExpect(status().isCreated());
-        List<Long> initialIds = jdbc.queryForList("SELECT id FROM receivables ORDER BY id", Long.class);
+        var initialRows = jdbc.queryForList("SELECT * FROM receivables ORDER BY id");
         call("/issue", DEMO, auth).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ALREADY_ISSUED"));
-        assertEquals(initialIds, jdbc.queryForList("SELECT id FROM receivables ORDER BY id", Long.class));
+        assertEquals(initialRows, jdbc.queryForList("SELECT * FROM receivables ORDER BY id"));
         call("/issue", "{\"periodId\":2,\"feeTypeId\":1}", auth).andExpect(status().isCreated());
         assertEquals(3, count());
     }
