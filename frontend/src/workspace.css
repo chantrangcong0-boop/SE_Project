@@ -282,6 +282,7 @@
 
 @media (max-width: 620px) {
   .billing-table { display: table; min-width: 480px; }
+  .billing-table--payments { min-width: 860px; }
   .billing-table tbody { display: table-row-group; padding: 0; }
   .billing-table thead { display: table-header-group; position: static; width: auto; height: auto; clip-path: none; }
   .billing-table tbody tr, .billing-table thead tr { display: table-row; margin: 0; padding: 0; border: 0; width: auto; }

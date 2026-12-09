@@ -21,7 +21,7 @@ export function Field({ label, name, error, children }) {
 export function BillingNotice({ error, children, onRetry }) {
   return (
     <div className={`billing-notice ${error ? 'billing-notice--error' : ''}`} role={error ? 'alert' : 'status'}>
-      <span>{error ? errorMessage(error) : children}</span>
+      <span>{error ? <>{children}{children ? ' ' : ''}{errorMessage(error)}</> : children}</span>
       {onRetry && <button className="button button--secondary" type="button" onClick={onRetry}>Thử lại</button>}
     </div>
   )

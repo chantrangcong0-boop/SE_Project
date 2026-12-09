@@ -182,6 +182,8 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
 .billing-notice--error { color: var(--error); border-color: var(--error); }
 .billing-table tbody th { padding: 19px var(--space-6); background: var(--surface); color: var(--text); border-top: 0; font-size: 13px; }
 .billing-table summary { cursor: pointer; color: var(--primary); }
+.billing-table--payments :is(tbody th, .billing-money, td > .button) { white-space: nowrap; }
+.billing-dialog .billing-detail + .billing-field { margin-top: var(--space-4); }
 .billing-summary { display: flex; flex-wrap: wrap; gap: var(--space-6); margin: 0; padding: var(--space-4) var(--space-6); }
 .billing-summary dt { color: var(--text-secondary); font-size: 12px; }
 .billing-summary dd { font-size: 19px; font-weight: 650; margin: 4px 0 0; }
