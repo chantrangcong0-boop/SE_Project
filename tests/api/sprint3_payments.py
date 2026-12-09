@@ -1,0 +1,228 @@
+"""Sprint 3 acceptance probes for a freshly provisioned, disposable localhost stack."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import subprocess
+from threading import Barrier
+from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+from test_sprint1 import ACCOUNTS, BASE_URL, request
+
+
+FIXTURE = json.loads(Path(__file__).with_name("fixtures").joinpath("sprint3-a101.json").read_text())
+STAGES = FIXTURE["stages"]
+
+
+def expect(actual, expected, label):
+    if actual != expected:
+        raise AssertionError(f"{label}: expected {expected!r}, got {actual!r}")
+
+
+def sql(query):
+    # Query only the private instance explicitly named by the caller. Never print credentials.
+    args = [os.getenv("S3_MYSQL_CLIENT", "mysql"), "--no-defaults", "--protocol=TCP",
+            "--host=127.0.0.1", "--port=" + os.environ["S3_MYSQL_PORT"],
+            "--user=" + os.environ["DB_USER"], "--batch", "--skip-column-names",
+            "--default-character-set=utf8mb4", os.environ["S3_DATABASE"]]
+    result = subprocess.run(args, input=query, capture_output=True, text=True, encoding="utf-8",
+                            timeout=10, env={**os.environ, "MYSQL_PWD": os.environ["DB_PASSWORD"]})
+    if result.returncode:
+        raise RuntimeError("MySQL cross-check failed; check test instance, client, schema and grants")
+    return [line.split("\t") for line in result.stdout.splitlines()]
+
+
+def login(role):
+    _, username, variable = next(a for a in ACCOUNTS if a[0] == role)
+    status, body = request("POST", "/auth/login", payload={"username": username, "password": os.environ[variable]})
+    expect(status, 200, f"{role} login")
+    expect(body["user"]["role"], role, "role")
+    return body["accessToken"]
+
+
+def get(path, token):
+    status, data = request("GET", path, token=token)
+    expect(status, 200, f"GET {path}")
+    return data
+
+
+class Scenario:
+    def __init__(self):
+        self.sessions = {role: login(role) for role, _, _ in ACCOUNTS}
+        accountant = self.sessions["ACCOUNTANT"]
+        period, = [r for r in get("/billing/periods", accountant) if r["periodCode"] == FIXTURE["periodCode"]]
+        self.period = int(period["id"])
+        self.balances = f"/receivables/balances?periodId={self.period}"
+        issued = get(f"/receivables?periodId={self.period}", accountant)
+        item, = [r for r in issued if all(r[k] == FIXTURE[k] for k in ("apartmentCode", "feeCode", "periodCode"))]
+        expect(item["amountVndExact"], FIXTURE["receivableAmountVndExact"], "issued amount")
+        self.rid = int(item["id"])
+        self.history = f"/receivables/{self.rid}/payments"
+        self.original = self.snapshot()
+        expect(len(self.original), 1, "DB issued snapshot")
+        self.ledger(0)
+        print("PASS TC-S3-01 | two logins, issued A101 490000, MySQL ledger empty")
+
+    def snapshot(self):
+        return sql(f"""SELECT r.* FROM receivables r JOIN apartments a ON a.id=r.apartment_id
+            JOIN billing_periods b ON b.id=r.billing_period_id JOIN fee_types f ON f.id=r.fee_type_id
+            WHERE r.id={self.rid} AND a.code='A101' AND b.period_code='2026-10'
+            AND f.code='DEMO-AREA' AND r.amount_vnd=490000 AND r.status='UNPAID'""")
+
+    def ledger(self, stage):
+        expect(self.snapshot(), self.original, "issued DB snapshot")
+        rows = sql(f"""SELECT p.id, p.amount_vnd, p.paid_after_vnd, p.receipt_code, u.username,
+                   p.client_request_id, p.recorded_at_utc, p.recorded_by, p.note
+            FROM receivable_payments p JOIN app_users u ON u.id=p.recorded_by
+            WHERE p.receivable_id={self.rid} ORDER BY p.recorded_at_utc, p.id""")
+        expect([r[1] for r in rows], STAGES[stage]["amounts"], "DB amounts")
+        expect([r[2] for r in rows], [s["paid"] for s in STAGES[1:stage+1]], "DB cumulative amounts")
+        expect([r[4] for r in rows], ["demo_ketoan"] * stage, "DB recorded by")
+        return rows
+
+    def verify(self, stage):
+        rows = self.ledger(stage)
+        for role, token in self.sessions.items():
+            balance, = [r for r in get(self.balances, token) if r["receivableId"] == self.rid]
+            for key in ("apartmentCode", "periodCode", "feeCode", "receivableAmountVndExact"):
+                expect(balance[key], FIXTURE[key], role + " " + key)
+            for key, expected in [("paidVndExact", "paid"), ("remainingVndExact", "remaining"),
+                                  ("paymentStatus", "status")]:
+                expect(balance[key], STAGES[stage][expected], role + " " + key)
+            history = get(self.history, token)
+            expect(len(history), stage, "history length")
+            for i, (entry, row) in enumerate(zip(history, rows), 1):
+                receipt = get(f"/payments/{int(row[0])}/receipt", token)
+                for data in (entry, receipt):
+                    for key, value in {"receivableId": self.rid, "paymentId": int(row[0]),
+                                       "paymentAmountVndExact": row[1], "paidAfterVndExact": row[2],
+                                       "remainingAfterVndExact": STAGES[i]["remaining"],
+                                       "receiptCode": row[3], "recordedByUsername": row[4]}.items():
+                        expect(data[key], value, key)
+                for key in ("recordedAt", "recordedBy"):
+                    expect(receipt[key], entry[key], key)
+                for key in ("apartmentCode", "periodCode", "feeCode", "receivableAmountVndExact"):
+                    expect(receipt[key], FIXTURE[key], key)
+        expect(self.ledger(stage), rows, "read leaves ledger unchanged")
+        print(f"API + MySQL | {STAGES[stage]['status']} | paid={STAGES[stage]['paid']} "
+              f"remaining={STAGES[stage]['remaining']} receipts={stage}")
+
+    def post(self, token, amount, key):
+        return request("POST", self.history, token=token, payload={"clientRequestId": key, "amountVndExact": amount})
+
+    def rejection(self, tc, token, amount, key, status, stage):
+        before = self.ledger(stage)
+        actual, data = self.post(token, amount, key)
+        expect(actual, status, tc)
+        code = {400: "VALIDATION_ERROR", 401: "UNAUTHENTICATED", 403: "FORBIDDEN",
+                409: "DUPLICATE_PAYMENT_REQUEST" if tc == "TC-S3-07" else "PAYMENT_EXCEEDS_BALANCE"}[status]
+        expect(data.get("code"), code, tc)
+        self.verify(stage)
+        expect(self.ledger(stage), before, tc + " saved payments")
+        print(f"PASS {tc} | HTTP {status} {code} | ledger unchanged")
+
+    def collect(self, amount, key, stage):
+        status, data = self.post(self.sessions["ACCOUNTANT"], amount, key)
+        expect(status, 201, "record payment")
+        self.verify(stage)
+        row = self.ledger(stage)[-1]
+        for field, value in {"paymentId": int(row[0]), "receiptCode": row[3], "paymentAmountVndExact": amount,
+                             "paidVndExact": STAGES[stage]["paid"], "remainingVndExact": STAGES[stage]["remaining"],
+                             "receivableAmountVndExact": "490000", "paymentStatus": STAGES[stage]["status"]}.items():
+            expect(data[field], value, "POST response " + field)
+        print(f"HTTP 201 | paymentId={row[0]} receipt={row[3]} amount={amount}")
+
+    def flow(self):
+        self.verify(0)
+        token = self.sessions["ACCOUNTANT"]
+        revoked = login("ACCOUNTANT")
+        logout = Request(BASE_URL + "/auth/logout", method="POST", headers={"Authorization": "Bearer " + revoked})
+        with urlopen(logout, timeout=10) as response:
+            expect(response.status, 204, "logout")
+        missing_receivable = int(sql("SELECT COALESCE(MAX(id), 0) + 1 FROM receivables")[0][0])
+        missing_payment = int(sql("SELECT COALESCE(MAX(id), 0) + 1 FROM receivable_payments")[0][0])
+        for path in (self.balances, self.history, f"/payments/{missing_payment}/receipt"):
+            for absent in (None, revoked):
+                expect(request("GET", path, token=absent)[0], 401, "read without active session")
+        for session in self.sessions.values():
+            for path in (f"/receivables/{missing_receivable}/payments", f"/payments/{missing_payment}/receipt"):
+                expect(request("GET", path, token=session)[0], 404, "missing record")
+        path = f"/receivables/{missing_receivable}/payments"
+        expect(request("POST", path, token=token, payload={
+            "clientRequestId": str(uuid4()), "amountVndExact": "1"
+        })[0], 404, "unknown receivable")
+        self.verify(0)
+        print("PASS TC-S3-11 | missing records")
+        for actor, status in ((None, 401), (revoked, 401), (self.sessions["BQL"], 403)):
+            self.rejection("TC-S3-05", actor, "300000", str(uuid4()), status, 0)
+        expect(request("POST", self.history, token=token, payload={"clientRequestId": str(uuid4())})[0],
+               400, "TC-S3-06 missing amount")
+        self.verify(0)
+        for amount in ("", "0", "-1", "1.5", 1):
+            self.rejection("TC-S3-06", token, amount, str(uuid4()), 400, 0)
+        key = str(uuid4())
+        self.collect("300000", key, 1)
+        print("PASS TC-S3-02 | first payment")
+        self.rejection("TC-S3-03", token, FIXTURE["overpayment"], str(uuid4()), 409, 1)
+        for amount in ("300000", "1"):
+            self.rejection("TC-S3-07", token, amount, key, 409, 1)
+        self.collect("190000", str(uuid4()), 2)
+        print("PASS TC-S3-04/09 | settled, both roles read two distinct receipts")
+        self.rejection("TC-S3-03", token, "1", str(uuid4()), 409, 2)
+
+    def race(self):
+        self.verify(0)
+        tokens = [self.sessions["ACCOUNTANT"], login("ACCOUNTANT")]
+        barrier = Barrier(2, timeout=10)
+
+        def collect(token):
+            key = str(uuid4())
+            barrier.wait()
+            status, data = self.post(token, "300000", key)
+            if status == 409:
+                expect(data.get("code"), "PAYMENT_EXCEEDS_BALANCE", "race conflict")
+            return status
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            expect(sorted(pool.map(collect, tokens)), [201, 409], "concurrent statuses")
+        self.verify(1)
+        print("PASS TC-S3-08 | distinct sessions and keys, one payment")
+
+    def probe(self):
+        ready = True
+        for path in (self.balances, self.history):
+            expect(request("GET", path)[0], 401, "anonymous read")
+            for role, token in self.sessions.items():
+                status = request("GET", path, token=token)[0]
+                print(f"TC-S3-10 | {role} GET {path} -> {status} (expected 200)")
+                ready = ready and status == 200
+        self.ledger(0)
+        if not ready:
+            print("PENDING TC-S3-10 | authenticated read unavailable")
+            return 2
+        self.verify(0)
+        return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=["probe", "flow", "race"])
+    mode = parser.parse_args().mode
+    url = urlsplit(BASE_URL)
+    if os.getenv("ANCU_DISPOSABLE_DEMO") != "1" or url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost"):
+        parser.error("Use an explicit disposable local Sprint 3 stack")
+    scenario = Scenario()
+    if mode == "probe":
+        return scenario.probe()
+    if mode == "flow":
+        scenario.flow()
+    else:
+        scenario.race()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

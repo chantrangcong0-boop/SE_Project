@@ -1,0 +1,78 @@
+3.3.2 | TC-S3-01/10 | 2026-12-09 Asia/Bangkok
+main=4fde39d; backend+database=023a396 (includes f3fb2d8); frontend=023a396 + components/payment from 9ae1b20
+Windows / MySQL 8.4 / JDK 25 / Chrome. Fresh private instance.
+python -B tests/api/probe_sprint3_local.py <candidate> --mysql-bin <mysql-bin>
+Private MySQL 8.4.13
+PASS TC-S3-01 | two logins, issued A101 490000, MySQL ledger empty
+TC-S3-10 | BQL GET /receivables/balances?periodId=1 -> 403 (expected 200)
+TC-S3-10 | ACCOUNTANT GET /receivables/balances?periodId=1 -> 403 (expected 200)
+TC-S3-10 | BQL GET /receivables/1/payments -> 403 (expected 200)
+TC-S3-10 | ACCOUNTANT GET /receivables/1/payments -> 403 (expected 200)
+PENDING TC-S3-10 | authenticated read unavailable
+PASS TC-S3-01 UI | demo_ketoan | 2026-10 / DEMO-AREA / A101 / 490000
+PASS TC-S3-01 UI | demo_bql | 2026-10 / DEMO-AREA / A101 / 490000
+PASS SQL fixture only | 190000 | 0 | PT-QA-1	300000	300000	190000 | PT-QA-2	190000	490000	0 | 0
+exit=2
+3.3.2 flow | 2026-12-09 Asia/Bangkok | 023a396 + 24d9ec7 + form 9ae1b20
+Private MySQL 8.4.13
+PASS TC-S3-01 | two logins, issued A101 490000, MySQL ledger empty
+TC-S3-10 | BQL GET /receivables/balances?periodId=1 -> 200 (expected 200)
+TC-S3-10 | ACCOUNTANT GET /receivables/balances?periodId=1 -> 200 (expected 200)
+TC-S3-10 | BQL GET /receivables/1/payments -> 200 (expected 200)
+TC-S3-10 | ACCOUNTANT GET /receivables/1/payments -> 200 (expected 200)
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+PASS TC-S3-01 UI | demo_ketoan | 2026-10 / DEMO-AREA / A101 / 490000
+PASS TC-S3-01 UI | demo_bql | 2026-10 / DEMO-AREA / A101 / 490000
+PASS SQL fixture only | 190000 | 0 | PT-QA-1	300000	300000	190000 | PT-QA-2	190000	490000	0 | 0
+PASS TC-S3-01 | two logins, issued A101 490000, MySQL ledger empty
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+PASS TC-S3-11 | missing records
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+PASS TC-S3-05 | HTTP 401 UNAUTHENTICATED | ledger unchanged
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+PASS TC-S3-05 | HTTP 401 UNAUTHENTICATED | ledger unchanged
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+PASS TC-S3-05 | HTTP 403 FORBIDDEN | ledger unchanged
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+PASS TC-S3-06 | HTTP 400 VALIDATION_ERROR | ledger unchanged
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+PASS TC-S3-06 | HTTP 400 VALIDATION_ERROR | ledger unchanged
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+PASS TC-S3-06 | HTTP 400 VALIDATION_ERROR | ledger unchanged
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+PASS TC-S3-06 | HTTP 400 VALIDATION_ERROR | ledger unchanged
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+PASS TC-S3-06 | HTTP 400 VALIDATION_ERROR | ledger unchanged
+API + MySQL | PARTIALLY_PAID | paid=300000 remaining=190000 receipts=1
+HTTP 201 | paymentId=3 receipt=PT-720be34d-2789-4cb7-b69e-b11479672ed9 amount=300000
+PASS TC-S3-02 | first payment
+API + MySQL | PARTIALLY_PAID | paid=300000 remaining=190000 receipts=1
+PASS TC-S3-03 | HTTP 409 PAYMENT_EXCEEDS_BALANCE | ledger unchanged
+API + MySQL | PARTIALLY_PAID | paid=300000 remaining=190000 receipts=1
+PASS TC-S3-07 | HTTP 409 DUPLICATE_PAYMENT_REQUEST | ledger unchanged
+API + MySQL | PARTIALLY_PAID | paid=300000 remaining=190000 receipts=1
+PASS TC-S3-07 | HTTP 409 DUPLICATE_PAYMENT_REQUEST | ledger unchanged
+API + MySQL | PAID | paid=490000 remaining=0 receipts=2
+HTTP 201 | paymentId=4 receipt=PT-f99cc1f2-c0ba-41e9-9ed2-1da8b7ade20f amount=190000
+PASS TC-S3-04/09 | settled, both roles read two distinct receipts
+API + MySQL | PAID | paid=490000 remaining=0 receipts=2
+PASS TC-S3-03 | HTTP 409 PAYMENT_EXCEEDS_BALANCE | ledger unchanged
+exit=0
+3.3.2 race | 2026-12-09 Asia/Bangkok | 023a396 + 24d9ec7 + form 9ae1b20
+Private MySQL 8.4.13
+PASS TC-S3-01 | two logins, issued A101 490000, MySQL ledger empty
+TC-S3-10 | BQL GET /receivables/balances?periodId=1 -> 200 (expected 200)
+TC-S3-10 | ACCOUNTANT GET /receivables/balances?periodId=1 -> 200 (expected 200)
+TC-S3-10 | BQL GET /receivables/1/payments -> 200 (expected 200)
+TC-S3-10 | ACCOUNTANT GET /receivables/1/payments -> 200 (expected 200)
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+PASS TC-S3-01 UI | demo_ketoan | 2026-10 / DEMO-AREA / A101 / 490000
+PASS TC-S3-01 UI | demo_bql | 2026-10 / DEMO-AREA / A101 / 490000
+PASS SQL fixture only | 190000 | 0 | PT-QA-1	300000	300000	190000 | PT-QA-2	190000	490000	0 | 0
+PASS TC-S3-01 | two logins, issued A101 490000, MySQL ledger empty
+API + MySQL | UNPAID | paid=0 remaining=490000 receipts=0
+API + MySQL | PARTIALLY_PAID | paid=300000 remaining=190000 receipts=1
+PASS TC-S3-08 | distinct sessions and keys, one payment
+exit=0
