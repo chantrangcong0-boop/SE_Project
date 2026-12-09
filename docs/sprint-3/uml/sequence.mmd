@@ -1,0 +1,31 @@
+sequenceDiagram
+    actor User as BQL / Kế toán
+    participant UI as UI công nợ / biên nhận
+    participant Security as Spring Security + BearerTokenFilter
+    participant Controller as PaymentReadController
+    participant Service as PaymentReadService
+    participant DB as MySQL qua JdbcTemplate
+
+    User->>UI: Chọn kỳ, khoản hoặc giao dịch
+    UI->>Security: GET /api/v1/... (Bearer)
+    alt Thiếu hoặc hết hiệu lực phiên
+        Security-->>UI: 401 UNAUTHENTICATED
+    else Vai trò bị từ chối
+        Security-->>UI: 403 FORBIDDEN
+    else BQL hoặc Kế toán (matcher GET đã tích hợp)
+        Security->>Controller: Chuyển yêu cầu tới route khớp
+        alt Công nợ theo kỳ
+            Controller->>Service: balances(periodId)
+            Service->>DB: Kiểm kỳ, lấy snapshot và SUM theo khoản
+        else Lịch sử theo khoản
+            Controller->>Service: history(receivableId)
+            Service->>DB: Kiểm khoản, đọc giao dịch theo thời điểm và ID
+        else Biên nhận theo giao dịch
+            Controller->>Service: receipt(paymentId)
+            Service->>DB: Đọc giao dịch, khoản gốc và paid_after_vnd
+        end
+        DB-->>Service: Dữ liệu truy vấn
+        Service-->>Controller: Balance / HistoryEntry / Receipt hoặc ApiException
+        Controller-->>UI: 200 JSON hoặc lỗi 400/404
+    end
+    UI-->>User: Hiện dữ liệu hoặc thông báo lỗi
