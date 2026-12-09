@@ -9,6 +9,20 @@ import org.junit.jupiter.api.Test;
 
 class FeeCalculationTest {
     @Test
+    void rejectsMissingAndUnknownCalculationMethods() {
+        assertEquals("calculationMethod", assertThrows(ApiException.class,
+                () -> FeeCalculation.amount(null, BigDecimal.ONE, null)).getField());
+        assertEquals("calculationMethod", assertThrows(ApiException.class,
+                () -> FeeCalculation.amount("unknown", BigDecimal.ONE, null)).getField());
+    }
+
+    @Test
+    void fixedStrategyRejectsFractionalVnd() {
+        assertEquals("amountVnd", assertThrows(ApiException.class,
+                () -> FeeCalculation.amount("fixed", new BigDecimal("1.50"), null)).getField());
+    }
+
+    @Test
     void tc201FixedUsesConfiguredVndRegardlessOfArea() {
         assertEquals(new BigDecimal("120000"), FeeCalculation.amount("fixed", new BigDecimal("120000"), null));
         assertEquals(new BigDecimal("93000"), FeeCalculation.amount("fixed", new BigDecimal("93000"),
