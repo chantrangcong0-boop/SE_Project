@@ -1,0 +1,106 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="55g_ODm0-sGcRodtph86">
+    <mxGraphModel dx="1553" dy="653" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=center;" value="AN CƯ - WIREFRAME SPRINT 3" vertex="1">
+          <mxGeometry height="40" width="1200" x="20" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;fontSize=13;align=center;" value="3.2.2.c | Lưu Thùy Dương | Dữ liệu minh họa theo PR #18 và #21" vertex="1">
+          <mxGeometry height="30" width="1200" x="20" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="t1" parent="1" style="text;html=1;fontSize=16;fontStyle=1;align=center;" value="1. FORM GHI NHẬN THANH TOÁN" vertex="1">
+          <mxGeometry height="40" width="580" x="20" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" parent="1" style="text;html=1;fontSize=16;fontStyle=1;align=center;" value="2. LỊCH SỬ VÀ BIÊN NHẬN" vertex="1">
+          <mxGeometry height="40" width="580" x="640" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="frame1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#888888;" value="" vertex="1">
+          <mxGeometry height="580" width="580" x="20" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="frame2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#888888;" value="" vertex="1">
+          <mxGeometry height="580" width="580" x="640" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="f1header" parent="1" style="text;html=1;fontSize=20;fontStyle=1;align=left;verticalAlign=middle;" value="Ghi nhận thanh toán" vertex="1">
+          <mxGeometry height="40" width="500" x="40" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="f1info" parent="1" style="text;html=1;fontSize=14;align=left;verticalAlign=middle;" value="Căn hộ: A101&lt;br&gt;Kỳ thu: 2026-10 | Phí: DEMO-AREA&lt;br&gt;Vai trò: Kế toán" vertex="1">
+          <mxGeometry height="80" width="540" x="40" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="amount1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#F5F5F5;strokeColor=#AAAAAA;" value="Phải thu&lt;br&gt;&lt;b&gt;490.000 đ&lt;/b&gt;" vertex="1">
+          <mxGeometry height="80" width="170" x="40" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="amount2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#F5F5F5;strokeColor=#AAAAAA;" value="Đã thu&lt;br&gt;&lt;b&gt;300.000 đ&lt;/b&gt;" vertex="1">
+          <mxGeometry height="80" width="170" x="225" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="amount3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#F5F5F5;strokeColor=#AAAAAA;" value="Còn nợ&lt;br&gt;&lt;b&gt;190.000 đ&lt;/b&gt;" vertex="1">
+          <mxGeometry height="80" width="170" x="410" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="status1" parent="1" style="text;html=1;fontSize=13;align=left;" value="Trạng thái: Thu một phần (PARTIALLY_PAID)" vertex="1">
+          <mxGeometry height="30" width="540" x="40" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="moneylabel" parent="1" style="text;html=1;fontSize=14;align=left;fontStyle=1;" value="Số tiền thu (VNĐ) *" vertex="1">
+          <mxGeometry height="25" width="540" x="40" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="moneyinput" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fontSize=15;strokeColor=#B85450;fillColor=#FFFFFF;" value="200000" vertex="1">
+          <mxGeometry height="40" width="540" x="40" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="err" parent="1" style="text;html=1;fontSize=13;fontColor=#B85450;align=left;" value="Số tiền thu vượt quá số còn nợ." vertex="1">
+          <mxGeometry height="30" width="540" x="40" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="notelabel" parent="1" style="text;html=1;fontSize=14;align=left;" value="Ghi chú (không bắt buộc)" vertex="1">
+          <mxGeometry height="25" width="540" x="40" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="noteinput" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#AAAAAA;" value="Thu lần 2" vertex="1">
+          <mxGeometry height="40" width="540" x="40" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="cancel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AAAAAA;fontSize=14;" value="Hủy" vertex="1">
+          <mxGeometry height="40" width="100" x="300" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="submit" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DDDDDD;strokeColor=#AAAAAA;fontColor=#777777;fontSize=14;" value="Xác nhận thu" vertex="1">
+          <mxGeometry height="40" width="170" x="410" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="disabled" parent="1" style="text;html=1;fontSize=12;align=left;" value="Nút xác nhận bị vô hiệu hóa khi dữ liệu không hợp lệ." vertex="1">
+          <mxGeometry height="25" width="540" x="40" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="f2header" parent="1" style="text;html=1;fontSize=20;fontStyle=1;align=left;" value="Lịch sử thanh toán - A101" vertex="1">
+          <mxGeometry height="40" width="540" x="660" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="f2info" parent="1" style="text;html=1;fontSize=14;align=left;" value="2026-10 | DEMO-AREA | Đã thanh toán đủ&lt;br&gt;Công nợ hiện tại: 0 đ" vertex="1">
+          <mxGeometry height="50" width="540" x="660" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="tableheader" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#EEEEEE;strokeColor=#AAAAAA;align=left;spacingLeft=12;fontSize=14;" value="Mã biên nhận          Số tiền             Thao tác" vertex="1">
+          <mxGeometry height="35" width="540" x="660" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="row1" parent="1" style="whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#F0F0F0;strokeColor=#AAAAAA;fontSize=14;" value="PT-DEMO-01           300.000 đ          Xem" vertex="1">
+          <mxGeometry height="40" width="540" x="660" y="295" as="geometry" />
+        </mxCell>
+        <mxCell id="row2" parent="1" style="whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#AAAAAA;fontSize=14;" value="PT-DEMO-02           190.000 đ          Xem" vertex="1">
+          <mxGeometry height="40" width="540" x="660" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="receipt" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="310" width="540" x="660" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="rheader" parent="1" style="text;html=1;fontSize=17;fontStyle=1;align=center;" value="BIÊN NHẬN PT-DEMO-01" vertex="1">
+          <mxGeometry height="30" width="500" x="680" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="rinfo" parent="1" style="text;html=1;fontSize=14;align=left;verticalAlign=top;" value="A101 | 2026-10 | DEMO-AREA&lt;br&gt;&lt;br&gt;Số gốc: 490.000 đ&lt;br&gt;Tiền lần thu: 300.000 đ&lt;br&gt;Đã thu sau lần này: 300.000 đ&lt;br&gt;&lt;b&gt;Còn nợ sau lần này: 190.000 đ&lt;/b&gt;&lt;br&gt;&lt;br&gt;Người ghi: demo_ketoan&lt;br&gt;Thời điểm (UTC): 20/10/2026 03:00&lt;br&gt;Ghi chú: Thu lần 1" vertex="1">
+          <mxGeometry height="215" width="500" x="680" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="close" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AAAAAA;fontSize=14;" value="Đóng" vertex="1">
+          <mxGeometry height="30" width="100" x="1080" y="655" as="geometry" />
+        </mxCell>
+        <mxCell id="ac1" parent="1" style="text;html=1;fontSize=13;align=left;verticalAlign=top;" value="AC-S3-01.1 đến AC-S3-01.7&lt;br&gt;Chỉ Kế toán được ghi thu.&lt;br&gt;Backend vẫn phải kiểm quyền, số tiền và số dư mới nhất." vertex="1">
+          <mxGeometry height="70" width="580" x="20" y="735" as="geometry" />
+        </mxCell>
+        <mxCell id="ac2" parent="1" style="text;html=1;fontSize=13;align=left;verticalAlign=top;" value="AC-S3-02.1, AC-S3-03.1 đến 03.3, AC-S3-04.1 đến 04.3&lt;br&gt;BQL và Kế toán được đọc theo quyền demo đề xuất.&lt;br&gt;Biên nhận lần 1 vẫn giữ số còn nợ 190.000 đ." vertex="1">
+          <mxGeometry height="70" width="580" x="640" y="735" as="geometry" />
+        </mxCell>
+        <mxCell id="footer" parent="1" style="text;html=1;fontSize=12;fontStyle=1;align=center;" value="DỰ THẢO - WIREFRAME MINH HỌA, KHÔNG PHẢI UI ĐÃ TRIỂN KHAI" vertex="1">
+          <mxGeometry height="25" width="1200" x="20" y="810" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

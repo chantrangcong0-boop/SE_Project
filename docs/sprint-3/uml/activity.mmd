@@ -1,0 +1,54 @@
+%% Sprint 3 - Activity Diagram
+%% Task: 3.2.2.c
+%% Author: Luu Thuy Duong
+%% Source: PR #18, PR #21
+%% Use Case: UC-S3-01
+%% Acceptance: AC-S3-01.1 to AC-S3-01.7
+%% Draft - pending demo approval
+
+flowchart TD
+    S(( )) --> A["Chọn khoản phải thu"]
+    A --> B["Kiểm tra phiên và quyền ghi thu"]
+    B --> C{"Phiên hợp lệ?"}
+
+    C -->|Không| E1["401 - Yêu cầu đăng nhập"]
+    C -->|Có| D{"Là Kế toán?"}
+
+    D -->|Không| E2["403 - Không có quyền ghi"]
+    D -->|Có| F["Nhập số tiền và xác nhận"]
+
+    F --> G{"Dữ liệu hợp lệ?"}
+    G -->|Không| E3["400 - Dữ liệu không hợp lệ"]
+    G -->|Có| H{"Khoản tồn tại?"}
+
+    H -->|Không| E4["404 - Không tìm thấy khoản"]
+    H -->|Có| I["Mở giao dịch DB và khóa khoản"]
+
+    I --> J{"Trùng mã yêu cầu?"}
+    J -->|Có| E5["409 - Trùng yêu cầu"]
+    J -->|Không| K["Đọc lại số còn nợ"]
+
+    K --> L{"Tiền thu vượt nợ?"}
+    L -->|Có| E6["409 - Vượt số còn nợ"]
+    L -->|Không| M["Lưu giao dịch và dữ liệu biên nhận"]
+
+    M --> N{"Ghi thành công?"}
+    N -->|Không| E7["Rollback và báo lỗi"]
+    N -->|Có| O["Commit - HTTP 201"]
+
+    O --> P["Tải lại công nợ và lịch sử"]
+    P --> Q["Có thể xem biên nhận"]
+
+    E5 --> R["Kết thúc giao dịch không ghi dữ liệu"]
+    E6 --> R
+    R --> T["Thông báo lỗi và đối chiếu dữ liệu"]
+    E7 --> T
+
+    E1 --> Z((( )))
+    E2 --> Z
+    E3 --> Z
+    E4 --> Z
+    T --> Z
+    Q --> Z
+
+    style S fill:#222,stroke:#222
