@@ -1,0 +1,67 @@
+classDiagram
+    direction LR
+
+    class PaymentReadController {
+        -PaymentReadService service
+        ~balances(Long periodId) List~Balance~
+        ~history(Long receivableId) List~HistoryEntry~
+        ~receipt(Long paymentId) Receipt
+    }
+
+    class PaymentReadService {
+        -JdbcTemplate jdbc
+        +balances(Long periodId) List~Balance~
+        +history(Long receivableId) List~HistoryEntry~
+        +receipt(Long paymentId) Receipt
+    }
+
+    class Balance {
+        <<record>>
+        long receivableId
+        String receivableAmountVndExact
+        String paidVndExact
+        String remainingVndExact
+        PaymentStatus paymentStatus
+    }
+
+    class HistoryEntry {
+        <<record>>
+        long paymentId
+        long receivableId
+        String receiptCode
+        String paymentAmountVndExact
+        String paidAfterVndExact
+        String remainingAfterVndExact
+        Instant recordedAt
+    }
+
+    class Receipt {
+        <<record>>
+        long paymentId
+        long receivableId
+        String receiptCode
+        String apartmentCode
+        String periodCode
+        String feeCode
+        String receivableAmountVndExact
+        String paidAfterVndExact
+        String remainingAfterVndExact
+    }
+
+    class PaymentStatus {
+        <<enumeration>>
+        UNPAID
+        PARTIALLY_PAID
+        PAID
+    }
+
+    class JdbcTemplate
+    class ApiException
+
+    PaymentReadController --> PaymentReadService
+    PaymentReadService --> JdbcTemplate : SELECT
+    PaymentReadService ..> Balance : trả số dư
+    PaymentReadService ..> HistoryEntry : trả lịch sử
+    PaymentReadService ..> Receipt : trả biên nhận
+    PaymentReadService ..> ApiException : báo lỗi
+    Balance --> PaymentStatus
