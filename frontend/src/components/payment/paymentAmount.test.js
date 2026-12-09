@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isUnresolvedFailure, newPaymentRequestId, startPaymentAttempt, validatePaymentAmount } from './paymentAmount.js'
+import {
+  isAlreadyRecorded, isOverBalance, isUnresolvedFailure, newPaymentRequestId, settleAttempt, startPaymentAttempt,
+  validatePaymentAmount,
+} from './paymentAmount.js'
 
 // Sample (fake) A101 balances from the Sprint 3 draft: 490000 -> pay 300000 -> 190000 left -> pay 190000 -> 0.
 const FRESH = '490000'
@@ -58,6 +61,17 @@ test('amount validation reports an unusable remaining balance instead of guessin
   }
 })
 
+test('amount validation only sends values the write API accepts and stops at its 18 digit limit', () => {
+  const apiAmount = /^[1-9][0-9]{0,17}$/ // PaymentWriteController AMOUNT, docs/sprint-3/payment-api.md
+  const max = '9'.repeat(18)
+  assert.deepEqual(validatePaymentAmount(max, max), { ok: true, amountVndExact: max })
+  for (const [input, remaining] of [['300000', FRESH], ['0190000', AFTER_FIRST], ['1', '1'], [max, max]]) {
+    assert.match(validatePaymentAmount(input, remaining).amountVndExact, apiAmount)
+  }
+  assert.equal(codeOf('1' + '0'.repeat(18), max), 'EXCEEDS_REMAINING')
+  assert.equal(codeOf('1', '1' + '0'.repeat(18)), 'REMAINING_UNAVAILABLE')
+})
+
 test('the A101 demo sequence validates as 300000, then 200000 blocked, then 190000', () => {
   assert.equal(codeOf('300000', FRESH), 'OK')
   assert.equal(codeOf('200000', AFTER_FIRST), 'EXCEEDS_REMAINING')
@@ -74,6 +88,7 @@ test('request ids use randomUUID when available and getRandomValues otherwise, w
     assert.ok(id.length <= 128)
     assert.equal(id, id.trim())
     assert.match(id, /^req-[0-9a-f-]+$/)
+    assert.match(id, /^[A-Za-z0-9_-]{1,128}$/) // PaymentWriteController REQUEST_ID
   }
   assert.notEqual(newPaymentRequestId(), newPaymentRequestId())
 })
@@ -100,10 +115,40 @@ test('a new confirmation gets a new request id, a retry of an unresolved attempt
   assert.equal(afterDefiniteRejection.clientRequestId, 'req-test-3')
 })
 
-test('only a definite 4xx rejection other than 409 proves the payment was not recorded', () => {
-  for (const status of [400, 401, 403, 404, 422]) assert.equal(isUnresolvedFailure({ status }), false, String(status))
-  for (const status of [409, 500, 502, 503, 0]) assert.equal(isUnresolvedFailure({ status }), true, String(status))
-  assert.equal(isUnresolvedFailure(new TypeError('Failed to fetch')), true)
-  assert.equal(isUnresolvedFailure(undefined), true)
-  assert.equal(isUnresolvedFailure({ status: '400' }), true)
+const DUPLICATE = { status: 409, code: 'DUPLICATE_PAYMENT_REQUEST' }
+const OVER_BALANCE = { status: 409, code: 'PAYMENT_EXCEEDS_BALANCE' }
+
+test('failures are told apart by the real API codes: duplicate means recorded, over balance means not recorded', () => {
+  assert.equal(isAlreadyRecorded(DUPLICATE), true)
+  assert.equal(isAlreadyRecorded(OVER_BALANCE), false)
+  assert.equal(isOverBalance(OVER_BALANCE), true)
+  assert.equal(isOverBalance(DUPLICATE), false)
+  for (const other of [null, undefined, new TypeError('Failed to fetch'), { status: 500, code: DUPLICATE.code },
+    { status: 400, code: DUPLICATE.code }, { status: 409 }]) {
+    assert.equal(isAlreadyRecorded(other), false)
+    assert.equal(isOverBalance(other), false)
+  }
+})
+
+test('the outcome is unknown only after a network error, a 5xx or a 409 the form does not recognise', () => {
+  for (const known of [DUPLICATE, OVER_BALANCE, { status: 400, code: 'VALIDATION_ERROR' },
+    { status: 401, code: 'UNAUTHENTICATED' }, { status: 403, code: 'FORBIDDEN' },
+    { status: 404, code: 'RECEIVABLE_NOT_FOUND' }, { status: 422 }]) {
+    assert.equal(isUnresolvedFailure(known), false, JSON.stringify(known))
+  }
+  for (const unknown of [{ status: 500 }, { status: 502 }, { status: 503 }, { status: 0 }, { status: 409 },
+    { status: 409, code: 'SOMETHING_NEW' }, new TypeError('Failed to fetch'), undefined, { status: '400' }]) {
+    assert.equal(isUnresolvedFailure(unknown), true, String(unknown?.status))
+  }
+})
+
+test('after a failure the attempt is kept only while the outcome is unknown', () => {
+  const attempt = { amountVndExact: '300000', clientRequestId: 'req-test-1', unresolved: false }
+  assert.deepEqual(settleAttempt(attempt, new TypeError('Failed to fetch')), { ...attempt, unresolved: true })
+  assert.deepEqual(settleAttempt(attempt, { status: 503 }), { ...attempt, unresolved: true })
+  // Already recorded, not recorded, or rejected outright: the next confirmation starts a new attempt.
+  for (const error of [DUPLICATE, OVER_BALANCE, { status: 403, code: 'FORBIDDEN' }]) {
+    assert.equal(settleAttempt(attempt, error), null, JSON.stringify(error))
+  }
+  assert.equal(settleAttempt(null, new TypeError('Failed to fetch')), null)
 })

@@ -1,18 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { BillingNotice } from '../BillingFields.jsx'
 import { money } from '../billingPresentation.js'
-import { isUnresolvedFailure, startPaymentAttempt, validatePaymentAmount } from './paymentAmount.js'
+import {
+  isAlreadyRecorded, isOverBalance, isUnresolvedFailure, settleAttempt, startPaymentAttempt, validatePaymentAmount,
+} from './paymentAmount.js'
 
 // Draft Sprint 3 payment form (task 3.1.3.a). It records nothing itself and is not wired to any page or
-// endpoint yet: the caller shows it only for an accountant, passes balances shaped like the draft read
-// response, and sends the payment in `onSubmit({ amountVndExact, clientRequestId, signal })`. The promise
-// it returns decides the outcome. Field names and rules follow the pending Sprint 3 drafts, not a final contract.
+// endpoint yet: the caller shows it only for an accountant, passes balances shaped like the read response,
+// and sends the payment in `onSubmit({ amountVndExact, clientRequestId, signal })`, which maps to
+// POST /api/v1/receivables/{id}/payments (docs/sprint-3/payment-api.md, v0 pending team review). The promise
+// it returns decides the outcome: resolve closes the form, a rejection is shown here.
+// When the API answers 409 DUPLICATE_PAYMENT_REQUEST (an earlier try was recorded) or 409
+// PAYMENT_EXCEEDS_BALANCE, the caller should reload the balances before rethrowing so `receivable` is fresh.
 //
 // receivable: { apartmentCode, periodCode, feeCode, receivableAmountVndExact, paidVndExact, remainingVndExact }
 export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
   const ids = useId()
   const dialog = useRef(null)
   const input = useRef(null)
+  const closeButton = useRef(null)
   const inFlight = useRef(null)
   const attempt = useRef(null)
   const [amount, setAmount] = useState('')
@@ -69,13 +75,18 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
       closeDialog()
     } catch (error) {
       if (controller.signal.aborted) return
-      attempt.current = current && isUnresolvedFailure(error) ? { ...current, unresolved: true } : null
+      attempt.current = settleAttempt(current, error)
       setFailure(error)
     } finally {
       inFlight.current = null
       if (!controller.signal.aborted) setPending(false)
     }
   }
+
+  const recorded = isAlreadyRecorded(failure)
+  const unresolved = !!failure && isUnresolvedFailure(failure)
+  // The submit button disappears once a duplicate shows the payment is already recorded; keep keyboard focus.
+  useEffect(() => { if (recorded) closeButton.current?.focus() }, [recorded])
 
   return (
     <dialog ref={dialog} className="billing-dialog" aria-labelledby={receivable ? `${ids}-title` : undefined}
@@ -93,23 +104,32 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
         <div className="input-group billing-field">
           <label htmlFor={`${ids}-amount`}>Số tiền thu (đồng)</label>
           <input id={`${ids}-amount`} ref={input} name="amount" type="text" inputMode="numeric" autoComplete="off"
-            autoFocus value={amount} disabled={pending} aria-invalid={problem ? true : undefined}
+            autoFocus value={amount} disabled={pending || recorded} aria-invalid={problem ? true : undefined}
             aria-describedby={`${ids}-hint${problem ? ` ${ids}-problem` : ''}`}
             onChange={(event) => { setAmount(event.target.value); setProblem(null) }} />
           <small id={`${ids}-hint`}>Chỉ nhập chữ số, ví dụ 190000. Không vượt số còn nợ.</small>
           {problem && <span className="field-error" id={`${ids}-problem`} role="alert">{problem.message}</span>}
         </div>
-        {failure && <BillingNotice error={failure} />}
-        {failure && isUnresolvedFailure(failure) && <p>
+        {recorded
+          ? <BillingNotice>Lần thu này đã được ghi trước đó. Đừng thu lại: hãy tải lại số dư và lịch sử để xem biên nhận.</BillingNotice>
+          : failure && <BillingNotice error={failure} />}
+        {unresolved && <p>
           Chưa chắc lần thu này đã được ghi. Hãy kiểm lại lịch sử và số còn nợ. Nếu thu lại đúng số tiền này,
           hệ thống dùng lại cùng mã yêu cầu để tránh ghi hai lần.
         </p>}
+        {isOverBalance(failure) && <p>
+          Chưa có khoản nào được ghi. Số còn nợ có thể vừa thay đổi, hãy kiểm tra lại số còn nợ rồi nhập lại.
+        </p>}
         <div className="billing-actions">
-          <button type="button" className="button button--secondary" disabled={pending}
-            onClick={closeDialog}>Hủy</button>
-          <button type="submit" className="button button--primary" disabled={pending}>
-            {pending ? 'Đang ghi nhận…' : 'Xác nhận thu'}
-          </button>
+          {recorded
+            ? <button type="button" ref={closeButton} className="button button--primary" onClick={closeDialog}>Đóng</button>
+            : <>
+              <button type="button" className="button button--secondary" disabled={pending}
+                onClick={closeDialog}>Hủy</button>
+              <button type="submit" className="button button--primary" disabled={pending}>
+                {pending ? 'Đang ghi nhận…' : 'Xác nhận thu'}
+              </button>
+            </>}
         </div>
       </form>}
     </dialog>
