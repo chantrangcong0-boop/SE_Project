@@ -41,6 +41,7 @@ rule must not be described as final.
   never do money arithmetic in floating point.
 - If an input that affects amounts is added, include it in the preview key and extend
   the stale-preview test.
-- Payments, cancellation and balances are not designed. A new status or write path
-  needs accepted requirements, a migration and grants first.
+- Migration 08 adds payment history with an append-only application grant. The
+  payment API, cancellation and payment status need accepted rules before wiring
+  runtime behavior. See [Sprint 3 data design](../../docs/sprint-3/data-design.md).
 - Concurrency and constraint claims need disposable MySQL, not H2 alone.

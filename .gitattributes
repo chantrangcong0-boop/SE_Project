@@ -1,2 +1,4 @@
 backend/mvnw text eol=lf
 scripts/smoke-image.sh text eol=lf
+scripts/provision-docker-demo.sh text eol=lf
+tests/db/verify-sprint3-payments.sh text eol=lf
