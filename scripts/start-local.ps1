@@ -122,6 +122,7 @@ if ($activeColumn -eq '0') {
     $null = Invoke-LocalSql (Read-DemoSql '07_account_active.sql')
 }
 $null = Invoke-LocalSql (Read-DemoSql '05_sprint2_receivables.sql')
+$null = Invoke-LocalSql (Read-DemoSql '08_sprint3_payments.sql')
 if ((Invoke-LocalSql "SELECT (SELECT COUNT(*) FROM $database.apartments) + (SELECT COUNT(*) FROM $database.roles);") -eq '0') {
     $seed = Get-Content -LiteralPath (Join-Path $projectRoot 'database\02_seed_demo.sql') -Raw -Encoding UTF8
     $null = Invoke-LocalSql ($seed.Replace('an_cu_sprint1', $database))
@@ -134,7 +135,7 @@ if ((Invoke-LocalSql "SELECT COUNT(*) FROM $database.app_users;") -eq '0') {
 if ((Invoke-LocalSql "SELECT (SELECT COUNT(*) FROM $database.fee_types) + (SELECT COUNT(*) FROM $database.billing_periods);") -eq '0') {
     $null = Invoke-LocalSql (Read-DemoSql '06_seed_sprint2_demo.sql')
 }
-Write-Output "DATABASE: initialized $database with Sprint 2 billing and authentication schema."
+Write-Output "DATABASE: initialized $database with billing, authentication and Sprint 3 payment schema."
 
 # Least-privilege application identity. Root credentials are never persisted.
 $secretDirectory = Join-Path $env:LOCALAPPDATA 'AnCuLocal'
@@ -170,6 +171,7 @@ GRANT INSERT, UPDATE ON $database.billing_periods TO $grant;
 GRANT INSERT, UPDATE, DELETE ON $database.billing_period_fees TO $grant;
 GRANT INSERT, DELETE ON $database.billing_targets TO $grant;
 GRANT INSERT ON $database.receivables TO $grant;
+GRANT INSERT ON $database.receivable_payments TO $grant;
 "@
 $credential = $applicationCredential
 $null = Invoke-LocalSql "SELECT COUNT(*) FROM $database.apartments;"

@@ -38,12 +38,15 @@ Mở MySQL Workbench và chạy các file theo thứ tự:
 1. database/01_schema.sql
 2. database/05_sprint2_receivables.sql
 3. database/07_account_active.sql
+4. database/08_sprint3_payments.sql
 
 Database sử dụng: an_cu_sprint1
 
 Để chạy demo trên Windows, đặt `AN_CU_BQL_PASSWORD` và `AN_CU_ACCOUNTANT_PASSWORD` trong phiên PowerShell từ dữ liệu bạn tự đặt. Mỗi mật khẩu cần ít nhất 12 ký tự, tối đa 72 byte UTF-8. Sau khi build backend và cài npm dependencies, chạy `scripts/start-local.ps1 -DbUser root`. Script tạo DB riêng `an_cu_local_demo`, nạp dữ liệu mẫu và băm mật khẩu của hai tài khoản. [Chạy smoke test với Docker](docs/CI_CD.md#chạy-lại-trên-máy-có-docker)
 
 Với DB hiện có, chọn đúng schema và áp dụng migration 07 một lần trước khi chạy bản backend mới. Hai tài khoản demo cũ cần đổi mật khẩu trước khi kích hoạt lại.
+
+Với DB đã có schema Sprint 2, áp dụng migration 08 sau 05 và 07. [Thiết kế dữ liệu, quyền và fixture Sprint 3](docs/sprint-3/data-design.md).
 
 ## 6. Chạy Backend
 

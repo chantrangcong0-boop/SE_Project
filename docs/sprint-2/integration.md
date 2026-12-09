@@ -2,7 +2,7 @@
 
 ## Dựng bản demo
 
-1. Dùng MySQL 8.0.16+, JDK 25 và Node.js theo [README](../../README.md). Bản demo Windows dùng DB riêng `an_cu_local_demo` do `scripts/start-local.ps1` tạo. Script áp dụng schema 01, migration 05 và 07, nạp seed 02 và 06 khi chưa có dữ liệu, rồi tạo hai tài khoản từ mật khẩu người chạy cung cấp.
+1. Dùng MySQL 8.0.16+, JDK 25 và Node.js theo [README](../../README.md). Bản demo Windows dùng DB riêng `an_cu_local_demo` do `scripts/start-local.ps1` tạo. Script áp dụng schema 01 và migration 05, 07, 08, nạp seed 02 và 06 khi chưa có dữ liệu, rồi tạo hai tài khoản từ mật khẩu người chạy cung cấp.
 2. Tài khoản ứng dụng cần `SELECT` trên DB đã chọn. Bổ sung quyền theo bảng bên dưới. Tài khoản quản trị schema dùng riêng. Không đưa mật khẩu DB vào mã nguồn hoặc minh chứng.
 3. Từ `backend`, chạy `mvnw.cmd -B verify`, đặt `DB_URL`, `DB_USER`, `DB_PASSWORD`, rồi chạy `java -jar target/backend-0.0.1-SNAPSHOT.jar`. Vite chuyển tiếp `/api` tới backend cổng 8080.
 4. Từ `frontend`, chạy `npm ci`, đặt `$env:VITE_APARTMENT_DATA_SOURCE = 'api'`, chạy `npm run dev`, rồi mở `http://localhost:5173`. Đăng nhập bằng hai tài khoản tổng hợp do runner tạo. [Cách tạo môi trường và tài khoản](../../README.md#5-thiết-lập-database)
@@ -15,8 +15,9 @@
 | `billing_period_fees` | `INSERT, UPDATE, DELETE`. `UPDATE` cho phép khóa hàng khi phát hành. |
 | `billing_targets` | `INSERT, DELETE` |
 | `receivables` | `INSERT` |
+| `receivable_payments` (sau migration 08) | `INSERT`. [Quyền và thiết kế dữ liệu Sprint 3](../sprint-3/data-design.md) |
 
-`start-local.ps1` tự áp dụng các quyền trên cho tài khoản ứng dụng của DB demo. Quản trị viên áp dụng migration 07 một lần trên DB hiện có trước khi nâng backend.
+`start-local.ps1` tự áp dụng các quyền trên cho tài khoản ứng dụng của DB demo. Quản trị viên áp dụng migration 07 một lần trên DB chưa có migration này và áp dụng 08 sau khi đã có 05 và 07.
 
 ## Đường tích hợp và nghiệm thu
 

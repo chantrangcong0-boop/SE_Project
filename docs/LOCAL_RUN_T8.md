@@ -84,7 +84,7 @@ ExecutionPolicy ở lệnh trên chỉ áp dụng cho tiến trình con, không 
 Runner mở hộp thoại nhập kín credentials trên desktop; đây là tài khoản MySQL,
 không phải demo_bql/demo_ketoan. Không gửi mật khẩu qua chat.
 
-Runner dùng tài khoản quản trị để tạo DB riêng `an_cu_local_demo`, chuẩn bị schema Sprint 1 và Sprint 2, rồi tạo các tài khoản mẫu khi DB demo còn trống. Tài khoản MySQL riêng `an_cu_local_demo_app` có quyền đọc và các quyền ghi theo từng bảng. Mật khẩu MySQL ứng dụng được lưu bằng DPAPI trong `%LOCALAPPDATA%\AnCuLocal\mysql-demo-app.credential.xml`. Sau đó runner mở backend, Vite ở chế độ API và chạy kiểm tra HTTP. [Quyền Sprint 2](sprint-2/integration.md#dựng-bản-demo)
+Runner dùng tài khoản quản trị để tạo DB riêng `an_cu_local_demo`, chuẩn bị schema Sprint 1–2 và migration 08 cho bảng thanh toán, rồi tạo các tài khoản mẫu khi DB demo còn trống. Tài khoản MySQL riêng `an_cu_local_demo_app` có quyền đọc và các quyền ghi theo từng bảng. Mật khẩu MySQL ứng dụng được lưu bằng DPAPI trong `%LOCALAPPDATA%\AnCuLocal\mysql-demo-app.credential.xml`. Sau đó runner mở backend, Vite ở chế độ API và chạy kiểm tra HTTP. [Ma trận quyền MySQL](sprint-2/integration.md#dựng-bản-demo) · [Fixture riêng cho demo Sprint 3](sprint-3/data-design.md#dựng-mới-nâng-cấp-và-bàn-giao-fixture)
 
 ## Lỗi 1045
 

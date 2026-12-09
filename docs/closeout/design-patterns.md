@@ -17,3 +17,28 @@ Các kết luận “chưa thấy” chỉ nói về cấu trúc hiện tại tr
 đề xuất phải bổ sung pattern. Thay đổi kiến trúc (đặc biệt Strategy cho tính phí)
 cần yêu cầu riêng; quy tắc tính phí hiện hành còn liên quan các câu hỏi Pending trong
 [Question Log Sprint 2](../sprint-2/question-log.md).
+
+## Sprint 3 · Strategy tính phí (3.1.2.d)
+
+Trong bản thay đổi 3.1.2.d, [FeeCalculation](../../backend/src/main/java/com/example/backend/billing/FeeCalculation.java)
+chọn một `CalculationStrategy` từ bảng `STRATEGIES` theo phương thức của loại
+phí. `fixed` trả đơn giá, ví dụ 120.000 đ. `per_m2` nhân diện tích dương với
+đơn giá, ví dụ 70 m² × 7.000 đ/m² = 490.000 đ. Cả hai đi qua cùng bước kiểm
+VNĐ nguyên và trả lỗi `amountVnd` nếu kết quả có phần lẻ. Điểm gọi tính phí
+tiếp tục là `FeeCalculation.amount`.
+
+[FeeCalculationTest](../../backend/src/test/java/com/example/backend/billing/FeeCalculationTest.java)
+bao phủ hai công thức, đơn giá/diện tích sai, phương thức thiếu hoặc không hỗ trợ
+và kết quả lẻ VNĐ. [ReceivableApiTest](../../backend/src/test/java/com/example/backend/billing/ReceivableApiTest.java)
+bao phủ các luồng preview và phát hành sử dụng tính phí.
+
+Kiểm tra ngày 09/12/2026 trên thay đổi cục bộ thuộc nhánh
+`codex/s3-312-strategy`, nền `4fde39d`, Java 25.0.5 và H2.
+Lệnh `.\mvnw.cmd -o -B verify` trong `backend` chạy đạt 85 test, gồm
+4 test tính phí và 16 test API khoản phải thu. Bước đóng gói sau test
+thất bại vì môi trường Maven offline thiếu lớp Plexus Archiver cho
+`maven-jar-plugin:3.4.2`.
+
+Chạy lại `.\mvnw.cmd -B verify` cùng ngày sau khi Maven tải phụ thuộc.
+**BUILD SUCCESS**. Cả 85 test đạt, không bỏ qua ca nào. Spring Boot đóng
+gói thành công JAR tại `backend/target/backend-0.0.1-SNAPSHOT.jar`.
