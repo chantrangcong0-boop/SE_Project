@@ -20,6 +20,74 @@ test('rejects malformed billing rows before rendering and retains exact amounts'
   assert.equal(issuedTime('invalid'), '—')
 })
 
+const balanceRow = {
+  receivableId: 11, periodId: 1, periodCode: '2026-10', feeTypeId: 1, feeCode: 'DEMO-AREA', apartmentId: 101,
+  apartmentCode: 'A101', receivableAmountVndExact: '490000', paidVndExact: '0', remainingVndExact: '490000',
+  paymentStatus: 'UNPAID',
+}
+const paidStates = [
+  ['0', '490000', 'UNPAID'], ['300000', '190000', 'PARTIALLY_PAID'], ['490000', '0', 'PAID'],
+]
+
+test('accepts the three A101 balance states from the read contract and keeps exact digits', () => {
+  const path = '/api/v1/receivables/balances?periodId=1'
+  for (const [paidVndExact, remainingVndExact, paymentStatus] of paidStates) {
+    const rows = [{ ...balanceRow, paidVndExact, remainingVndExact, paymentStatus }]
+    assert.deepEqual(parseBillingResponse(path, rows), rows)
+  }
+  const large = { ...balanceRow, receivableAmountVndExact: '9007199254740993', paidVndExact: '1', remainingVndExact: '9007199254740992' }
+  large.paymentStatus = 'PARTIALLY_PAID'
+  assert.deepEqual(parseBillingResponse(path, [large]), [large])
+  assert.deepEqual(parseBillingResponse(path, []), [])
+})
+
+test('rejects balances whose numbers or status contradict each other instead of showing them', () => {
+  const path = '/api/v1/receivables/balances?periodId=1'
+  const wrong = [
+    { remainingVndExact: '1' },
+    { paidVndExact: '300000' },
+    { paymentStatus: 'PAID' },
+    { paymentStatus: 'SETTLED' },
+    { paidVndExact: '300000.5', remainingVndExact: '189999.5' },
+    { paidVndExact: -1, remainingVndExact: '490001' },
+    { receivableId: 0 },
+    { apartmentCode: '' },
+  ]
+  for (const change of wrong) {
+    assert.throws(() => parseBillingResponse(path, [{ ...balanceRow, ...change }]), { code: 'INVALID_RESPONSE' }, JSON.stringify(change))
+  }
+  for (const value of [null, {}, balanceRow, [null]]) {
+    assert.throws(() => parseBillingResponse(path, value), { code: 'INVALID_RESPONSE' })
+  }
+  assert.throws(() => parseBillingResponse(path, [balanceRow], 'POST'), { code: 'INVALID_RESPONSE' })
+})
+
+const recordedReply = {
+  paymentId: 1, receiptCode: 'PT-DEMO-01', receivableAmountVndExact: '490000', paymentAmountVndExact: '300000',
+  paidVndExact: '300000', remainingVndExact: '190000', paymentStatus: 'PARTIALLY_PAID',
+}
+
+test('accepts the record-payment reply and rejects one that does not add up', () => {
+  const path = '/api/v1/receivables/11/payments'
+  assert.deepEqual(parseBillingResponse(path, recordedReply, 'POST'), recordedReply)
+  const settled = { ...recordedReply, paymentAmountVndExact: '190000', paidVndExact: '490000', remainingVndExact: '0', paymentStatus: 'PAID' }
+  assert.deepEqual(parseBillingResponse(path, settled, 'POST'), settled)
+  const wrong = [
+    { paymentAmountVndExact: '0' },
+    { paymentAmountVndExact: '300001' },
+    { remainingVndExact: '190001' },
+    { paymentStatus: 'PAID' },
+    { paymentStatus: 'UNPAID' },
+    { receiptCode: '' },
+    { paymentId: 'x' },
+  ]
+  for (const change of wrong) {
+    assert.throws(() => parseBillingResponse(path, { ...recordedReply, ...change }, 'POST'), { code: 'INVALID_RESPONSE' }, JSON.stringify(change))
+  }
+  assert.throws(() => parseBillingResponse(path, [recordedReply], 'POST'), { code: 'INVALID_RESPONSE' })
+  assert.throws(() => parseBillingResponse(path, recordedReply, 'GET'), { code: 'INVALID_RESPONSE' })
+})
+
 test('a billing target conflict produces a domain message instead of a network retry', () => {
   const error = errorPresentation({ status: 409, code: 'APARTMENT_HAS_BILLING_TARGETS' })
   assert.match(error.message, /phạm vi tính phí/)

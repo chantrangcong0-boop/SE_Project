@@ -1,19 +1,50 @@
-import { useEffect, useRef, useState } from 'react'
-import { billingRequest, billingRoutes, useBillingData } from '../api/billingApi.js'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { billingRequest, billingRoutes, recordPayment, useBillingData } from '../api/billingApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
 import { area, dateLabel, issuedTime, methodLabel, money, totalReceivables } from '../components/billingPresentation.js'
 import { Icon } from '../components/Icon.jsx'
+import { PaymentFormDialog } from '../components/payment/PaymentFormDialog.jsx'
+import { isAlreadyRecorded, isOverBalance, isUnresolvedFailure } from '../components/payment/paymentAmount.js'
+import {
+  canRecordPayment, indexBalances, paymentReceivable, paymentStatusText, paymentSuccessMessage,
+} from '../components/payment/paymentBalance.js'
 import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 
-function ReceivablesList({ resource, code }) {
+function ReceivablesList({ resource, balances, code, role }) {
+  const canRecord = role === 'ACCOUNTANT'
   const [apartmentQuery, setApartmentQuery] = useState('')
   const [feeFilter, setFeeFilter] = useState('')
+  const [selected, setSelected] = useState(null)
+  const [recordedNotice, setRecordedNotice] = useState('')
+  const noticeBox = useRef(null)
+  const byId = useMemo(() => indexBalances(balances.data), [balances.data])
+  // While balances reload the form keeps the numbers it was opened with; once they arrive it shows the fresh ones.
+  const current = selected && (byId.get(selected.id) ?? selected.balance)
+  useEffect(() => { if (recordedNotice) noticeBox.current?.focus() }, [recordedNotice])
+
+  async function submitPayment({ amountVndExact, clientRequestId }) {
+    const target = selected
+    try {
+      const result = await recordPayment(target.id, { amountVndExact, clientRequestId })
+      balances.reload()
+      setRecordedNotice(paymentSuccessMessage(result, target.balance))
+    } catch (error) {
+      // The numbers on screen may be stale (over balance, already recorded) or the outcome unknown: re-read them.
+      if (isOverBalance(error) || isAlreadyRecorded(error) || isUnresolvedFailure(error)) balances.reload()
+      throw error
+    }
+  }
+
   return (
     <section className="content-card">
       <div className="card-header"><div><h2>Khoản phải thu đã phát hành</h2><p>Kỳ {code}</p></div>
-        <button className="button button--secondary" type="button" onClick={resource.reload}
-          disabled={resource.loading}>Tải lại</button>
+        <button className="button button--secondary" type="button" onClick={() => { resource.reload(); balances.reload() }}
+          disabled={resource.loading || balances.loading}>Tải lại</button>
       </div>
+      {recordedNotice && <div ref={noticeBox} tabIndex={-1}><BillingNotice>{recordedNotice}</BillingNotice></div>}
+      {balances.error && <BillingNotice error={balances.error} onRetry={balances.reload}>
+        Chưa tải được số đã thu và số còn nợ, nên chưa thể ghi thu.
+      </BillingNotice>}
       <DataState resource={resource} loading="Đang tải khoản phải thu…" empty="Kỳ này chưa có khoản phải thu.">{(rows) => {
         const total = totalReceivables(rows)
         const feeCodes = [...new Set(rows.map((row) => row.feeCode))].sort()
@@ -36,12 +67,21 @@ function ReceivablesList({ resource, code }) {
             </div>
             {(apartmentQuery || feeFilter) && <p role="status">Hiển thị {filtered.length}/{rows.length} khoản của kỳ.</p>}
           </div>
-          {filtered.length ? <div className="table-scroll" role="region" aria-label="Bảng khoản đã phát hành" tabIndex={0}><table className="data-table billing-table">
+          {filtered.length ? <div className="table-scroll" role="region" aria-label="Bảng khoản đã phát hành" tabIndex={0}><table className="data-table billing-table billing-table--payments">
             <thead><tr><th scope="col">Căn hộ</th><th scope="col">Loại phí</th><th scope="col">Số phải thu</th>
-              <th scope="col">Trạng thái</th><th scope="col">Dữ liệu lúc phát hành</th></tr></thead>
-            <tbody>{filtered.map((row) => <tr key={row.id}>
-              <th scope="row">{row.apartmentCode}</th><td>{row.feeCode}</td><td>{money(row.amountVndExact)}</td>
-              <td><span className="billing-status">{row.status === 'UNPAID' ? 'Chưa thanh toán' : row.status}</span></td>
+              <th scope="col">Đã thu</th><th scope="col">Còn nợ</th><th scope="col">Trạng thái</th>
+              {canRecord && <th scope="col">Thu tiền</th>}
+              <th scope="col">Dữ liệu lúc phát hành</th></tr></thead>
+            <tbody>{filtered.map((row) => {
+              const balance = byId.get(row.id)
+              return <tr key={row.id}>
+              <th scope="row">{row.apartmentCode}</th><td>{row.feeCode}</td><td className="billing-money">{money(row.amountVndExact)}</td>
+              <td className="billing-money">{balance ? money(balance.paidVndExact) : '—'}</td>
+              <td className="billing-money">{balance ? money(balance.remainingVndExact) : '—'}</td>
+              <td><span className="billing-status">{paymentStatusText(balance, balances.loading)}</span></td>
+              {canRecord && <td>{canRecordPayment(role, balance) && <button type="button" className="button button--secondary"
+                aria-label={`Ghi thu ${row.apartmentCode} · ${row.feeCode}`}
+                onClick={() => { setRecordedNotice(''); setSelected({ id: row.id, balance }) }}>Ghi thu</button>}</td>}
               <td><details><summary>Chi tiết {row.apartmentCode} · {row.feeCode}</summary><dl className="billing-detail">
                 <dt>Cách tính</dt><dd>{methodLabel(row.calculationMethod)}</dd>
                 <dt>Diện tích</dt><dd>{area(row.areaM2)}</dd>
@@ -49,10 +89,12 @@ function ReceivablesList({ resource, code }) {
                 <dt>Phát hành lúc</dt><dd>{issuedTime(row.issuedAt)}</dd>
                 <dt>Người phát hành</dt><dd>Tài khoản #{row.issuedBy}</dd>
               </dl></details></td>
-            </tr>)}</tbody>
+            </tr>})}</tbody>
           </table></div> : <BillingNotice>Không có khoản phải thu khớp bộ lọc.</BillingNotice>}
         </>
       }}</DataState>
+      {canRecord && <PaymentFormDialog receivable={current ? paymentReceivable(current) : null} open={!!selected}
+        onClose={() => setSelected(null)} onSubmit={submitPayment} />}
     </section>
   )
 }
@@ -94,6 +136,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
   const period = periods.data?.find((item) => item.id === selectedPeriodId)
   const fee = period?.fees.find((item) => item.id === selectedFeeId)
   const rows = useBillingData(period ? `${billingRoutes.receivables}?periodId=${period.id}` : null)
+  const balances = useBillingData(period ? `${billingRoutes.balances}?periodId=${period.id}` : null)
   const canIssue = role === 'BQL' || role === 'ACCOUNTANT'
   const [calculation, setPreview] = useState(null)
   const [error, setError] = useState(null)
@@ -197,7 +240,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
       </section>
       {preview && <Preview data={preview} pending={pending}
         onIssue={eligible ? () => dialog.current.showModal() : null} />}
-      {period && <ReceivablesList key={period.id} resource={rows} code={period.periodCode} />}
+      {period && <ReceivablesList key={period.id} resource={rows} balances={balances} code={period.periodCode} role={role} />}
       <dialog ref={dialog} className="billing-dialog" aria-labelledby="issue-confirmation"
         onCancel={(event) => { if (inFlight.current) event.preventDefault() }}>
         <h2 id="issue-confirmation">Xác nhận phát hành</h2>

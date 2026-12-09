@@ -7,6 +7,15 @@ export const billingRoutes = {
   periods: '/api/v1/billing/periods',
   apartments: '/api/v1/apartments',
   receivables: '/api/v1/receivables',
+  balances: '/api/v1/receivables/balances',
+}
+
+export const receivablePaymentsRoute = (receivableId) => `${billingRoutes.receivables}/${receivableId}/payments`
+
+// POST /api/v1/receivables/{id}/payments (docs/sprint-3/payment-api.md, v0). Deliberately takes no abort signal:
+// cancelling in the browser would not undo a payment the server already recorded, only hide the answer.
+export function recordPayment(receivableId, { amountVndExact, clientRequestId }) {
+  return billingRequest(receivablePaymentsRoute(receivableId), 'POST', { amountVndExact, clientRequestId })
 }
 
 export async function billingRequest(path, method, body, signal) {
