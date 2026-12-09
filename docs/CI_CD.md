@@ -24,7 +24,7 @@ Smoke test khởi tạo và dọn hai container riêng. Mật khẩu demo đư�
 
 ## Triển khai image đã phát hành
 
-Chuẩn bị MySQL với [schema 01](../database/01_schema.sql), [migration 05](../database/05_sprint2_receivables.sql) và [migration 07](../database/07_account_active.sql). Nếu DB đã có cấu trúc Sprint 1 thì áp dụng 05 và 07 trên DB đã chọn. Migration 07 chạy một lần và khóa hai tài khoản demo cũ cho đến khi đổi mật khẩu. Với dữ liệu thật, cấp tài khoản người dùng qua quy trình của nhóm và bỏ qua các file seed demo.
+Chuẩn bị MySQL với [schema 01](../database/01_schema.sql), [migration 05](../database/05_sprint2_receivables.sql), [migration 07](../database/07_account_active.sql) và [migration 08](../database/08_sprint3_payments.sql) theo thứ tự. Migration 07 chạy một lần và khóa hai tài khoản demo cũ cho đến khi đổi mật khẩu. Nếu DB đã có schema Sprint 2, chạy 08 trên đúng DB. Với dữ liệu thật, cấp tài khoản qua quy trình của nhóm và bỏ qua các file seed demo. [Quyền và quy trình kiểm migration 08](sprint-3/data-design.md).
 
 Trên máy Linux có Docker, lưu `DB_URL`, `DB_USER`, `DB_PASSWORD` và `APP_AUTH_ALLOWED_ORIGINS` trong file môi trường nằm ngoài repo. `DB_URL` dùng hostname MySQL mà container truy cập được. `APP_AUTH_ALLOWED_ORIGINS` chứa origin HTTPS công khai của ứng dụng, ví dụ `https://ancu.example.com`. Nếu package là riêng tư, đăng nhập `ghcr.io` bằng tài khoản có quyền đọc package.
 

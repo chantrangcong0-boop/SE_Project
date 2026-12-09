@@ -2,10 +2,10 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-image=${1:?Usage: bash scripts/smoke-image.sh IMAGE}
+image=${1:?Usage: bash scripts/smoke-image.sh IMAGE [api|browser|payments-db]}
 suite=${2:-api}
-if [[ "$suite" != api && "$suite" != browser ]]; then
-  echo 'Choose api or browser.' >&2
+if [[ "$suite" != api && "$suite" != browser && "$suite" != payments-db ]]; then
+  echo 'Choose api, browser or payments-db.' >&2
   exit 2
 fi
 root_password=$(openssl rand -hex 24)
@@ -13,10 +13,6 @@ app_password=$(openssl rand -hex 24)
 AN_CU_BQL_PASSWORD=$(openssl rand -hex 24)
 AN_CU_ACCOUNTANT_PASSWORD=$(openssl rand -hex 24)
 export AN_CU_BQL_PASSWORD AN_CU_ACCOUNTANT_PASSWORD
-account_sql=$(docker run --rm --network none --entrypoint java \
-  -e AN_CU_BQL_PASSWORD -e AN_CU_ACCOUNTANT_PASSWORD "$image" \
-  -Dloader.main=com.example.backend.auth.DemoAccountSql -cp app.jar \
-  org.springframework.boot.loader.launch.PropertiesLauncher)
 network=$(docker network create "ancu-ci-$(openssl rand -hex 6)")
 db=''
 app=''
@@ -45,23 +41,15 @@ for ((attempt = 1; attempt <= 40; attempt++)); do
   sleep 2
 done
 
-{
-  cat database/01_schema.sql database/02_seed_demo.sql \
-    database/05_sprint2_receivables.sql database/06_seed_sprint2_demo.sql database/07_account_active.sql
-  printf '%s\n' "$account_sql"
-  cat <<SQL
-CREATE USER 'ancu_ci'@'%' IDENTIFIED BY '$app_password';
-GRANT SELECT ON an_cu_sprint1.* TO 'ancu_ci'@'%';
-GRANT INSERT, UPDATE, DELETE ON an_cu_sprint1.apartments TO 'ancu_ci'@'%';
-GRANT INSERT, UPDATE, DELETE ON an_cu_sprint1.residents TO 'ancu_ci'@'%';
-GRANT INSERT, UPDATE ON an_cu_sprint1.fee_types TO 'ancu_ci'@'%';
-GRANT INSERT, UPDATE ON an_cu_sprint1.fee_rates TO 'ancu_ci'@'%';
-GRANT INSERT, UPDATE ON an_cu_sprint1.billing_periods TO 'ancu_ci'@'%';
-GRANT INSERT, UPDATE, DELETE ON an_cu_sprint1.billing_period_fees TO 'ancu_ci'@'%';
-GRANT INSERT, DELETE ON an_cu_sprint1.billing_targets TO 'ancu_ci'@'%';
-GRANT INSERT ON an_cu_sprint1.receivables TO 'ancu_ci'@'%';
-SQL
-} | docker exec -i -e "MYSQL_PWD=$root_password" "$db" mysql --user=root --default-character-set=utf8mb4
+mode=billing
+if [[ "$suite" == payments-db ]]; then mode=upgrade-check; fi
+export ANCU_DB_ROOT_PASSWORD="$root_password" ANCU_DB_APP_PASSWORD="$app_password"
+bash scripts/provision-docker-demo.sh "$image" "$db" "$mode"
+
+if [[ "$suite" == payments-db ]]; then
+  bash tests/db/verify-sprint3-payments.sh "$db"
+  exit 0
+fi
 
 app=$(docker run -d --network "$network" -p 127.0.0.1::8080 \
   -e DB_URL='jdbc:mysql://mysql:3306/an_cu_sprint1' \

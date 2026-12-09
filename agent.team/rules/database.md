@@ -16,8 +16,10 @@ configuration and the data designs of
 | `05_sprint2_receivables.sql` | migration | Billing tables, after 01; selected database |
 | `06_seed_sprint2_demo.sql` | demo seed | After 02 and 05; selected database |
 | `07_account_active.sql` | migration | Once; adds account status columns and deactivates the two legacy demo accounts |
+| `08_sprint3_payments.sql` | migration | After 05 and 07; adds payment history and preserves issued snapshots |
+| `09_seed_sprint3_demo.sql` | optional seed | Synthetic A101 receivable for an isolated Sprint 3 demo; after 02, 06 and account provisioning |
 
-A new environment needs 01, 05 and 07; an existing Sprint 1 database needs 05 and 07
+A new environment needs 01, 05, 07 and 08; an existing Sprint 1 database needs 05, 07 and 08
 before the current backend starts. Accounts are provisioned separately. Rows in
 `roles` are inserted only by seed 02, and `app_users.role_code` references them: an
 environment that skips demo seeds must insert both roles before creating accounts.
