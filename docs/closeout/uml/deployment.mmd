@@ -1,5 +1,5 @@
 ---
-title: An Cư Sprint 1–2 · Deployment Diagram · Bản Mermaid
+title: An Cư · Sơ đồ triển khai local, CI và Vercel Preview
 config:
   theme: neutral
   flowchart:
@@ -27,20 +27,29 @@ flowchart TB
         TEST -->|"Push lên main · Verify đạt"| REGISTRY["Job Publish image<br/>GHCR · tag theo SHA và digest"]
     end
 
-    subgraph PLANNED["Phương án cho người chấm · chờ xác minh ở 3.3.4"]
+    subgraph SPRINT3["Máy demo Sprint 3 · 3.3.5 · Docker local"]
         direction LR
-        HTTPS["Reverse proxy HTTPS"] -.-> LINUX_APP["Docker trên máy Linux<br/>Image từ GHCR theo digest"]
-        LINUX_APP -.-> REVIEW_DB[("MySQL môi trường thử")]
+        REVIEWER["Trình duyệt trên máy demo"] -->|"HTTP loopback · UI và API cùng origin"| DEMO_APP["Container An Cư<br/>Image từ CI theo SHA"]
+        DEMO_APP -->|"JDBC · mạng Docker riêng"| REVIEW_DB[("MySQL 8.4 demo riêng<br/>Migration 08 · fixture A101 · hai tài khoản")]
     end
 
     WINDOWS ~~~ ACTIONS
-    ACTIONS ~~~ PLANNED
+    ACTIONS ~~~ SPRINT3
+    SPRINT3 ~~~ VERCEL
+
+    subgraph VERCEL["Vercel Preview · chờ hạ tầng API/MySQL"]
+        direction LR
+        PREVIEW_BROWSER["Trình duyệt"] -.->|"HTTPS · UI và API cùng origin"| VITE_PREVIEW["Vercel · giao diện Vite"]
+        VITE_PREVIEW -.->|"Rewrite /api/v1/* qua HTTPS"| PREVIEW_API["Spring Boot · máy chủ demo"]
+        PREVIEW_API -.->|"JDBC · mạng riêng"| PREVIEW_DB[("MySQL 8.4 demo riêng")]
+    end
 
     classDef local fill:#e0f2fe,stroke:#0369a1,color:#0c354f
     classDef ci fill:#ecfdf5,stroke:#047857,color:#064e3b
     classDef output fill:#fff7ed,stroke:#c2410c,color:#7c2d12
-    classDef planned fill:#f8fafc,stroke:#64748b,color:#334155,stroke-dasharray:5 4
+    classDef demo fill:#f8fafc,stroke:#64748b,color:#334155
     class BROWSER,VITE,LOCAL_APP,LOCAL_DB local
     class BUILD,IMAGE,APP,TEST,TEST_DB ci
     class REGISTRY output
-    class HTTPS,LINUX_APP,REVIEW_DB planned
+    class REVIEWER,DEMO_APP,REVIEW_DB demo
+    class PREVIEW_BROWSER,VITE_PREVIEW,PREVIEW_API,PREVIEW_DB demo

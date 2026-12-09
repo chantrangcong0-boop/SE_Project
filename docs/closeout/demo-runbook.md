@@ -23,7 +23,7 @@ git rev-parse HEAD
 | Docker local | Kiểm tự động qua HTTP hoặc Chromium với MySQL 8.4 mới cho mỗi lượt | Runner ánh xạ `127.0.0.1:<cổng động>` và dọn container khi kết thúc. URL chỉ dùng trong lượt kiểm. |
 | GitHub Actions | Đối chiếu log và ảnh của một SHA đã chạy CI | Người có quyền xem GitHub Actions mở log và artifact còn hạn. CI là bằng chứng của lượt kiểm, ứng dụng thử chỉ chạy trong job. |
 
-URL truy cập từ ngoài và cách cấp tài khoản cho người chấm được xác minh ở [Sprint 3, mục 3.3.4](https://docs.google.com/spreadsheets/d/1nCfB7OQIdEKNLMDpVYHvNKt1qaHZ3PTEYN2xTS5Kr7Q/edit#gid=30612054&range=A16:I16).
+Công Minh chuẩn bị môi trường và tài khoản chấm ở [3.3.5](#6-sprint-3--môi-trường-demo-335). Dùng bản local để dựng thử. Vercel Preview chờ hạ tầng API và MySQL.
 
 ## 2. Dựng demo trên Windows
 
@@ -142,3 +142,60 @@ Khi bàn giao, ghi SHA và ngày/người kiểm cạnh mỗi ảnh hoặc log. 
 | [Deployment](uml/deployment.mmd) | Demo tương tác Windows | [`start-local.ps1`](../../scripts/start-local.ps1), [`vite.config.js`](../../frontend/vite.config.js) |
 | [Deployment](uml/deployment.mmd) | Build, chạy thử, xuất ảnh và phát hành image | [`Dockerfile`](../../Dockerfile), [`smoke-image.sh`](../../scripts/smoke-image.sh), [`ci-cd.yml`](../../.github/workflows/ci-cd.yml) |
 | [Deployment](uml/deployment.mmd) | Phương án Linux/HTTPS | [Hướng dẫn triển khai image](../CI_CD.md#triển-khai-image-đã-phát-hành) |
+
+## 6. Sprint 3 · Môi trường demo 3.3.5
+
+**Đầu mối Đoàn Công Minh.** Huấn có thể dựng lại trên máy của mình hoặc dùng trực tiếp máy demo để kiểm độc lập. Hiển đối chiếu kết quả theo SHA. Bản local đã chạy thử. [Vercel Preview](#vercel-preview) chờ nhóm chốt nơi chạy API và MySQL.
+
+### Chọn và ghi lại image
+
+Dùng SHA được Hiển chốt và image từ chính lượt CI của SHA đó. Dựng thử bằng bản đã qua CI hiện có. Nếu GHCR chưa cấp quyền đọc, dùng artifact `ancu-image` còn hạn của job Verify. Chạy các lệnh sau trong thư mục tạm để tải và kiểm ID image. Thay `<run-id>` bằng lượt CI của SHA muốn demo.
+
+```bash
+gh run download <run-id> --repo chantrangcong0-boop/SE_Project --name ancu-image
+docker load --input ancu-image.tar.gz
+docker image inspect ancu:ci --format '{{.Id}}'
+```
+
+Ghi SHA, link CI và ID hoặc digest của image. Với ứng viên đã merge, dùng đúng phiên bản script và migration đi cùng ứng viên. Xem [hướng dẫn triển khai image](../CI_CD.md#triển-khai-image-đã-phát-hành) khi có quyền GHCR.
+
+### Dựng và kiểm trên máy demo
+
+Từ gốc repo trong Bash có Docker, OpenSSL và curl, chạy lệnh dưới với image vừa nạp. Trên Windows có thể dùng Git Bash. Nếu cổng 18080 đã có ứng dụng dùng, chọn cổng trống khác.
+
+```bash
+bash scripts/start-sprint3-demo.sh ancu:ci 18080
+```
+
+Nhập hai mật khẩu thử khác nhau khi được hỏi. Runner dùng `DemoAccountSql` để tạo `demo_bql` và `demo_ketoan`, áp schema `01`, `05`, `07`, `08` cùng seed demo, rồi tạo A101 kỳ `2026-10`, phí `DEMO-AREA`, số phải thu 490.000 đ và đã thu 0. MySQL 8.4 chạy trong mạng Docker riêng. Giao diện và API lắng nghe cùng địa chỉ `http://127.0.0.1:18080` khi có dòng `RUNNING`.
+
+1. Mở URL local bằng hai phiên riêng. BQL và Kế toán đọc đúng A101 đang chưa thu.
+2. Khi API và giao diện Sprint 3 đã ghép, chạy luồng thu 300.000 đ → thử 200.000 đ và bị từ chối → thu 190.000 đ. Xem hai biên nhận và đối chiếu biên nhận đầu còn nợ 190.000 đ. Dùng BQL để xác nhận quyền xem.
+3. Nhấn Enter hoặc Ctrl+C trong runner để dọn môi trường. Với lượt chấm mới, dựng lại từ image đã chốt để có DB riêng và A101 chưa thu.
+
+| Hạng mục bàn giao | Nội dung cần ghi |
+| --- | --- |
+| Bản local | SHA, link CI, image, phiên bản MySQL, migrations, lệnh dựng và cổng local |
+| Hai tài khoản | Vai trò BQL và Kế toán, mật khẩu cấp riêng nếu cần chuyển sang người khác |
+| Kết quả kiểm | Ngày giờ, máy, trình duyệt, SHA và kết quả từng vai trò, log đã bỏ thông tin đăng nhập |
+
+Xem [sơ đồ triển khai](uml/deployment.mmd), [thiết kế dữ liệu](../sprint-3/data-design.md), [kết quả dựng thử 3.3.5](../sprint-3/verification-3.3.5.md) và [tracker gốc](https://docs.google.com/spreadsheets/d/1mzhgLaLxGYUMpitPx8JBZCZ85MR2WeNTXVXW_xtTLPE/edit#gid=1649584033&range=A75:L77).
+
+### Vercel Preview
+
+Giữ quy trình demo local ở trên để có thể chạy độc lập. Với Vercel, chọn `frontend/` làm thư mục dự án. Vercel build Vite và chuyển tiếp `/api/v1/*` qua HTTPS tới Spring Boot theo [cấu hình Preview](../../frontend/vercel.mjs). Spring Boot chạy trên hạ tầng nhóm chọn cùng một MySQL demo riêng, áp migration đã merge và nạp A101 với 490.000 đ chưa thu. [Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Rewrite tới API bên ngoài](https://vercel.com/docs/routing/rewrites#rewrites-to-external-origins)
+
+Khi đã có API HTTPS và quyền vào dự án Vercel của nhóm, đặt **Root Directory** của dự án thành `frontend`. Chạy CLI từ gốc repo, liên kết đúng dự án và nhập origin API do nhóm cấp. [Cấu hình monorepo trên Vercel](https://vercel.com/docs/monorepos)
+
+```bash
+npx vercel login
+npx vercel link
+read -rp 'Origin HTTPS của API demo: ' ANCU_API_ORIGIN
+npx vercel deploy --build-env "ANCU_API_ORIGIN=$ANCU_API_ORIGIN" --build-env VITE_APARTMENT_DATA_SOURCE=api
+```
+
+`ANCU_API_ORIGIN` chỉ gồm scheme HTTPS và host, có thể kèm cổng. Thông tin kết nối MySQL và mật khẩu hai tài khoản đặt ở môi trường Spring Boot. Thêm đúng origin của Preview vào `APP_AUTH_ALLOWED_ORIGINS` của Spring Boot để xử lý các request có header `Origin`. Dùng image và schema khớp cùng một SHA.
+
+Sau khi Preview sẵn sàng, mở `/` và xác nhận gọi `/api/v1/receivables` khi chưa đăng nhập trả 401. Thử đăng nhập hai vai trò bằng hai phiên riêng và đọc đúng A101. Trên bản Sprint 3 đã ghép, chạy thêm luồng thu từng phần và kiểm biên nhận. Ghi URL Preview, SHA, image và kết quả. [Triển khai Preview qua CLI](https://vercel.com/docs/projects/deploy-from-cli)
+
+**Trạng thái hiện tại:** đã chuẩn bị cấu hình, chờ nhóm chọn hạ tầng Spring Boot/MySQL. URL Vercel chưa được tạo.
