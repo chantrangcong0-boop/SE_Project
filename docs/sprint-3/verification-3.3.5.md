@@ -23,3 +23,5 @@ Kiểm bằng Node 24 cho `frontend/vercel.mjs` đạt. Cấu hình build Vite �
 `npm ci`, `npm run lint -- --deny-warnings`, `npm test` (38/38) và `VITE_APARTMENT_DATA_SOURCE=api npm run build` đều qua. `.vercel/project.json` được Git bỏ qua.
 
 URL Preview chờ nhóm chốt nơi chạy Spring Boot/MySQL và cấp quyền dự án Vercel. [Runbook cho hai phương án](../closeout/demo-runbook.md#6-sprint-3--môi-trường-demo-335)
+
+**10/12/2026.** Xem [báo cáo triển khai Vercel](vercel-deployment.md) cho URL bàn giao và kết quả kiểm với bản Sprint 3 đã ghép.

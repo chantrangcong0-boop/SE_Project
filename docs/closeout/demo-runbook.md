@@ -23,7 +23,7 @@ git rev-parse HEAD
 | Docker local | Kiểm tự động qua HTTP hoặc Chromium với MySQL 8.4 mới cho mỗi lượt | Runner ánh xạ `127.0.0.1:<cổng động>` và dọn container khi kết thúc. URL chỉ dùng trong lượt kiểm. |
 | GitHub Actions | Đối chiếu log và ảnh của một SHA đã chạy CI | Người có quyền xem GitHub Actions mở log và artifact còn hạn. CI là bằng chứng của lượt kiểm, ứng dụng thử chỉ chạy trong job. |
 
-Công Minh chuẩn bị môi trường và tài khoản chấm ở [3.3.5](#6-sprint-3--môi-trường-demo-335). Dùng bản local để dựng thử. Vercel Preview chờ hạ tầng API và MySQL.
+Công Minh chuẩn bị môi trường và tài khoản chấm ở [3.3.5](#6-sprint-3--môi-trường-demo-335). Bản demo online chạy trên Vercel và Railway. Dùng bản local để dựng lại và kiểm các ca có ghi dữ liệu.
 
 ## 2. Dựng demo trên Windows
 
@@ -145,7 +145,7 @@ Khi bàn giao, ghi SHA và ngày/người kiểm cạnh mỗi ảnh hoặc log. 
 
 ## 6. Sprint 3 · Môi trường demo 3.3.5
 
-**Đầu mối Đoàn Công Minh.** Huấn có thể dựng lại trên máy của mình hoặc dùng trực tiếp máy demo để kiểm độc lập. Hiển đối chiếu kết quả theo SHA. Bản local đã chạy thử. [Vercel Preview](#vercel-preview) chờ nhóm chốt nơi chạy API và MySQL.
+**Đầu mối Đoàn Công Minh.** [Demo Sprint 3](https://ancu.vercel.app) chạy từ ứng viên kỹ thuật `7a6183c`. Huấn kiểm độc lập qua URL từ máy khác, sau đó Hiển đối chiếu kết quả theo SHA.
 
 ### Chọn và ghi lại image
 
@@ -181,21 +181,27 @@ Nhập hai mật khẩu thử khác nhau khi được hỏi. Runner dùng `DemoA
 
 Xem [sơ đồ triển khai](uml/deployment.mmd), [thiết kế dữ liệu](../sprint-3/data-design.md), [kết quả dựng thử 3.3.5](../sprint-3/verification-3.3.5.md) và [tracker gốc](https://docs.google.com/spreadsheets/d/1mzhgLaLxGYUMpitPx8JBZCZ85MR2WeNTXVXW_xtTLPE/edit#gid=1649584033&range=A75:L77).
 
-### Vercel Preview
+### Vercel và Railway
 
-Giữ quy trình demo local ở trên để có thể chạy độc lập. Với Vercel, chọn `frontend/` làm thư mục dự án. Vercel build Vite và chuyển tiếp `/api/v1/*` qua HTTPS tới Spring Boot theo [cấu hình Preview](../../frontend/vercel.mjs). Spring Boot chạy trên hạ tầng nhóm chọn cùng một MySQL demo riêng, áp migration đã merge và nạp A101 với 490.000 đ chưa thu. [Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Rewrite tới API bên ngoài](https://vercel.com/docs/routing/rewrites#rewrites-to-external-origins)
+[ancu.vercel.app](https://ancu.vercel.app) phục vụ Vite và chuyển `/api/v1/*` qua HTTPS tới dịch vụ `api` trong dự án Railway `ancu-s3`. Tên miền cũ `ancu-s3.vercel.app` chuyển hướng 308 sang URL mới. Dịch vụ `mysql` giữ dữ liệu trên volume `/var/lib/mysql`, chỉ có kết nối mạng riêng của project. [Cấu hình Vercel](../../frontend/vercel.mjs) · [Rewrite tới API bên ngoài](https://vercel.com/docs/routing/rewrites#rewrites-to-external-origins)
 
-Khi đã có API HTTPS và quyền vào dự án Vercel của nhóm, đặt **Root Directory** của dự án thành `frontend`. Chạy CLI từ gốc repo, liên kết đúng dự án và nhập origin API do nhóm cấp. [Cấu hình monorepo trên Vercel](https://vercel.com/docs/monorepos)
+Bản online này được tải qua CLI từ bản sao riêng của `frontend/`, có `vercel.mjs` và `.vercelignore`. Project `ancu-s3` trong workspace `an-cu-project` dùng Root Directory `.` đối với gói này. Chạy ở thư mục frontend của SHA cần demo.
+
+Khi cập nhật Spring Boot, lấy `/app/app.jar` và `/app/web/` từ image CI của cùng SHA. Đặt JAR ở `backend/target/backend-demo.jar` và các tệp web ở `frontend/dist/` trong một thư mục dựng riêng để build theo [Dockerfile của repo](../../Dockerfile). Trên Railway, dịch vụ `api` chạy cổng 8080. Đặt `DB_URL` trỏ tới MySQL qua tên miền riêng của Railway và cấp `DB_USER`, `DB_PASSWORD` qua biến môi trường. Giữ volume MySQL hiện có khi cập nhật API. Dùng DB và volume riêng cho lượt nạp fixture mới.
 
 ```bash
-npx vercel login
-npx vercel link
+npx vercel link --yes --scope an-cu-project --project ancu-s3
 read -rp 'Origin HTTPS của API demo: ' ANCU_API_ORIGIN
-npx vercel deploy --build-env "ANCU_API_ORIGIN=$ANCU_API_ORIGIN" --build-env VITE_APARTMENT_DATA_SOURCE=api
+export ANCU_API_ORIGIN
+export VITE_APARTMENT_DATA_SOURCE=api
+npx vercel deploy --prod --skip-domain --scope an-cu-project \
+  --build-env "ANCU_API_ORIGIN=$ANCU_API_ORIGIN" --build-env VITE_APARTMENT_DATA_SOURCE=api
+read -rp 'URL của lượt deploy vừa tạo: ' ANCU_DEPLOYMENT_URL
+npx vercel promote "$ANCU_DEPLOYMENT_URL" --scope an-cu-project
 ```
 
-`ANCU_API_ORIGIN` chỉ gồm scheme HTTPS và host, có thể kèm cổng. Thông tin kết nối MySQL và mật khẩu hai tài khoản đặt ở môi trường Spring Boot. Thêm đúng origin của Preview vào `APP_AUTH_ALLOWED_ORIGINS` của Spring Boot để xử lý các request có header `Origin`. Dùng image và schema khớp cùng một SHA.
+Đặt `ANCU_API_ORIGIN` và `VITE_APARTMENT_DATA_SOURCE` trong shell vì CLI cần đọc chúng khi biên dịch `vercel.mjs`. Giữ cùng hai giá trị trong môi trường Production của Vercel. Railway `api` dùng `APP_AUTH_ALLOWED_ORIGINS=https://ancu.vercel.app,https://ancu-s3.vercel.app` để chấp nhận cả hai tên miền đã cấu hình trên Vercel. Cấp mật khẩu ứng dụng và thông tin tài khoản demo qua biến môi trường Railway.
 
-Sau khi Preview sẵn sàng, mở `/` và xác nhận gọi `/api/v1/receivables` khi chưa đăng nhập trả 401. Thử đăng nhập hai vai trò bằng hai phiên riêng và đọc đúng A101. Trên bản Sprint 3 đã ghép, chạy thêm luồng thu từng phần và kiểm biên nhận. Ghi URL Preview, SHA, image và kết quả. [Triển khai Preview qua CLI](https://vercel.com/docs/projects/deploy-from-cli)
+Trước khi promote, xác nhận API đã sẵn sàng. Sau đó mở URL chính thức, thử truy cập API với khách chưa đăng nhập, rồi thử hai vai trò và đọc lịch sử A101. Chạy kịch bản có ghi tiền trên DB thử. A101 trên DB bàn giao phải còn 490.000 đ với lịch sử trống. [Triển khai qua CLI](https://vercel.com/docs/projects/deploy-from-cli)
 
-**Trạng thái hiện tại:** đã chuẩn bị cấu hình, chờ nhóm chọn hạ tầng Spring Boot/MySQL. URL Vercel chưa được tạo.
+Xem [hồ sơ triển khai 3.3.5](../sprint-3/vercel-deployment.md) để đối chiếu SHA, dịch vụ, kết quả kiểm và cách cấp tài khoản cho Huấn.

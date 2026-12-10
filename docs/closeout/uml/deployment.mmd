@@ -1,5 +1,5 @@
 ---
-title: An Cư · Sơ đồ triển khai local, CI và Vercel Preview
+title: An Cư · Sơ đồ triển khai local, CI và Vercel/Railway
 config:
   theme: neutral
   flowchart:
@@ -37,11 +37,11 @@ flowchart TB
     ACTIONS ~~~ SPRINT3
     SPRINT3 ~~~ VERCEL
 
-    subgraph VERCEL["Vercel Preview · chờ hạ tầng API/MySQL"]
+    subgraph VERCEL["Demo Sprint 3 · Vercel và Railway"]
         direction LR
-        PREVIEW_BROWSER["Trình duyệt"] -.->|"HTTPS · UI và API cùng origin"| VITE_PREVIEW["Vercel · giao diện Vite"]
-        VITE_PREVIEW -.->|"Rewrite /api/v1/* qua HTTPS"| PREVIEW_API["Spring Boot · máy chủ demo"]
-        PREVIEW_API -.->|"JDBC · mạng riêng"| PREVIEW_DB[("MySQL 8.4 demo riêng")]
+        PREVIEW_BROWSER["Trình duyệt"] -->|"HTTPS · UI và API cùng origin"| VITE_PREVIEW["Vercel · ancu.vercel.app"]
+        VITE_PREVIEW -->|"Rewrite /api/v1/* qua HTTPS"| PREVIEW_API["Railway api · Spring Boot 7a6183c"]
+        PREVIEW_API -->|"JDBC · mạng riêng Railway"| PREVIEW_DB[("Railway mysql · MySQL 8.4<br/>Volume riêng · fixture A101")]
     end
 
     classDef local fill:#e0f2fe,stroke:#0369a1,color:#0c354f
