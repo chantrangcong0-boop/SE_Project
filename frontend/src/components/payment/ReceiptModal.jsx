@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { getPaymentReceipt } from '../../api/paymentReadApi.js'
-import { money } from '../billingPresentation.js'
+import { money, utcTime } from '../billingPresentation.js'
 
 export function ReceiptModal({
   paymentId,
@@ -119,7 +119,7 @@ export function ReceiptModal({
           </dd>
 
           <dt>Thời điểm (UTC)</dt>
-          <dd>{receipt.recordedAt}</dd>
+          <dd>{utcTime(receipt.recordedAt)}</dd>
 
           <dt>Người ghi</dt>
           <dd>{receipt.recordedByUsername}</dd>

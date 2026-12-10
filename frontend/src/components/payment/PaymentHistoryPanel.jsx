@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getPaymentHistory } from '../../api/paymentReadApi.js'
-import { money } from '../billingPresentation.js'
+import { money, utcTime } from '../billingPresentation.js'
 
 export function PaymentHistoryPanel({
   receivableId,
@@ -82,36 +82,38 @@ export function PaymentHistoryPanel({
       )}
 
       {!loading && !error && rows?.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Biên nhận</th>
-              <th scope="col">Số tiền</th>
-              <th scope="col">Thời điểm (UTC)</th>
-              <th scope="col">Người ghi</th>
-              <th scope="col">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(row => (
-              <tr key={row.paymentId}>
-                <td>{row.receiptCode}</td>
-                <td>{money(row.paymentAmountVndExact)}</td>
-                <td>{row.recordedAt}</td>
-                <td>{row.recordedByUsername}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="button button--secondary"
-                    onClick={() => onSelectPayment?.(row.paymentId)}
-                  >
-                    Xem biên nhận
-                  </button>
-                </td>
+        <div className="table-scroll" role="region" aria-label="Bảng lịch sử thanh toán" tabIndex={0}>
+          <table className="data-table billing-table billing-table--history">
+            <thead>
+              <tr>
+                <th scope="col">Biên nhận</th>
+                <th scope="col">Số tiền</th>
+                <th scope="col">Thời điểm (UTC)</th>
+                <th scope="col">Người ghi</th>
+                <th scope="col">Thao tác</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map(row => (
+                <tr key={row.paymentId}>
+                  <td>{row.receiptCode}</td>
+                  <td>{money(row.paymentAmountVndExact)}</td>
+                  <td>{utcTime(row.recordedAt)}</td>
+                  <td>{row.recordedByUsername}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="button button--secondary"
+                      onClick={() => onSelectPayment?.(row.paymentId)}
+                    >
+                      Xem biên nhận
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )
