@@ -28,6 +28,19 @@ const received = (row) => id(row?.id) && selection(row) && item(row)
 const preview = (row) => selection(row) && day(row.rateDate) && exactMoney(row.totalVndExact)
   && text(row.previewKey) && list(row.items, item)
   && list(row.issues, (issue) => id(issue?.apartmentId) && text(issue.apartmentCode) && text(issue.message))
+// Payment balances and the record-payment reply (docs/sprint-3/payment-api.md, payment-read-api.md; v0).
+// Money is shown from these strings, so a reply whose numbers contradict each other is rejected instead of rendered.
+const paidStatus = (paid, remaining) => paid === 0n ? 'UNPAID' : remaining === 0n ? 'PAID' : 'PARTIALLY_PAID'
+const balance = (row) => id(row?.receivableId) && id(row.periodId) && text(row.periodCode) && id(row.feeTypeId)
+  && text(row.feeCode) && id(row.apartmentId) && text(row.apartmentCode)
+  && [row.receivableAmountVndExact, row.paidVndExact, row.remainingVndExact].every(exactMoney)
+  && BigInt(row.paidVndExact) + BigInt(row.remainingVndExact) === BigInt(row.receivableAmountVndExact)
+  && row.paymentStatus === paidStatus(BigInt(row.paidVndExact), BigInt(row.remainingVndExact))
+const recorded = (row) => id(row?.paymentId) && text(row.receiptCode)
+  && [row.receivableAmountVndExact, row.paymentAmountVndExact, row.paidVndExact, row.remainingVndExact].every(exactMoney)
+  && BigInt(row.paidVndExact) + BigInt(row.remainingVndExact) === BigInt(row.receivableAmountVndExact)
+  && BigInt(row.paymentAmountVndExact) > 0n && BigInt(row.paymentAmountVndExact) <= BigInt(row.paidVndExact)
+  && row.paymentStatus === paidStatus(BigInt(row.paidVndExact), BigInt(row.remainingVndExact))
 
 export function parseBillingResponse(url, value, httpMethod = 'GET') {
   const [path] = url.split('?')
@@ -40,6 +53,8 @@ export function parseBillingResponse(url, value, httpMethod = 'GET') {
   }
   if (/\/receivables(?:\/issue)?$/.test(path)) valid = list(value, received)
   if (path.endsWith('/receivables/preview')) valid = preview(value)
+  if (path === '/api/v1/receivables/balances') valid = httpMethod === 'GET' && list(value, balance)
+  if (/\/receivables\/\d+\/payments$/.test(path)) valid = httpMethod === 'POST' && recorded(value)
   if (!valid) throw new ApiError(502, { code: 'INVALID_RESPONSE' })
   return value
 }

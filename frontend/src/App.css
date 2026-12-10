@@ -182,6 +182,15 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
 .billing-notice--error { color: var(--error); border-color: var(--error); }
 .billing-table tbody th { padding: 19px var(--space-6); background: var(--surface); color: var(--text); border-top: 0; font-size: 13px; }
 .billing-table summary { cursor: pointer; color: var(--primary); }
+.billing-table--payments :is(tbody th, tbody td:nth-child(2), .billing-money, td .button) { white-space: nowrap; }
+.billing-table--history td:not(:first-child) { white-space: nowrap; }
+.billing-table:is(.billing-table--payments, .billing-table--history) :is(thead th, tbody td) { padding-inline: var(--space-3); }
+.billing-row-actions { display: flex; gap: var(--space-2); }
+.billing-history { padding: var(--space-5) var(--space-6); border-top: 1px solid var(--border); }
+.billing-history-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.billing-history h3 { margin: var(--space-4) 0 var(--space-3); font-size: 17px; }
+.billing-history .data-table { margin-top: var(--space-3); }
+.billing-dialog .billing-detail + :is(.billing-field, .billing-actions) { margin-top: var(--space-4); }
 .billing-summary { display: flex; flex-wrap: wrap; gap: var(--space-6); margin: 0; padding: var(--space-4) var(--space-6); }
 .billing-summary dt { color: var(--text-secondary); font-size: 12px; }
 .billing-summary dd { font-size: 19px; font-weight: 650; margin: 4px 0 0; }

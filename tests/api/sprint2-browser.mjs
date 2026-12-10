@@ -286,7 +286,8 @@ try {
   await accountant.getByRole('dialog').getByRole('button', { name: 'Xác nhận phát hành', exact: true }).click()
   await text(accountant, 'Đã phát hành 1 khoản cho kỳ 2026-11.')
   const secondPeriodTable = accountant.getByRole('region', { name: 'Bảng khoản đã phát hành' })
-  await row(secondPeriodTable, 'A101').getByText(amount, { exact: true }).waitFor()
+  // Khoản chưa thu hiện số này ở cả "Số phải thu" lẫn "Còn nợ", nên lấy ô đầu tiên thay vì chế độ strict.
+  await row(secondPeriodTable, 'A101').getByText(amount, { exact: true }).first().waitFor()
   assert.equal(await secondPeriodTable.locator('tbody').getByRole('row').count(), 1)
   const firstAfter = await accountant.request.get(listUrl, { headers })
   assert.deepEqual(await firstAfter.json(), persisted)
