@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parseBillingResponse } from './billingDto.js'
-import { money, issuedTime } from '../components/billingPresentation.js'
+import { money, issuedTime, utcTime } from '../components/billingPresentation.js'
 import { errorPresentation } from './errorPresentation.js'
 
 test('rejects malformed billing rows before rendering and retains exact amounts', () => {
@@ -92,4 +92,10 @@ test('a billing target conflict produces a domain message instead of a network r
   const error = errorPresentation({ status: 409, code: 'APARTMENT_HAS_BILLING_TARGETS' })
   assert.match(error.message, /phạm vi tính phí/)
   assert.equal(error.retry, false)
+})
+
+test('payment times are shown in UTC, matching the "Thời điểm (UTC)" label', () => {
+  assert.match(utcTime('2026-10-20T03:10:00.123456Z'), /^03:10 20\/10\/2026$/)
+  assert.equal(utcTime('invalid'), '—')
+  assert.equal(utcTime(null), '—')
 })
