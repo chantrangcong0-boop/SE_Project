@@ -2,12 +2,14 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-image=${1:?Usage: bash scripts/smoke-image.sh IMAGE [api|browser|payments-db]}
+image=${1:?Usage: bash scripts/smoke-image.sh IMAGE [api|browser|payments-db|payments-flow|payments-race|payments-browser]}
 suite=${2:-api}
-if [[ "$suite" != api && "$suite" != browser && "$suite" != payments-db ]]; then
-  echo 'Choose api, browser or payments-db.' >&2
-  exit 2
-fi
+case "$suite" in
+  api|browser) mode=billing ;;
+  payments-db) mode=upgrade-check ;;
+  payments-flow|payments-race|payments-browser) mode=payments ;;
+  *) echo 'Choose api, browser, payments-db, payments-flow, payments-race or payments-browser.' >&2; exit 2 ;;
+esac
 root_password=$(openssl rand -hex 24)
 app_password=$(openssl rand -hex 24)
 AN_CU_BQL_PASSWORD=$(openssl rand -hex 24)
@@ -41,8 +43,6 @@ for ((attempt = 1; attempt <= 40; attempt++)); do
   sleep 2
 done
 
-mode=billing
-if [[ "$suite" == payments-db ]]; then mode=upgrade-check; fi
 export ANCU_DB_ROOT_PASSWORD="$root_password" ANCU_DB_APP_PASSWORD="$app_password"
 bash scripts/provision-docker-demo.sh "$image" "$db" "$mode"
 
@@ -68,9 +68,21 @@ if [[ "$status" != 400 ]]; then
   exit 1
 fi
 
-AN_CU_API_URL="$url" python3 -B tests/api/test_sprint1.py
-if [[ "$suite" == browser ]]; then
-  ANCU_DISPOSABLE_DEMO=1 ANCU_SPRINT2_UI="$url" node tests/api/sprint2-browser.mjs
-else
-  ANCU_DISPOSABLE_DEMO=1 ANCU_SPRINT2_URL="$url" python3 -B tests/api/test_sprint2.py
-fi
+case "$suite" in
+  payments-flow|payments-race)
+    ANCU_DISPOSABLE_DEMO=1 AN_CU_API_URL="$url" S3_MYSQL_CONTAINER="$db" S3_MYSQL_PORT=3306 \
+      S3_DATABASE=an_cu_sprint1 DB_USER=ancu_ci DB_PASSWORD="$app_password" \
+      python3 -B tests/api/sprint3_payments.py "${suite#payments-}"
+    ;;
+  payments-browser)
+    ANCU_DISPOSABLE_DEMO=1 ANCU_SPRINT3_UI_FLOW=1 AN_CU_API_URL="$url" node tests/api/sprint3-issued-browser.mjs
+    ;;
+  api|browser)
+    AN_CU_API_URL="$url" python3 -B tests/api/test_sprint1.py
+    if [[ "$suite" == browser ]]; then
+      ANCU_DISPOSABLE_DEMO=1 ANCU_SPRINT2_UI="$url" node tests/api/sprint2-browser.mjs
+    else
+      ANCU_DISPOSABLE_DEMO=1 ANCU_SPRINT2_URL="$url" python3 -B tests/api/test_sprint2.py
+    fi
+    ;;
+esac
