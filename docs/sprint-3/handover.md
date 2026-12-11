@@ -2,7 +2,7 @@
 
 **3.3.4.c · Nguyễn Văn Huấn · Người rà Nguyễn Danh Tiến Nam · Cập nhật 11/12/2026**
 
-**Trạng thái: đã kiểm URL, đạt.** URL: <https://ancu.vercel.app> (Đoàn Công Minh, [PR #20](https://github.com/chantrangcong0-boop/SE_Project/pull/20), còn draft lúc kiểm). Theo PR #20, bản đang chạy là `7a6183c`. Phần ghi thu không chạy trên URL này mà trên DB thử.
+**Trạng thái: đã kiểm URL, đạt.** URL: <https://ancu.vercel.app> (Đoàn Công Minh, [PR #20](https://github.com/chantrangcong0-boop/SE_Project/pull/20)). Theo [báo cáo triển khai](vercel-deployment.md), bản đang chạy là `7a6183c`. Phần ghi thu không chạy trên URL này mà trên DB thử.
 
 ## Hồ sơ đã có
 
@@ -17,13 +17,13 @@ Kiểm trên máy local không thay cho việc kiểm URL độc lập.
 ## Cần nhận trước khi kiểm
 
 - [x] URL demo (Công Minh).
-- [x] Mã commit URL đang chạy: `7a6183c`, ghi trong PR #20. Từ bên ngoài không đọc được mã này.
+- [x] Mã commit URL đang chạy: `7a6183c`, ghi trong [báo cáo triển khai](vercel-deployment.md). Từ bên ngoài không đọc được mã này.
 - [x] Mật khẩu `demo_bql` và `demo_ketoan`, giữ trong tệp `.env` không đưa vào Git. Không ghi vào repo, sheet, ảnh hay log.
 - [x] Dữ liệu còn sạch: A101 kỳ `2026-10`, phí `DEMO-AREA`, 490.000 đ, chưa thu (thấy ở bước 2 và 6).
 
 ## Các bước kiểm
 
-Dùng phiên trình duyệt mới trên máy khác với máy dựng demo. **Trên URL bàn giao chỉ đọc, không ghi thu:** A101 phải còn 490.000 đ và lịch sử trống cho người chấm ([runbook 3.3.5, mục 6](https://github.com/chantrangcong0-boop/SE_Project/blob/104bfd6b856bd75afccb21216a320f683b0a27da/docs/closeout/demo-runbook.md#6-sprint-3--môi-trường-demo-335)). Bước 3–5 chạy trên DB thử.
+Dùng phiên trình duyệt mới trên máy khác với máy dựng demo. **Trên URL bàn giao chỉ đọc, không ghi thu:** A101 phải còn 490.000 đ và lịch sử trống cho người chấm ([runbook 3.3.5, mục 6](../closeout/demo-runbook.md#6-sprint-3--môi-trường-demo-335)). Bước 3–5 chạy trên DB thử.
 
 | # | Nơi chạy | Vai trò | Thao tác | Kết quả cần thấy | Kết quả thực tế |
 | --- | --- | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ Chạy ngày 11/12/2026 lúc 22:42 (UTC+7), mỗi vai trò một phiên trình d
 | Người kiểm | Nguyễn Văn Huấn (máy của Huấn; thao tác tự động bằng Claude Code) |
 | Ngày giờ | 11/12/2026, 09:57 và 22:42 (UTC+7) |
 | URL | <https://ancu.vercel.app> |
-| SHA | `7a6183c` theo PR #20 |
+| SHA | `7a6183c` theo báo cáo triển khai |
 | Trình duyệt, máy | Chrome 158 headless và curl, Windows 11 |
 | Kết luận | Đạt các bước chạy trên URL (1, 2, 6, 7). Bước 3–5 đạt trên DB thử với mã giống bản ứng viên. |
 

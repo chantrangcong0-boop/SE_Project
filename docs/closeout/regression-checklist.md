@@ -33,7 +33,11 @@ bash scripts/smoke-image.sh ancu:ci browser
 bash scripts/smoke-image.sh ancu:ci api
 ```
 
-- Lượt `browser` gồm 8 ca HTTP Sprint 1 và [kịch bản trình duyệt Sprint 2](../../tests/api/sprint2-browser.mjs). Lượt `api` gồm 8 ca HTTP Sprint 1 và [smoke API Sprint 2](../../tests/api/test_sprint2.py). Ghi thu, công nợ và lịch sử thanh toán thuộc Sprint 3.
+- Lượt `browser` gồm 8 ca HTTP Sprint 1 và [kịch bản trình duyệt Sprint 2](../../tests/api/sprint2-browser.mjs). Lượt `api` gồm 8 ca HTTP Sprint 1 và [smoke API Sprint 2](../../tests/api/test_sprint2.py).
+
+## Hồi quy Sprint 3
+
+Chạy `payments-flow`, `payments-race` và `payments-browser` với `scripts/smoke-image.sh`. Mỗi lượt có DB MySQL riêng. Kiểm A101 thu một phần và thu đủ, quyền đọc/ghi, số tiền vượt nợ, mã yêu cầu lặp, hai phiên ghi cùng lúc và hai biên nhận. Xem [báo cáo Sprint 3](../sprint-3/test-results.md).
 
 ## Việc rà theo sheet
 

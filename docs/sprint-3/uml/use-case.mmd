@@ -1,0 +1,23 @@
+%% Sprint 3 - Use Case Diagram
+%% Task: 3.2.2.c
+%% Author: Luu Thuy Duong
+%% Source: PR #18, PR #21
+%% Draft - pending demo approval
+
+flowchart LR
+    KT["Kế toán (ACCOUNTANT)"]
+    BQL["Ban quản lý (BQL)"]
+
+    subgraph SYS["An Cư - Sprint 3"]
+        direction TB
+        UC01(["UC-S3-01<br/>Ghi nhận thanh toán"])
+        UC02(["UC-S3-02<br/>Xem công nợ và lịch sử"])
+        UC03(["UC-S3-03<br/>Xem biên nhận"])
+    end
+
+    KT --- UC01
+    KT --- UC02
+    KT --- UC03
+
+    BQL --- UC02
+    BQL --- UC03

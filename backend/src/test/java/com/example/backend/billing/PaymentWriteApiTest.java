@@ -147,6 +147,13 @@ class PaymentWriteApiTest {
         collect(11, bearer(1, "bql", "BQL"), "{}")
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
         String accountant = accountant();
+        String revoked = accountant();
+        tokens.revoke(revoked.substring("Bearer ".length()));
+        collect(11, revoked, body("300000", "revoked")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+        collect(11, accountant, """
+                {"amountVndExact":null,"clientRequestId":"null-amount"}
+                """).andExpect(status().isBadRequest());
         for (String invalid : List.of("", "0", "-1", "1.5", "0001", "9999999999999999999")) {
             collect(11, accountant, body(invalid, "invalid")).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.field").value("amountVndExact"));
