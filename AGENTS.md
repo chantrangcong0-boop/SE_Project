@@ -15,8 +15,11 @@ Facts below were checked against `c87b648` (2026-12-01); recheck current source.
 | Delivery | GitHub Actions verify; image published to GHCR from `main` | Automated deployment, migration runner |
 | Later sprints | - | Payments and balances (Sprint 3 proposal), reporting/CSV |
 
-Sprint 2 behavior follows demo assumptions while Q-S2-01..07 are pending; a passing
-test does not make a business rule approved.
+Q-S2-01..07 and Q-S3-01..03 were decided on 2026-12-11 (HT3.01); see
+[Decision Log](docs/sprint-3/decision-log.md). Decided rules not yet implemented
+(payment method, payment void, period close, rounding, resident writes, user
+administration, reporting/CSV) are listed there with their HT3 task; a passing test
+does not make an undecided rule approved.
 
 Auth uses opaque random Bearer tokens, not JWT: sessions live in backend memory and
 the token in frontend memory, so a restart or page reload ends the session. The

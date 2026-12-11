@@ -26,3 +26,18 @@ Các kết quả HTTP và MySQL trong cột actual lấy từ lượt flow/race 
 **Nguồn PR** · [#23 ghi thu và matcher](https://github.com/chantrangcong0-boop/SE_Project/pull/23) · [#18 quy tắc](https://github.com/chantrangcong0-boop/SE_Project/pull/18) · [#19 migration](https://github.com/chantrangcong0-boop/SE_Project/pull/19) · [#21 API đọc](https://github.com/chantrangcong0-boop/SE_Project/pull/21) · [#22 form](https://github.com/chantrangcong0-boop/SE_Project/pull/22). Các việc thiếu số PR trong bảng đang chờ đầu ra công khai. PR của Nam sẽ được điền sau khi có hướng dẫn push.
 
 **Mỗi lần kiểm tiếp** · Bổ sung ngày, SHA, TC, lớp đã chạy, expected, actual và link log vào [sổ kết quả](integration-results.md). Hủy/sửa/hoàn tiền theo Q-S3-01 và điều kiện của kỳ đã đóng theo Q-S2-04 còn chờ quyết định phạm vi.
+
+<a id="ht3-trace"></a>
+## Bổ sung sau khi chốt · HT3.01 · 11/12/2026
+
+Q-S3-01 và Q-S2-04 đã được chốt ở [Decision Log](decision-log.md). Các AC mới [đã chốt trong User Stories](user-stories.md#story-map-ht3) chưa có mã ca; Tiến Nam gán TC và cập nhật cột actual trong HT3.08. Không ghi PASS cho dòng nào chưa chạy.
+
+| BR | AC | TC | Việc và người phụ trách | Actual / chứng cứ |
+| --- | --- | --- | --- | --- |
+| 06 | 01.8 | Chưa có · HT3.08 | HT3.03 Chấn, HT3.07 Huấn | Chưa chạy |
+| 07 | 05.1–05.4 | Chưa có · HT3.08 | HT3.02 Công Minh, HT3.03 Chấn, HT3.07 Huấn, test quyền HT3.06 Huy | Chưa chạy |
+| 08 | 06.1–06.3 | Chưa có · HT3.08 | HT3.02 Công Minh, HT3.03 Chấn, HT3.07 Huấn | Chưa chạy |
+| 12 | 07.1–07.3, 08.1–08.2 | Chưa có · HT3.08 | HT3.04 Thái Minh, HT3.08 Tiến Nam | Chưa chạy |
+| 10 | 09.1–09.3 | Chưa có · HT3.08 | HT3.02 Công Minh, HT3.05 Dương | Chưa chạy |
+| 11 | 10.1–10.3 | Chưa có · HT3.08 | HT3.06 Huy | Chưa chạy |
+| 09 | 11.1 | Chưa có · HT3.08 | HT3.02 Công Minh, HT3.03 Chấn | Chưa chạy |
