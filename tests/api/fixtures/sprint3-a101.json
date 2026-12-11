@@ -1,0 +1,12 @@
+{
+  "apartmentCode": "A101",
+  "periodCode": "2026-10",
+  "feeCode": "DEMO-AREA",
+  "receivableAmountVndExact": "490000",
+  "overpayment": "200000",
+  "stages": [
+    {"amounts": [], "paid": "0", "remaining": "490000", "status": "UNPAID"},
+    {"amounts": ["300000"], "paid": "300000", "remaining": "190000", "status": "PARTIALLY_PAID"},
+    {"amounts": ["300000", "190000"], "paid": "490000", "remaining": "0", "status": "PAID"}
+  ]
+}
