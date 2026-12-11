@@ -28,9 +28,8 @@ tra khoản. `receivableId` là ID dương của khoản đã phát hành.
 | `clientRequestId` | Bắt buộc, chuỗi 1–128 ký tự theo mẫu `[A-Za-z0-9_-]{1,128}`. Phân biệt chữ hoa/thường. |
 | `note` | Tùy chọn, nhận chuỗi hoặc null. Tối đa 1.000 ký tự Unicode. |
 
-Form 3.1.3 hiện chuẩn hóa số 0 đầu và giới hạn đầu vào ở 30 chữ số, còn
-giới hạn lưu tiền của migration 08 là 18 chữ số. Khi ghép, Huấn cần đồng
-bộ giới hạn với contract đã duyệt để form và API phản hồi thống nhất.
+Form 3.1.3 đã đồng bộ giới hạn 18 chữ số với API và kiểm số dư bằng chuỗi
+tiền nguyên. Xem [kết quả ghép form](verification-3.1.3.md) và [phạm vi demo đã rà](demo-scope-review.md).
 
 Ví dụ HTTP `201 Created` cho A101, kỳ `2026-10`, phí `DEMO-AREA`.
 ID và mã biên nhận do server sinh, mã biên nhận được coi là chuỗi định danh.

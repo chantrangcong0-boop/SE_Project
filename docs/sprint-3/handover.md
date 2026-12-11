@@ -2,7 +2,7 @@
 
 **3.3.4.c · Nguyễn Văn Huấn · Người rà Nguyễn Danh Tiến Nam · Cập nhật 10/12/2026**
 
-**Trạng thái: chưa kiểm URL.** Chưa có URL demo: [PR #20](https://github.com/chantrangcong0-boop/SE_Project/pull/20) (3.3.5, Đoàn Công Minh) còn draft và ghi URL Vercel đang chờ nơi chạy Spring Boot/MySQL. Các ô kết quả bên dưới để trống cho tới khi kiểm thật.
+**Cập nhật 11/12/2026.** [Demo Vercel](https://ancu.vercel.app) đã được Công Minh bàn giao tại [PR #20](https://github.com/chantrangcong0-boop/SE_Project/pull/20). Theo [báo cáo triển khai](vercel-deployment.md), bản online là `7a6183c` và Công Minh đã kiểm đọc bằng hai vai trò. Kiểm tra độc lập từ môi trường làm việc xác nhận trang HTTPS trả 200 và API khi chưa đăng nhập trả 401. Hai tài khoản thử cần nhận qua kênh riêng để xác minh phần sau đăng nhập. Dữ liệu A101 online được giữ cho người chấm.
 
 ## Hồ sơ đã có
 
@@ -16,8 +16,8 @@ Kiểm trên máy local không thay cho việc kiểm URL độc lập.
 
 ## Cần nhận trước khi kiểm
 
-- [ ] URL demo (Công Minh).
-- [ ] Mã commit hoặc tag image mà URL đang chạy.
+- [x] URL demo do Công Minh bàn giao.
+- [x] Mã commit do Công Minh ghi trong báo cáo triển khai.
 - [ ] Mật khẩu `demo_bql` và `demo_ketoan`, gửi qua kênh riêng. Không ghi vào repo, sheet, ảnh hay log.
 - [ ] Xác nhận dữ liệu còn sạch: A101 kỳ `2026-10`, phí `DEMO-AREA`, 490.000 đ, chưa thu.
 
@@ -27,7 +27,7 @@ Dùng cửa sổ ẩn danh trên máy khác với máy dựng demo.
 
 | # | Vai trò | Thao tác | Kết quả cần thấy | Kết quả thực tế |
 | --- | --- | --- | --- | --- |
-| 1 | Chưa đăng nhập | Mở URL | Trang đăng nhập, không lỗi tải |  |
+| 1 | Chưa đăng nhập | Kiểm tra HTTPS và gọi API ở phiên khách | Trang trả 200, API trả 401 | Đã xác minh 11/12/2026 |
 | 2 | Kế toán | Đăng nhập, mở Khoản phải thu, kỳ `2026-10` | A101: 490.000 / 0 / 490.000 đ |  |
 | 3 | Kế toán | Ghi thu 300000 | Còn nợ 190.000 đ, một biên nhận |  |
 | 4 | Kế toán | Thử 200000 | Bị chặn, số liệu không đổi |  |
@@ -41,8 +41,8 @@ Dùng cửa sổ ẩn danh trên máy khác với máy dựng demo.
 | --- | --- |
 | Người kiểm |  |
 | Ngày giờ |  |
-| URL |  |
-| SHA |  |
+| URL | [ancu.vercel.app](https://ancu.vercel.app) |
+| SHA | `7a6183c` theo báo cáo triển khai của Công Minh |
 | Trình duyệt, máy |  |
 | Kết luận |  |
 

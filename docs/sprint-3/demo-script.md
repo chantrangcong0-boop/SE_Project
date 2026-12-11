@@ -2,13 +2,13 @@
 
 **3.3.4.a · Phụ trách Nguyễn Văn Huấn · Người rà Nguyễn Danh Tiến Nam · Soạn 09/12/2026, cập nhật 10/12/2026**
 
-**Trạng thái: đã chạy thử trên bản local, chưa kiểm trên URL demo.** Form, lịch sử và biên nhận đã ghép vào trang Khoản phải thu. Các bước 1–6 đã chạy trên backend và MySQL local ngày 10/12/2026 ([kết quả](verification-3.1.3.md), [ảnh](presentation-evidence.md)). URL demo và SHA ứng viên chưa có ([handover](handover.md)).
+**Trạng thái 11/12/2026.** Form, lịch sử và biên nhận đã ghép vào trang Khoản phải thu. Các bước 1–6 đã chạy trên backend và MySQL local ngày 10/12/2026 ([kết quả](verification-3.1.3.md), [ảnh](presentation-evidence.md)). Công Minh đã bàn giao [URL demo](https://ancu.vercel.app) với mốc `7a6183c`. Xem [biên bản](handover.md) để biết phần đã kiểm độc lập và cách nhận tài khoản.
 
 Nguồn: [tracker Sprint 3, dòng 3.3.4](https://docs.google.com/spreadsheets/d/1mzhgLaLxGYUMpitPx8JBZCZ85MR2WeNTXVXW_xtTLPE/edit#gid=1649584033&range=A25:M25) · [payment-api.md](payment-api.md) (API ghi thu v0) · [payment-read-api.md](payment-read-api.md) (API đọc công nợ và biên nhận) · [data-design.md](data-design.md) · [PR #18](https://github.com/chantrangcong0-boop/SE_Project/pull/18) (quy tắc ghi thu và bảng A101, dự thảo) · [PR #20](https://github.com/chantrangcong0-boop/SE_Project/pull/20) (demo local và Vercel, draft). Ngày 10/12, #19, #21 (qua #29), #22, #23, #26 và #28 đã vào `main`; #18, #20 và #25 còn draft.
 
 ## Chuẩn bị
 
-1. **Bản chạy.** Lấy URL và cách nhận tài khoản từ Đoàn Công Minh (3.3.5); hiện chưa có URL. Chạy local thì dùng image của `main` với DB Docker mới, và ghi rõ môi trường trong biên bản.
+1. **Bản chạy.** Lấy cách nhận tài khoản từ Đoàn Công Minh (3.3.5). Khi diễn tập ghi tiền, dùng image đã kiểm và DB Docker mới để dành dữ liệu online cho người chấm.
 2. **Dữ liệu.** Nạp bằng `scripts/provision-docker-demo.sh IMAGE MYSQL_CONTAINER payments` trên container trống. Khoản dùng là A101, kỳ `2026-10`, phí `DEMO-AREA`: 70 m² × 7.000 đ/m² = **490.000 đ**, đã phát hành, chưa thu đồng nào. Không cộng phí `DEMO-FIXED` (120.000 đ) hay khoản A102 vào cùng khoản này.
 3. **Hai cửa sổ trình duyệt riêng.** Cửa sổ thứ nhất đăng nhập `demo_ketoan` (Kế toán), cửa sổ thứ hai đăng nhập `demo_bql` (BQL). Phiên nằm trong bộ nhớ, tải lại trang thì phải đăng nhập lại.
 4. **Mật khẩu.** Nhận qua kênh riêng. Không ghi vào repo, sheet, ảnh hay log.

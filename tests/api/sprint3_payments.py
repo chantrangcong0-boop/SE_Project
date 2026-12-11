@@ -28,6 +28,8 @@ def sql(query):
             "--host=127.0.0.1", "--port=" + os.environ["S3_MYSQL_PORT"],
             "--user=" + os.environ["DB_USER"], "--batch", "--skip-column-names",
             "--default-character-set=utf8mb4", os.environ["S3_DATABASE"]]
+    if container := os.getenv("S3_MYSQL_CONTAINER"):
+        args = ["docker", "exec", "-i", "-e", "MYSQL_PWD", container, "mysql", *args[1:]]
     result = subprocess.run(args, input=query, capture_output=True, text=True, encoding="utf-8",
                             timeout=10, env={**os.environ, "MYSQL_PWD": os.environ["DB_PASSWORD"]})
     if result.returncode:
