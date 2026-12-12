@@ -1,8 +1,10 @@
 package com.example.backend.billing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -41,6 +43,10 @@ class PaymentReadApiTest {
     private static final String HISTORY = RECEIVABLES + "/11/payments";
     private static final String RECEIPT = "/api/v1/payments/{id}/receipt";
 
+    private static final String REPORT = "/api/v1/reports/periods/1";
+    private static final String DEBT = "/api/v1/apartments/{id}/receivables";
+    private static final String CSV_HEADER = "\uFEFFKỳ,Căn hộ,Loại phí,Phải thu,Đã thu,Còn nợ,Trạng thái\r\n";
+
     @Autowired MockMvc securedMvc;
     @Autowired WebApplicationContext context;
     @Autowired DataSource dataSource;
@@ -56,21 +62,32 @@ class PaymentReadApiTest {
         new ResourceDatabasePopulator(new FileSystemResource(database.resolve("05_sprint2_receivables.sql")),
                 new ByteArrayResource(payments.getBytes(StandardCharsets.UTF_8), "Sprint 3 DDL for H2"))
                 .execute(dataSource);
-        // Contract tests exercise MVC and JDBC while the team integrates the production GET matchers.
+        // H2 equivalents of the migration 10 columns and table used by the read APIs.
+        jdbc.execute("ALTER TABLE receivable_payments ADD payment_method VARCHAR(16) NOT NULL DEFAULT 'CASH'");
+        jdbc.execute("""
+                CREATE TABLE payment_voids (
+                    payment_id BIGINT PRIMARY KEY REFERENCES receivable_payments(id),
+                    reason TEXT NOT NULL,
+                    voided_by BIGINT NOT NULL REFERENCES app_users(id),
+                    voided_at_utc DATETIME(6) NOT NULL
+                )
+                """);
+        // Contract requests can exercise the report before the shared GET matchers are integrated.
         contractMvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 
     @BeforeEach
     void seed() {
-        for (String table : List.of("receivable_payments", "receivables", "billing_targets", "billing_period_fees",
+        for (String table : List.of("payment_voids", "receivable_payments", "receivables", "billing_targets", "billing_period_fees",
                 "billing_periods", "fee_rates", "fee_types", "app_users", "apartments")) {
             jdbc.update("DELETE FROM " + table);
         }
 
-        jdbc.update("INSERT INTO apartments (id, code, area_m2) VALUES (101, 'A101', 75), (102, 'A102', 62.50)");
+        jdbc.update("INSERT INTO apartments (id, code, area_m2) VALUES (101, 'A101', 75), (102, 'A102', 62.50), (103, 'A103', 80)");
         jdbc.update("""
                 INSERT INTO app_users (id, username, password_hash, role_code)
-                VALUES (2, 'accountant', 'unused', 'ACCOUNTANT'), (3, 'restricted', 'unused', 'OTHER')
+                VALUES (1, 'bql', 'unused', 'BQL'), (2, 'accountant', 'unused', 'ACCOUNTANT'),
+                       (3, 'restricted', 'unused', 'OTHER')
                 """);
         jdbc.update("INSERT INTO fee_types (id, code, name, calculation_method) VALUES (1, 'DEMO-AREA', 'Area', 'per_m2')");
         jdbc.update("INSERT INTO fee_rates (id, fee_type_id, unit_price_vnd, effective_from) VALUES (1, 1, 8000, '2000-01-01')");
@@ -174,13 +191,126 @@ class PaymentReadApiTest {
     @Test
     void missingSessionsAndUnlistedRolesCannotRead() throws Exception {
         String restricted = bearer(3, "restricted", "OTHER");
-        for (String path : List.of(BALANCES + "?periodId=1", HISTORY, "/api/v1/payments/21/receipt")) {
+        for (String path : List.of(BALANCES + "?periodId=1", HISTORY, "/api/v1/payments/21/receipt",
+                REPORT, REPORT + "/export.csv", "/api/v1/apartments/101/receivables")) {
             securedMvc.perform(get(path))
                     .andExpect(status().isUnauthorized())
                     .andExpect(header().string("WWW-Authenticate", "Bearer"))
                     .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
             securedMvc.perform(get(path).header("Authorization", restricted))
                     .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void voidedPaymentStaysInHistoryAndReceiptButLeavesCurrentBalance() throws Exception {
+        collect(21, 11, 300000, 300000, "2026-10-20 03:00:00.123456");
+        expectA101Balance("300000", "190000", "PARTIALLY_PAID");
+        jdbc.update("""
+                INSERT INTO payment_voids (payment_id, reason, voided_by, voided_at_utc)
+                VALUES (21, 'Ghi nhầm căn', 2, '2026-10-20 03:15:00.123456')
+                """);
+        expectA101Balance("0", "490000", "UNPAID");
+        String accounting = bearer(2, "accountant", "ACCOUNTANT");
+        securedMvc.perform(get(HISTORY).header("Authorization", accounting))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].paymentMethod").value("CASH"))
+                .andExpect(jsonPath("$[0].voided").value(true))
+                .andExpect(jsonPath("$[0].voidedAt").value("2026-10-20T03:15:00.123456Z"))
+                .andExpect(jsonPath("$[0].voidedBy").value(2))
+                .andExpect(jsonPath("$[0].voidReason").value("Ghi nhầm căn"));
+        securedMvc.perform(get(RECEIPT, 21).header("Authorization", bearer(1, "bql", "BQL")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.voided").value(true))
+                .andExpect(jsonPath("$.remainingAfterVndExact").value("190000"));
+        collect(22, 11, 300000, 300000, "2026-10-21 03:00:00");
+        jdbc.update("UPDATE receivable_payments SET payment_method = 'TRANSFER' WHERE id = 22");
+        expectA101Balance("300000", "190000", "PARTIALLY_PAID");
+        securedMvc.perform(get(RECEIPT, 22).header("Authorization", accounting))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paymentMethod").value("TRANSFER"))
+                .andExpect(jsonPath("$.voided").value(false))
+                .andExpect(jsonPath("$.voidedBy").isEmpty());
+    }
+
+    @Test
+    void reportFiltersAndCsvUseTheSameCurrentRows() throws Exception {
+        collect(21, 11, 300000, 300000, "2026-10-20 03:00:00");
+        collect(22, 11, 300000, 300000, "2026-10-21 03:00:00");
+        jdbc.update("INSERT INTO payment_voids VALUES (21, 'Ghi nhầm căn', 2, '2026-10-20 03:15:00')");
+        contractMvc.perform(get(REPORT))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totals.amountVndExact").value("927500"))
+                .andExpect(jsonPath("$.totals.paidVndExact").value("300000"))
+                .andExpect(jsonPath("$.totals.remainingVndExact").value("627500"))
+                .andExpect(jsonPath("$.counts.UNPAID").value(1))
+                .andExpect(jsonPath("$.counts.PARTIALLY_PAID").value(1))
+                .andExpect(jsonPath("$.counts.PAID").value(0));
+        contractMvc.perform(get(REPORT).param("apartmentCode", " a10 "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows.length()").value(2));
+        contractMvc.perform(get(REPORT).param("apartmentCode", " a101 ").param("feeCode", "demo-area")
+                        .param("status", "PARTIALLY_PAID"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows.length()").value(1))
+                .andExpect(jsonPath("$.rows[0].receivableId").value(11))
+                .andExpect(jsonPath("$.totals.amountVndExact").value("490000"))
+                .andExpect(jsonPath("$.totals.remainingVndExact").value("190000"));
+        byte[] csv = contractMvc.perform(get(REPORT + "/export.csv").param("apartmentCode", " a101 ")
+                        .param("feeCode", "demo-area").param("status", "PARTIALLY_PAID"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/csv;charset=UTF-8"))
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"bao-cao-2026-10.csv\""))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertArrayEquals((CSV_HEADER + "2026-10,A101,DEMO-AREA,490000,300000,190000,Thu một phần\r\n")
+                .getBytes(StandardCharsets.UTF_8), csv);
+        contractMvc.perform(get(REPORT + "/export.csv").param("status", "PAID"))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(CSV_HEADER.getBytes(StandardCharsets.UTF_8)));
+        contractMvc.perform(get(REPORT).param("feeCode", "MISSING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows").isEmpty())
+                .andExpect(jsonPath("$.totals.amountVndExact").value("0"));
+        contractMvc.perform(get(REPORT).param("status", "UNKNOWN"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("status"));
+        contractMvc.perform(get("/api/v1/reports/periods/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PERIOD_NOT_FOUND"));
+
+        jdbc.update("UPDATE apartments SET code = ? WHERE id = 101", "=1+1,\"A101\"");
+        byte[] escaped = contractMvc.perform(get(REPORT + "/export.csv").param("status", "PARTIALLY_PAID"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        assertArrayEquals((CSV_HEADER + "2026-10,\"'=1+1,\"\"A101\"\"\",DEMO-AREA,490000,300000,190000,Thu một phần\r\n")
+                .getBytes(StandardCharsets.UTF_8), escaped);
+    }
+
+    @Test
+    void apartmentDebtReturnsOnlyItsOwnReceivablesAcrossAllPeriods() throws Exception {
+        jdbc.update("""
+                INSERT INTO receivables (id, billing_period_id, fee_type_id, apartment_id, fee_rate_id,
+                    calculation_method, area_m2, unit_price_vnd, amount_vnd, issued_at_utc, issued_by, status)
+                VALUES (13, 2, 1, 101, 1, 'per_m2', 70, 7000, 490000, '2026-11-01 08:00:00', 2, 'UNPAID')
+                """);
+        collect(21, 11, 490000, 490000, "2026-10-20 03:00:00");
+        collect(22, 13, 100000, 100000, "2026-11-02 03:00:00");
+        for (String auth : List.of(bearer(1, "bql", "BQL"), bearer(2, "accountant", "ACCOUNTANT"))) {
+            securedMvc.perform(get(DEBT, 101).header("Authorization", auth))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.rows.length()").value(2))
+                    .andExpect(jsonPath("$.rows[0].periodCode").value("2026-10"))
+                    .andExpect(jsonPath("$.rows[0].paymentStatus").value("PAID"))
+                    .andExpect(jsonPath("$.rows[1].periodCode").value("2026-11"))
+                    .andExpect(jsonPath("$.totals.paidVndExact").value("590000"))
+                    .andExpect(jsonPath("$.totals.remainingVndExact").value("390000"));
+            securedMvc.perform(get(DEBT, 103).header("Authorization", auth))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.rows").isEmpty())
+                    .andExpect(jsonPath("$.totals.remainingVndExact").value("0"));
+            securedMvc.perform(get(DEBT, 999).header("Authorization", auth))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("APARTMENT_NOT_FOUND"));
         }
     }
 
