@@ -6,6 +6,8 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.example.backend.common.ApiException;
 import com.example.backend.security.TokenStore;
 
@@ -61,5 +63,17 @@ public class AuthService {
         UserDto dto = new UserDto(user.getId(), user.getUsername(), user.getRoleCode());
         TokenStore.IssuedToken token = tokens.issue(dto, user.getSessionChangedAt());
         return new LoginResponse(token.value(), "Bearer", token.expiresIn(), dto);
+    }
+
+    public void revokeUserSessionsAfterCommit(long userId) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            throw new IllegalStateException("Account changes require a transaction");
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                tokens.revokeAllForUser(userId);
+            }
+        });
     }
 }
