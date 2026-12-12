@@ -184,7 +184,8 @@ vì Docker Engine trả HTTP 500. Ca A102 được kiểm bằng H2.
   tại `8ba7285`. Theo hợp đồng HT3.04 tại `3ee5ffc`, cả hai vai trò được
   GET báo cáo kỳ, CSV và công nợ căn. Công nợ căn dùng quyền GET căn hộ sẵn có.
   Cần kiểm lại với các controller tương ứng khi ghép.
-- Client HT3.07 cần gửi `paymentMethod`. API đọc hiện chưa loại lần thu đã
+- Form ghi thu yêu cầu chọn tiền mặt hoặc chuyển khoản cho từng lần thu
+  và gửi `paymentMethod`. API đọc hiện chưa loại lần thu đã
   hủy khỏi số dư, chờ HT3.04 theo bảng phân công. Chưa dùng bản này độc lập
   để đối chiếu công nợ sau hủy.
 
