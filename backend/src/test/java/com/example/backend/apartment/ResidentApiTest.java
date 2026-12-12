@@ -328,7 +328,170 @@ class ResidentApiTest {
             .andExpect(status().isNotFound());
     }
 
-    private int residentCount() {
+        @Test
+    void patchDistinguishesMissingPhoneFromExplicitNull()
+            throws Exception {
+
+        String auth = bearer("bql");
+        String path = "/api/v1/residents/1001";
+
+        jdbc.update(
+                "UPDATE residents SET phone = ? WHERE id = 1001",
+                "0900000000");
+
+        // Missing phone must preserve the existing value.
+        mvc.perform(patch(path)
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"fullName": "Resident Updated"}
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.phone").value("0900000000"));
+
+        assertEquals("0900000000", jdbc.queryForObject(
+                "SELECT phone FROM residents WHERE id = 1001",
+                String.class));
+
+        // Explicit null must clear the phone.
+        mvc.perform(patch(path)
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"phone": null}
+                    """))
+            .andExpect(status().isOk());
+
+        assertEquals(1, jdbc.queryForObject("""
+            SELECT COUNT(*) FROM residents
+            WHERE id = 1001 AND phone IS NULL
+            """, Integer.class));
+    }
+
+    @Test
+    void patchRejectsExplicitNullNameAndHead()
+            throws Exception {
+
+        String auth = bearer("bql");
+        String path = "/api/v1/residents/1001";
+
+        mvc.perform(patch(path)
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"fullName": null}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.field").value("fullName"));
+
+        mvc.perform(patch(path)
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"isHead": null}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.field").value("isHead"));
+
+        assertEquals("Resident A", jdbc.queryForObject(
+                "SELECT full_name FROM residents WHERE id = 1001",
+                String.class));
+
+        assertEquals(1, activeHeadCount());
+        assertEquals(2, residentCount());
+    }
+
+    @Test
+    void concurrentHeadAssignmentsAllowOnlyOneActiveHead()
+            throws Exception {
+
+        jdbc.update("""
+            UPDATE residents
+            SET is_head = FALSE
+            WHERE apartment_id = 101
+            """);
+
+        String auth1 = bearer("bql");
+        String auth2 = bearer("bql");
+
+        var ready = new java.util.concurrent.CountDownLatch(2);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var executor = java.util.concurrent.Executors
+                .newFixedThreadPool(2);
+
+        try {
+            var first = executor.submit(() -> {
+                ready.countDown();
+
+                if (!start.await(10,
+                        java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Start timeout");
+                }
+
+                return mvc.perform(
+                        patch("/api/v1/residents/1001")
+                            .header("Authorization", auth1)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                {"isHead": true}
+                                """))
+                    .andReturn().getResponse();
+            });
+
+            var second = executor.submit(() -> {
+                ready.countDown();
+
+                if (!start.await(10,
+                        java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Start timeout");
+                }
+
+                return mvc.perform(
+                        patch("/api/v1/residents/1002")
+                            .header("Authorization", auth2)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                {"isHead": true}
+                                """))
+                    .andReturn().getResponse();
+            });
+
+            org.junit.jupiter.api.Assertions.assertTrue(
+                    ready.await(10,
+                        java.util.concurrent.TimeUnit.SECONDS));
+
+            start.countDown();
+
+            var response1 = first.get(
+                    20, java.util.concurrent.TimeUnit.SECONDS);
+
+            var response2 = second.get(
+                    20, java.util.concurrent.TimeUnit.SECONDS);
+
+            var statuses = java.util.stream.Stream.of(
+                    response1.getStatus(),
+                    response2.getStatus())
+                    .sorted()
+                    .toList();
+
+            assertEquals(java.util.List.of(200, 409), statuses);
+
+            var rejected = response1.getStatus() == 409
+                    ? response1 : response2;
+
+            assertEquals("ACTIVE_HEAD_EXISTS",
+                    mapper.readTree(rejected.getContentAsString())
+                        .get("code").asString());
+
+            assertEquals(1, activeHeadCount());
+            assertEquals(2, residentCount());
+
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+        }
+    }
+private int residentCount() {
         return jdbc.queryForObject(
                 "SELECT COUNT(*) FROM residents",
                 Integer.class);
