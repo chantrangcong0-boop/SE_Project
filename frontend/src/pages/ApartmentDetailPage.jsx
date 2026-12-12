@@ -164,7 +164,12 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
               </div>
               <div>
                 <dt>Cư dân</dt>
-                <dd>{state.residents.length} <span>người</span></dd>
+                <dd>
+  {state.residents.filter(
+    (resident) => resident.status !== 'MOVED_OUT',
+  ).length}
+  {' '}<span>người</span>
+</dd>
               </div>
               <div>
                 <dt>Mã hồ sơ</dt>
@@ -193,7 +198,14 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
               <span className="section-icon"><Icon name="users" size={19} /></span>
               <h2 id="residents-title">Danh sách cư dân</h2>
             </div>
-            <ResidentList residents={state.residents} />
+            <ResidentList
+  key={apartmentId}
+  residents={state.residents}
+  apartmentId={apartmentId}
+  dataSource={dataSource}
+  canManage={canManage}
+  onChanged={retry}
+/>
           </section>
         </>
       )}
