@@ -26,10 +26,17 @@ final class FeeCalculation {
             throw ApiException.validation("calculationMethod", "Cách tính phí không hợp lệ.");
         }
         BigDecimal amount = strategy.calculate(unitPrice, area);
+        if ("per_m2".equals(method)) {
+            BigDecimal rounded = amount.setScale(0, RoundingMode.HALF_UP);
+            if (rounded.signum() == 0) {
+                throw ApiException.validation("amountVnd", "Số tiền sau làm tròn phải lớn hơn 0.");
+            }
+            return rounded;
+        }
         try {
             return amount.setScale(0, RoundingMode.UNNECESSARY);
         } catch (ArithmeticException ex) {
-            throw ApiException.validation("amountVnd", "Số tiền có phần lẻ VNĐ. Cần quy tắc làm tròn trước khi phát hành.");
+            throw ApiException.validation("amountVnd", "Phí cố định phải là số nguyên đồng.");
         }
     }
 

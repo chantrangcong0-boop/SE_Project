@@ -1,5 +1,8 @@
 package com.example.backend.billing;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.sql.Statement;
@@ -48,7 +51,10 @@ class BillingConfigService {
 
     private final JdbcTemplate jdbc;
 
-    BillingConfigService(JdbcTemplate jdbc) {
+    private final Clock clock;
+
+    BillingConfigService(JdbcTemplate jdbc, Clock clock) {
+        this.clock = clock;
         this.jdbc = jdbc;
     }
 
@@ -189,17 +195,36 @@ class BillingConfigService {
         }
     }
 
+    record ClosedPeriod(String periodCode, String status) { }
+
+    @Transactional
+    public ClosedPeriod closePeriod(long id, long actorId) {
+        Period period = lockOpenPeriod(id);
+        jdbc.update("""
+                UPDATE billing_periods SET status='CLOSED', closed_at_utc=?, closed_by=? WHERE id=?
+                """, LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC), actorId, id);
+        return new ClosedPeriod(period.periodCode(), "CLOSED");
+    }
+
+    private Period lockOpenPeriod(long id) {
+        var records = jdbc.query(SELECT_PERIODS + " WHERE id=? FOR UPDATE", PERIOD, id);
+        if (records.isEmpty()) {
+            throw missing("PERIOD_NOT_FOUND", "Không tìm thấy kỳ thu.", "periodId");
+        }
+        Period period = records.getFirst();
+        if (!"OPEN".equals(period.status())) {
+            throw conflict("PERIOD_CLOSED", "Kỳ thu đã đóng.", "periodId");
+        }
+        return period;
+    }
+
     @Transactional
     public Period updatePeriodScope(long id, PeriodScopeInput input) {
         if (input.scopeVersion() == null || !input.scopeVersion().matches("[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")) {
             throw ApiException.validation("scopeVersion", "Cần phiên bản phạm vi của kỳ để cập nhật.");
         }
-        var records = jdbc.query(SELECT_PERIODS + " WHERE id=? FOR UPDATE", PERIOD, id);
-        if (records.isEmpty()) {
-            throw missing("PERIOD_NOT_FOUND", "Không tìm thấy kỳ thu.", "periodId");
-        }
-        Period current = withFees(records.getFirst(), periodFees(id));
-        if (!"OPEN".equals(current.status()) || current.fees().stream().anyMatch(PeriodFee::issued)) {
+        Period current = withFees(lockOpenPeriod(id), periodFees(id));
+        if (current.fees().stream().anyMatch(PeriodFee::issued)) {
             throw conflict("PERIOD_SCOPE_LOCKED", "Chỉ sửa phạm vi khi kỳ thu đang mở và chưa phát hành khoản nào.", null);
         }
         if (!current.scopeVersion().equals(input.scopeVersion())) {
