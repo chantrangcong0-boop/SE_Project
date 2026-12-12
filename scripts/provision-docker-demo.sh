@@ -3,12 +3,12 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-image=${1:?Usage: bash scripts/provision-docker-demo.sh IMAGE MYSQL_CONTAINER [billing|payments|upgrade-check]}
+image=${1:?Usage: bash scripts/provision-docker-demo.sh IMAGE MYSQL_CONTAINER [billing|payments|ht3|upgrade-check]}
 db=${2:?Missing MySQL container}
 mode=${3:-billing}
 case "$mode" in
-  billing|payments|upgrade-check) ;;
-  *) echo 'Choose billing, payments or upgrade-check.' >&2; exit 2 ;;
+  billing|payments|ht3|upgrade-check) ;;
+  *) echo 'Choose billing, payments, ht3 or upgrade-check.' >&2; exit 2 ;;
 esac
 : "${ANCU_DB_ROOT_PASSWORD:?Missing MySQL root password}"
 : "${ANCU_DB_APP_PASSWORD:?Missing MySQL app password}"
@@ -39,11 +39,14 @@ account_sql=$(docker run --rm --network none --entrypoint java \
   cat database/01_schema.sql database/02_seed_demo.sql \
     database/05_sprint2_receivables.sql database/06_seed_sprint2_demo.sql database/07_account_active.sql
   if [[ "$mode" != upgrade-check ]]; then
-    cat database/08_sprint3_payments.sql
+    cat database/08_sprint3_payments.sql database/10_ht3_completion.sql
   fi
   printf '%s\n' "$account_sql"
-  if [[ "$mode" == payments ]]; then
+  if [[ "$mode" == payments || "$mode" == ht3 ]]; then
     cat database/09_seed_sprint3_demo.sql
+  fi
+  if [[ "$mode" == ht3 ]]; then
+    cat database/11_seed_ht3_20_apartments.sql
   fi
   cat <<SQL
 CREATE USER 'ancu_ci'@'%' IDENTIFIED BY '$ANCU_DB_APP_PASSWORD';
@@ -58,11 +61,14 @@ GRANT INSERT, DELETE ON an_cu_sprint1.billing_targets TO 'ancu_ci'@'%';
 GRANT INSERT ON an_cu_sprint1.receivables TO 'ancu_ci'@'%';
 SQL
   if [[ "$mode" != upgrade-check ]]; then
-    printf '%s\n' "GRANT INSERT ON an_cu_sprint1.receivable_payments TO 'ancu_ci'@'%';"
+    cat <<SQL
+GRANT INSERT ON an_cu_sprint1.receivable_payments TO 'ancu_ci'@'%';
+GRANT INSERT ON an_cu_sprint1.payment_voids TO 'ancu_ci'@'%';
+SQL
   fi
 } | root_mysql
 
-if [[ "$mode" == payments ]]; then
+if [[ "$mode" == payments || "$mode" == ht3 ]]; then
   fixture=$(root_mysql --database=an_cu_sprint1 --batch --skip-column-names --execute="
     SELECT r.amount_vnd, COUNT(pay.id) FROM receivables r
     JOIN apartments a ON a.id = r.apartment_id

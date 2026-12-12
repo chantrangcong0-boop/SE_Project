@@ -145,7 +145,7 @@ Khi bàn giao, ghi SHA và ngày/người kiểm cạnh mỗi ảnh hoặc log. 
 
 ## 6. Sprint 3 · Môi trường demo 3.3.5
 
-**Đầu mối Đoàn Công Minh.** [Demo Sprint 3](https://ancu.vercel.app) chạy từ ứng viên kỹ thuật `7a6183c`. Huấn kiểm độc lập qua URL từ máy khác, sau đó Hiển đối chiếu kết quả theo SHA.
+**Đầu mối Đoàn Công Minh.** [Demo Sprint 3](https://ancu.vercel.app) chạy ứng dụng từ `5eb9010` với schema HT3 có 20 căn. Huấn kiểm độc lập qua URL từ máy khác, sau đó Hiển đối chiếu kết quả theo SHA. [Lịch sử triển khai](../sprint-3/vercel-deployment.md)
 
 ### Chọn và ghi lại image
 
@@ -166,6 +166,8 @@ Từ gốc repo trong Bash có Docker, OpenSSL và curl, chạy lệnh dưới v
 ```bash
 bash scripts/start-sprint3-demo.sh ancu:ci 18080
 ```
+
+Để kiểm HT3 với bộ 20 căn, thêm đối số `ht3`. Runner áp migration 10 và nạp seed 11 trên MySQL riêng của lượt chạy. [Thiết kế và kiểm dữ liệu HT3](../sprint-3/data-design.md#ht3--migration-10)
 
 Nhập hai mật khẩu thử khác nhau khi được hỏi. Runner dùng `DemoAccountSql` để tạo `demo_bql` và `demo_ketoan`, áp schema `01`, `05`, `07`, `08` cùng seed demo, rồi tạo A101 kỳ `2026-10`, phí `DEMO-AREA`, số phải thu 490.000 đ và đã thu 0. MySQL 8.4 chạy trong mạng Docker riêng. Giao diện và API lắng nghe cùng địa chỉ `http://127.0.0.1:18080` khi có dòng `RUNNING`.
 

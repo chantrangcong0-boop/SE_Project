@@ -39,6 +39,7 @@ Mở MySQL Workbench và chạy các file theo thứ tự:
 2. database/05_sprint2_receivables.sql
 3. database/07_account_active.sql
 4. database/08_sprint3_payments.sql
+5. database/10_ht3_completion.sql
 
 Database sử dụng: an_cu_sprint1
 
@@ -46,7 +47,9 @@ Database sử dụng: an_cu_sprint1
 
 Với DB hiện có, chọn đúng schema và áp dụng migration 07 một lần trước khi chạy bản backend mới. Hai tài khoản demo cũ cần đổi mật khẩu trước khi kích hoạt lại.
 
-Với DB đã có schema Sprint 2, áp dụng migration 08 sau 05 và 07. [Thiết kế dữ liệu, quyền và fixture Sprint 3](docs/sprint-3/data-design.md).
+Với DB đã có schema Sprint 2, áp dụng migration 08 sau 05 và 07, rồi chạy migration 10. Với DB đã có 08, chạy trực tiếp 10 trên schema đã chọn. Chạy migration 10 bằng tài khoản quản trị MySQL 8.4 và có thể chạy lại nếu lượt trước bị ngắt.
+
+Để dựng demo HT3 với 20 căn, dùng `scripts/start-local.ps1 -DbUser root -Ht3DemoData` trên DB demo hoặc `bash scripts/start-sprint3-demo.sh ancu:ci 18080 ht3` với Docker. [Thiết kế dữ liệu, quyền và fixture HT3](docs/sprint-3/data-design.md#ht3--migration-10)
 
 ## 6. Chạy Backend
 
