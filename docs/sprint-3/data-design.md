@@ -10,8 +10,14 @@ Thiết kế dựa trên [snapshot khoản phải thu Sprint 2](../sprint-2/data
 erDiagram
     RECEIVABLES ||--o{ RECEIVABLE_PAYMENTS : "thanh toán theo khoản đã phát hành"
     APP_USERS ||--o{ RECEIVABLE_PAYMENTS : "người ghi thu"
+    RECEIVABLE_PAYMENTS ||--o| PAYMENT_VOIDS : "có thể bị hủy một lần"
+    APP_USERS ||--o{ PAYMENT_VOIDS : "người hủy lần thu"
+    APP_USERS o|--o{ BILLING_PERIODS : "người đóng kỳ"
+    BILLING_PERIODS ||--o{ RECEIVABLES : "khoản phải thu trong kỳ"
+    APARTMENTS ||--o{ RESIDENTS : "hồ sơ cư dân"
     RECEIVABLES {
         bigint id PK
+        bigint billing_period_id FK
         decimal amount_vnd
         string status
     }
@@ -27,7 +33,34 @@ erDiagram
         string client_request_id
         datetime recorded_at_utc
         bigint recorded_by FK
+        string payment_method
         string note
+    }
+    PAYMENT_VOIDS {
+        bigint payment_id PK,FK
+        text reason
+        bigint voided_by FK
+        datetime voided_at_utc
+    }
+    BILLING_PERIODS {
+        bigint id PK
+        string status
+        datetime closed_at_utc
+        bigint closed_by FK
+    }
+    APARTMENTS {
+        bigint id PK
+        string code UK
+        decimal area_m2
+    }
+    RESIDENTS {
+        bigint id PK
+        bigint apartment_id FK
+        string full_name
+        boolean is_head
+        string phone
+        string status
+        date moved_out_on
     }
 ```
 
@@ -53,7 +86,7 @@ Cách khóa đưa Chấn rà là dùng hàng `billing_period_fees` đã có quy�
 
 | Tình huống | Cách áp dụng |
 | --- | --- |
-| Dựng mới | Chạy `01 → 05 → 07 → 08` trên schema được chọn. Với MySQL Docker dùng một lần, [script provision](../../scripts/provision-docker-demo.sh) ở chế độ `payments` cũng nạp seed 02, 06, tạo tài khoản thử bằng `DemoAccountSql` và áp fixture 09. |
+| Dựng mới | Chạy `01 → 05 → 07 → 08 → 10` trên schema được chọn. Với MySQL Docker dùng một lần, [script provision](../../scripts/provision-docker-demo.sh) ở chế độ `payments` cũng nạp seed 02, 06, tạo tài khoản thử bằng `DemoAccountSql` và áp fixture 09. |
 | Nâng từ Sprint 2 | Xác nhận 05 và 07 đã có, ghi lại snapshot trước khi chạy `08` trên đúng schema. Giữ migration cũ và snapshot nguyên trạng. MySQL tự commit DDL. Nếu phải đổi schema đã tạo, dùng migration kế tiếp sau khi rà. Quay về image cũ theo runbook và giữ bảng mới để bảo toàn lịch sử. |
 | Fixture giao Tiến Nam | Trên DB thử riêng có seed 02, 06 và tài khoản `demo_ketoan` đang hoạt động, chạy [seed 09](../../database/09_seed_sprint3_demo.sql). Script thêm khoản đã phát hành A101 kỳ `2026-10`, phí `DEMO-AREA`, diện tích 70 m² × 7.000 đ. Trên DB mới, đã thu 0 và còn nợ 490.000 đ. Chạy lại giữ snapshot và các giao dịch đã có. Dùng DB mới cho mỗi lượt E2E. |
 
@@ -72,3 +105,21 @@ LEFT JOIN receivable_payments pay ON pay.receivable_id = r.id
 WHERE a.code = 'A101' AND p.period_code = '2026-10' AND f.code = 'DEMO-AREA'
 GROUP BY r.id, r.amount_vnd;
 ```
+
+## HT3 · Migration 10
+
+HT3.02 dùng [mẫu thiết kế trong tracker](https://docs.google.com/spreadsheets/d/1mzhgLaLxGYUMpitPx8JBZCZ85MR2WeNTXVXW_xtTLPE/edit#gid=1326118567&range=A79:J79) và các quyết định [Q-S2-03, Q-S2-04, Q-S2-07, Q-S3-01 và Q-S3-02](decision-log.md#quyết-định).
+
+| Bảng | Cột và ràng buộc |
+| --- | --- |
+| `receivable_payments` | `payment_method VARCHAR(16) NOT NULL DEFAULT 'CASH'`. CHECK chỉ chấp nhận `CASH` hoặc `TRANSFER`. Các dòng cũ nhận giá trị mặc định, giữ nguyên số tiền và biên nhận. HT3.03 kiểm trường bắt buộc ở API. |
+| `payment_voids` | `payment_id BIGINT` vừa là PK vừa là FK tới lần thu. `reason TEXT NOT NULL` phải có nội dung. `voided_by BIGINT NOT NULL` tham chiếu tài khoản và `voided_at_utc DATETIME(6) NOT NULL` ghi thời gian UTC. Mỗi lần thu có tối đa một dòng hủy. App user có `SELECT` và `INSERT` trên bảng hủy. |
+| `residents` | `is_head BOOLEAN NOT NULL DEFAULT FALSE`, `phone VARCHAR(20) NULL`, `status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE'`, `moved_out_on DATE NULL`. Trạng thái `MOVED_OUT` có ngày chuyển đi. Unique index chỉ tính chủ hộ có trạng thái `ACTIVE` để một căn có tối đa một chủ hộ đang ở. Cư dân đã chuyển đi giữ lịch sử. |
+| `billing_periods` | `closed_at_utc DATETIME(6) NULL` và `closed_by BIGINT NULL` tham chiếu tài khoản. HT3.03 ghi trạng thái `CLOSED`, người và thời điểm trong cùng giao dịch. Hai cột mới giữ NULL cho bản ghi cũ. |
+| `receivables` | Thay `ck_receivables_snapshot` trong một lệnh ALTER. Nhánh `per_m2` dùng `ROUND(area_m2 * unit_price_vnd, 0)` trên DECIMAL dương, tương ứng HALF_UP về đồng. Nhánh phí cố định vẫn bằng đơn giá. A102 62,50 × 7.001 ra 437.563 đ. Không cập nhật dòng đã phát hành. |
+
+Chạy [migration 10](../../database/10_ht3_completion.sql) bằng tài khoản quản trị trên MySQL 8.4 sau 05, 07 và 08. Chạy tuần tự trên đúng schema. MySQL tự commit DDL theo từng lệnh. Nếu bị ngắt, chạy lại 10 sau khi xử lý lỗi. Các lệnh đã áp dụng được bỏ qua. Với bản chạy cũ, có thể giữ bảng và cột mới khi quay lại image cũ.
+
+Chế độ Docker `ht3` và PowerShell `-Ht3DemoData` nạp [seed 11](../../database/11_seed_ht3_20_apartments.sql) cho DB demo. Seed đưa bộ dữ liệu chuẩn lên 20 căn dựa trên mã trong 02 và 04. Căn đã có giữ diện tích hiện tại. Seed thêm cư dân giả cho căn chưa có hồ sơ và đánh dấu một chủ hộ đang ở khi căn còn thiếu chủ hộ. Fixture A101 dùng seed 09. A102 giữ 62,50 m². Đơn giá 7.001 đ là dữ liệu đầu vào của ca kiểm làm tròn, còn seed 06 vẫn giữ giá 7.000 đ cho fixture A101.
+
+Chạy `bash scripts/smoke-image.sh ancu:ci ht3-db` để kiểm DB sạch và chạy lại seed, hoặc dùng `payments-db` để kiểm nâng cấp DB đã có giao dịch và các ràng buộc mới. [Minh chứng HT3.02](verification-ht3-02.md)
