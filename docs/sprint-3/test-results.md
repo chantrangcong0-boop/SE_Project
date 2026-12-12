@@ -63,3 +63,18 @@ Bản thử từ `5e2347e` với thay đổi kiểm phiên bản CSV. Nếu phi�
 | Backend · `.\mvnw.cmd -B -o "-Dmaven.repo.local=$cache" "-DargLine=-javaagent:$agent" verify` tại `backend/` | PASS · 100 test MockMvc/H2. Ca hồi quy xác nhận CSV khớp phiên bản được tải, API trả 409 và không phát tệp sau khi có lần thu khác. |
 | Frontend · `npm.cmd test`, `npm.cmd run lint -- --deny-warnings`, `npm.cmd run build` ở chế độ API tại `frontend/` | PASS · 78 test, lint và build. |
 | `node tests/api/sprint3-report-browser.mjs` tại gốc repo | PASS · TC-S3-20–24, cả ca xuất CSV hợp lệ và ca dữ liệu thay đổi trước khi xuất. Excel desktop và bản ghép với `main` hiện tại còn chờ kiểm. |
+
+
+### Kiểm lại sau khi ghép `main` ngày 13/12/2026
+
+Bản HT3.08 được ghép với `main` tại `bdde235` (đã có HT3.07). Chạy trên Windows với Java 25, Node và MySQL 8.4.13. Mỗi kịch bản dùng một MySQL riêng trên loopback, dữ liệu mới và frontend build ở chế độ API.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `npm.cmd test`, `npm.cmd run lint -- --deny-warnings`, `npm.cmd run build` với `VITE_APARTMENT_DATA_SOURCE=api` | PASS. 96 test, lint và build. |
+| `.\mvnw.cmd -B -o "-Dmaven.repo.local=$cache" "-DargLine=-javaagent:$agent" verify` trong `backend/` | PASS. 244 test, gồm kiểm quyền trên MockMvc/H2. |
+| `python -B tests/api/sprint3_payments.py flow` và `race` | PASS. A101 từ 490.000 còn 190.000 rồi 0 đ, hai biên nhận. Thu vượt và gửi lặp giữ nguyên dữ liệu. Ghi đồng thời trả một 201 và một 409. Ca đóng kỳ, hủy và thu lại cũng đạt. |
+| `node tests/api/sprint3-issued-browser.mjs` với `ANCU_SPRINT3_UI_FLOW=1` | PASS. Kế toán ghi hai lần và xem biên nhận. UI chặn thu vượt, BQL chỉ đọc luồng ghi thu. |
+| `node tests/api/sprint3-report-browser.mjs` | PASS. TC-S3-20–24 đi qua API, MySQL và Chrome. Hai vai trò thấy Báo cáo kỳ thu, chỉ BQL thấy Tài khoản. Tệp CSV tải xuống khớp byte dự kiến, có BOM và 7 cột. Báo cáo cũ bị chặn xuất khi một phiên khác ghi thu. |
+
+Mở tệp bằng Excel desktop vẫn chờ xác minh. Luồng A101 trên bản ghép local dùng làm căn cứ rà kịch bản 3.3.4. Kịch bản demo cũ cần bổ sung thao tác chọn phương thức thu ở bước 2 và 4. SHA và đăng nhập trên URL demo của bản bàn giao cuối cần được đối chiếu khi Hiển chốt bản 3.3.3.

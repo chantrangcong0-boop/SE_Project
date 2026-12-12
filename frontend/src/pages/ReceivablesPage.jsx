@@ -124,7 +124,9 @@ function ReceivablesList({ resource, balances, code, role }) {
         <div className="billing-history-heading"><strong>{history.label}</strong>
           <button type="button" className="button button--secondary" onClick={closeHistory}>Đóng lịch sử</button>
         </div>
-        <PaymentHistoryPanel receivableId={history.id} refreshKey={historyKey} onSelectPayment={setReceiptId} />
+        <PaymentHistoryPanel key={history.id} receivableId={history.id} refreshKey={historyKey}
+          onSelectPayment={setReceiptId} canVoid={canRecord}
+          onPaymentsChanged={() => { setRecordedNotice(''); reloadPayments() }} />
       </div>}
       <ReceiptModal paymentId={receiptId} open={receiptId !== null} onClose={() => setReceiptId(null)} />
       {canRecord && <PaymentFormDialog receivable={current ? paymentReceivable(current) : null} open={!!selected}
