@@ -42,10 +42,10 @@ function ReceivablesList({ resource, balances, code, role }) {
     setHistory(null)
   }
 
-  async function submitPayment({ amountVndExact, clientRequestId }) {
+  async function submitPayment({ amountVndExact, clientRequestId, paymentMethod }) {
     const target = selected
     try {
-      const result = await recordPayment(target.id, { amountVndExact, clientRequestId })
+      const result = await recordPayment(target.id, { amountVndExact, clientRequestId, paymentMethod })
       reloadPayments()
       setRecordedNotice(paymentSuccessMessage(result, target.balance))
     } catch (error) {

@@ -118,13 +118,16 @@ class ReceivableService {
                 periodId, feeTypeId);
         requirePeriodFee(configurations);
         Configuration config = configurations.getFirst();
+        if (!"OPEN".equals(config.periodStatus())) {
+            throw conflict("PERIOD_CLOSED", "Kỳ thu đã đóng.");
+        }
         if (!jdbc.queryForList("""
                 SELECT id FROM receivables WHERE billing_period_id = ? AND fee_type_id = ? LIMIT 1
                 """, Long.class, periodId, feeTypeId).isEmpty()) {
             throw alreadyIssued();
         }
-        if (!"OPEN".equals(config.periodStatus()) || !config.feeActive()) {
-            throw conflict("NOT_ISSUABLE", "Kỳ thu đã đóng hoặc loại phí đã ngừng sử dụng.");
+        if (!config.feeActive()) {
+            throw conflict("NOT_ISSUABLE", "Loại phí đã ngừng sử dụng.");
         }
         List<Rate> rates = jdbc.query("""
                 SELECT id, unit_price_vnd FROM fee_rates WHERE fee_type_id = ? AND effective_from <= ?

@@ -2,13 +2,14 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-image=${1:?Usage: bash scripts/smoke-image.sh IMAGE [api|browser|payments-db|payments-flow|payments-race|payments-browser]}
+image=${1:?Usage: bash scripts/smoke-image.sh IMAGE [api|browser|payments-db|payments-flow|payments-race|payments-browser|ht3-db|residents-browser]}
 suite=${2:-api}
 case "$suite" in
   api|browser) mode=billing ;;
   payments-db) mode=upgrade-check ;;
   payments-flow|payments-race|payments-browser) mode=payments ;;
-  *) echo 'Choose api, browser, payments-db, payments-flow, payments-race or payments-browser.' >&2; exit 2 ;;
+  ht3-db|residents-browser) mode=ht3 ;;
+  *) echo 'Choose api, browser, payments-db, payments-flow, payments-race, payments-browser, ht3-db or residents-browser.' >&2; exit 2 ;;
 esac
 root_password=$(openssl rand -hex 24)
 app_password=$(openssl rand -hex 24)
@@ -46,10 +47,12 @@ done
 export ANCU_DB_ROOT_PASSWORD="$root_password" ANCU_DB_APP_PASSWORD="$app_password"
 bash scripts/provision-docker-demo.sh "$image" "$db" "$mode"
 
-if [[ "$suite" == payments-db ]]; then
-  bash tests/db/verify-sprint3-payments.sh "$db"
-  exit 0
-fi
+case "$suite" in
+  payments-db|ht3-db)
+    bash tests/db/verify-sprint3-payments.sh "$db" "$suite"
+    exit 0
+    ;;
+esac
 
 app=$(docker run -d --network "$network" -p 127.0.0.1::8080 \
   -e DB_URL='jdbc:mysql://mysql:3306/an_cu_sprint1' \
@@ -73,6 +76,10 @@ case "$suite" in
     ANCU_DISPOSABLE_DEMO=1 AN_CU_API_URL="$url" S3_MYSQL_CONTAINER="$db" S3_MYSQL_PORT=3306 \
       S3_DATABASE=an_cu_sprint1 DB_USER=ancu_ci DB_PASSWORD="$app_password" \
       python3 -B tests/api/sprint3_payments.py "${suite#payments-}"
+    ;;
+  residents-browser)
+    ANCU_DISPOSABLE_DEMO=1 AN_CU_API_URL="$url" \
+      node tests/api/ht305-residents-browser.mjs
     ;;
   payments-browser)
     ANCU_DISPOSABLE_DEMO=1 ANCU_SPRINT3_UI_FLOW=1 AN_CU_API_URL="$url" node tests/api/sprint3-issued-browser.mjs

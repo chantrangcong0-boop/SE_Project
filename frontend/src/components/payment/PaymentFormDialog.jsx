@@ -5,11 +5,7 @@ import {
   isAlreadyRecorded, isOverBalance, isUnresolvedFailure, settleAttempt, startPaymentAttempt, validatePaymentAmount,
 } from './paymentAmount.js'
 
-// Draft Sprint 3 payment form (task 3.1.3.a). It records nothing itself and is not wired to any page or
-// endpoint yet: the caller shows it only for an accountant, passes balances shaped like the read response,
-// and sends the payment in `onSubmit({ amountVndExact, clientRequestId, signal })`, which maps to
-// POST /api/v1/receivables/{id}/payments (docs/sprint-3/payment-api.md, v0 pending team review). The promise
-// it returns decides the outcome: resolve closes the form, a rejection is shown here.
+// ReceivablesPage submits the accountant's payment and resolves only after the server confirms it.
 // When the API answers 409 DUPLICATE_PAYMENT_REQUEST (an earlier try was recorded) or 409
 // PAYMENT_EXCEEDS_BALANCE, the caller should reload the balances before rethrowing so `receivable` is fresh.
 //
@@ -22,6 +18,7 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
   const inFlight = useRef(null)
   const attempt = useRef(null)
   const [amount, setAmount] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('')
   const [problem, setProblem] = useState(null)
   const [failure, setFailure] = useState(null)
   const [pending, setPending] = useState(false)
@@ -36,6 +33,7 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
   function handleClose() {
     if (dialog.current?.open) return // A stale close event arriving after the dialog was opened again.
     setAmount('')
+    setPaymentMethod('')
     setProblem(null)
     setFailure(null)
     onClose?.()
@@ -67,6 +65,7 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
       attempt.current = current
       await onSubmit({
         amountVndExact: current.amountVndExact,
+        paymentMethod,
         clientRequestId: current.clientRequestId,
         signal: controller.signal,
       })
@@ -92,7 +91,7 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
     <dialog ref={dialog} className="billing-dialog" aria-labelledby={receivable ? `${ids}-title` : undefined}
       onClose={handleClose}
       onCancel={(event) => { if (inFlight.current) event.preventDefault() }}>
-      {receivable && <form onSubmit={submit} noValidate>
+      {receivable && <form onSubmit={submit}>
         <h2 id={`${ids}-title`}>Ghi nhận thu tiền</h2>
         <dl className="billing-detail">
           <dt>Căn hộ</dt><dd>{receivable.apartmentCode}</dd>
@@ -109,6 +108,15 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
             onChange={(event) => { setAmount(event.target.value); setProblem(null) }} />
           <small id={`${ids}-hint`}>Chỉ nhập chữ số, ví dụ 190000. Không vượt số còn nợ.</small>
           {problem && <span className="field-error" id={`${ids}-problem`} role="alert">{problem.message}</span>}
+        </div>
+        <div className="input-group billing-field">
+          <label htmlFor={`${ids}-method`}>Phương thức thanh toán</label>
+          <select id={`${ids}-method`} name="paymentMethod" required value={paymentMethod}
+            disabled={pending || recorded} onChange={(event) => setPaymentMethod(event.target.value)}>
+            <option value="" disabled>Chọn phương thức</option>
+            <option value="CASH">Tiền mặt</option>
+            <option value="TRANSFER">Chuyển khoản</option>
+          </select>
         </div>
         {recorded
           ? <BillingNotice>Lần thu này đã được ghi trước đó. Đừng thu lại: hãy tải lại số dư và lịch sử để xem biên nhận.</BillingNotice>
