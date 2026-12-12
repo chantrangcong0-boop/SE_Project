@@ -58,6 +58,7 @@ function reportTotals(report, matchesScope, includeCounts = false) {
 function periodReport(value, requestedId) {
   return id(value?.periodId) && value.periodId === requestedId && text(value.periodCode)
     && /^\d{4}-(0[1-9]|1[0-2])$/.test(value.periodCode)
+    && typeof value.csvVersion === 'string' && /^[a-f0-9]{64}$/.test(value.csvVersion)
     && reportTotals(value, (row) => row.periodId === value.periodId && row.periodCode === value.periodCode, true)
 }
 

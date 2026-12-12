@@ -180,6 +180,23 @@ try {
   await debt.getByText('Căn hộ này chưa có khoản phải thu.').waitFor()
   await expectTotals(debt, ['0 đ', '0 đ', '0 đ'])
   console.log('PASS TC-S3-23/24 | BQL, two periods, A101 only, B201 empty, missing apartment 404')
+
+  await mobile.getByRole('button', { name: 'Báo cáo kỳ thu', exact: true }).click()
+  await mobile.getByLabel('Kỳ thu', { exact: true }).selectOption(String(october.id))
+  await expectTotals(mobile, ['1.047.500 đ', '420.000 đ', '627.500 đ'])
+  await collect(areaOctober, '1000')
+  const rejected = mobile.waitForResponse(response => new URL(response.url()).pathname === '/api/v1' + reportPath + '/export.csv')
+  await mobile.getByRole('button', { name: 'Xuất CSV', exact: true }).click()
+  const failure = await rejected
+  assert.equal(failure.status(), 409)
+  assert.equal((await failure.json()).code, 'REPORT_CHANGED')
+  assert.equal(failure.headers()['content-disposition'], undefined)
+  await mobile.getByRole('alert').getByText(/Số liệu báo cáo đã thay đổi/).waitFor()
+  const refreshed = mobile.waitForResponse(response => new URL(response.url()).pathname === '/api/v1' + reportPath)
+  await mobile.getByRole('button', { name: 'Tải lại', exact: true }).click()
+  assert.equal((await refreshed).status(), 200)
+  await expectTotals(mobile, ['1.047.500 đ', '421.000 đ', '626.500 đ'])
+  console.log('PASS TC-S3-22 | concurrent payment blocks stale CSV, reload displays updated totals')
 } finally {
   await browser.close()
 }

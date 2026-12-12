@@ -53,3 +53,13 @@ Bản ghép local từ `d3b65c6` và thay đổi HT3.08, Windows, Java 25.0.5, N
 ### Ghi chú rà 3.3.3–3.3.4
 
 [Sprint Review](sprint-review.md) còn ghi đang chờ tài khoản cho URL công khai. [Biên bản bàn giao](handover.md#kiểm-có-đăng-nhập) đã bổ sung kiểm hai vai trò trên bản demo được ghi là `7a6183c` ngày 11/12. Đó là minh chứng của bản demo cũ. Lượt HT3.08 xác minh bản ghép local, chưa kiểm lại đăng nhập độc lập trên URL công khai và chưa có CI cho diff HT3.08. Hiển dùng kết quả local này khi rà bản nộp.
+
+### Kiểm lại xuất CSV ngày 13/12/2026
+
+Bản thử từ `5e2347e` với thay đổi kiểm phiên bản CSV. Nếu phiên khác ghi thu sau khi báo cáo đã hiển thị, API xuất trả `409 REPORT_CHANGED` và giao diện yêu cầu tải lại. Sau khi tải lại, Chrome hiển thị số dư mới. Ca này chạy trên MySQL 8.4.13 thử riêng.
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Backend · `.\mvnw.cmd -B -o "-Dmaven.repo.local=$cache" "-DargLine=-javaagent:$agent" verify` tại `backend/` | PASS · 100 test MockMvc/H2. Ca hồi quy xác nhận CSV khớp phiên bản được tải, API trả 409 và không phát tệp sau khi có lần thu khác. |
+| Frontend · `npm.cmd test`, `npm.cmd run lint -- --deny-warnings`, `npm.cmd run build` ở chế độ API tại `frontend/` | PASS · 78 test, lint và build. |
+| `node tests/api/sprint3-report-browser.mjs` tại gốc repo | PASS · TC-S3-20–24, cả ca xuất CSV hợp lệ và ca dữ liệu thay đổi trước khi xuất. Excel desktop và bản ghép với `main` hiện tại còn chờ kiểm. |

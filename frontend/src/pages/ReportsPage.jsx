@@ -24,7 +24,7 @@ function ReportResults({ periodId, filters, dirty }) {
   const exported = useBillingSave()
 
   function exportCsv() {
-    exported.save((signal) => fetchPeriodCsv(periodId, filters, signal),
+    exported.save((signal) => fetchPeriodCsv(periodId, filters, report.data.csvVersion, signal),
       (blob) => downloadCsv(blob, report.data.periodCode))
   }
 

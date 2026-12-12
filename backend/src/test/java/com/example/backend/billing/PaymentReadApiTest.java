@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 import javax.sql.DataSource;
+import com.jayway.jsonpath.JsonPath;
 import com.example.backend.auth.UserDto;
 import com.example.backend.security.TokenStore;
 import org.junit.jupiter.api.BeforeAll;
@@ -287,6 +288,27 @@ class PaymentReadApiTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         assertArrayEquals((CSV_HEADER + "2026-10,\"'=1+1,\"\"A101\"\"\",DEMO-AREA,490000,300000,190000,Thu một phần\r\n")
                 .getBytes(StandardCharsets.UTF_8), escaped);
+    }
+
+    @Test
+    void csvRejectsAnOlderReportSnapshotAfterAnotherPayment() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String filteredReport = securedMvc.perform(get(REPORT).header("Authorization", bql).param("apartmentCode", "A101"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totals.paidVndExact").value("0"))
+                .andReturn().getResponse().getContentAsString();
+        String csvVersion = JsonPath.read(filteredReport, "$.csvVersion");
+
+        var export = get(REPORT + "/export.csv").header("Authorization", bql)
+                .param("apartmentCode", "A101").param("csvVersion", csvVersion);
+        securedMvc.perform(export).andExpect(status().isOk())
+                .andExpect(content().bytes((CSV_HEADER + "2026-10,A101,DEMO-AREA,490000,0,490000,Chưa thu\r\n")
+                        .getBytes(StandardCharsets.UTF_8)));
+
+        collect(21, 11, 300000, 300000, "2026-10-20 03:00:00");
+
+        securedMvc.perform(export).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REPORT_CHANGED"))
+                .andExpect(header().doesNotExist("Content-Disposition"));
     }
 
     @Test
