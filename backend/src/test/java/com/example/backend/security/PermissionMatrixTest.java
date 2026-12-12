@@ -16,7 +16,6 @@ import com.example.backend.auth.AppUserRepository;
 import com.example.backend.auth.UserDto;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -43,7 +42,7 @@ class PermissionMatrixTest {
     record Route(String id, String method, String path, String body, int bql, int accountant) {
         @Override public String toString() { return id; }
     }
-    private static final List<String> TABLES = List.of("receivable_payments", "receivables", "billing_targets",
+    private static final List<String> TABLES = List.of("payment_voids", "receivable_payments", "receivables", "billing_targets",
             "billing_period_fees", "billing_periods", "fee_rates", "fee_types", "residents", "apartments", "app_users");
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
@@ -56,7 +55,9 @@ class PermissionMatrixTest {
     void migrateIsolatedH2() {
         new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")))
                 .execute(dataSource);
-        // H2 shape of existing migration 08; this does not claim MySQL grants/locking coverage.
+        // H2 shape of migrations 08 and 10; this does not claim MySQL grants/locking coverage.
+        jdbc.execute("ALTER TABLE billing_periods ADD closed_at_utc DATETIME(6)");
+        jdbc.execute("ALTER TABLE billing_periods ADD closed_by BIGINT REFERENCES app_users(id)");
         jdbc.execute("""
                 CREATE TABLE receivable_payments (
                     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -66,8 +67,16 @@ class PermissionMatrixTest {
                     paid_after_vnd DECIMAL(18,0) NOT NULL CHECK (paid_after_vnd >= amount_vnd),
                     client_request_id VARCHAR(128) NOT NULL,
                     recorded_at_utc DATETIME(6) NOT NULL,
-                    recorded_by BIGINT NOT NULL REFERENCES app_users(id), note TEXT,
+                    recorded_by BIGINT NOT NULL REFERENCES app_users(id),
+                    payment_method VARCHAR(16) DEFAULT 'CASH' NOT NULL CHECK (payment_method IN ('CASH','TRANSFER')),
+                    note TEXT,
                     UNIQUE (receivable_id,client_request_id))
+                """);
+        jdbc.execute("""
+                CREATE TABLE payment_voids (
+                    payment_id BIGINT PRIMARY KEY REFERENCES receivable_payments(id),
+                    reason TEXT NOT NULL, voided_by BIGINT NOT NULL REFERENCES app_users(id),
+                    voided_at_utc DATETIME(6) NOT NULL)
                 """);
     }
 
@@ -127,7 +136,7 @@ class PermissionMatrixTest {
             new Route("BALANCE-READ", "GET", "/api/v1/receivables/balances?periodId=1", null, 200, 200),
             new Route("PAYMENT-HISTORY", "GET", "/api/v1/receivables/11/payments", null, 200, 200),
             new Route("PAYMENT-RECEIPT", "GET", "/api/v1/payments/21/receipt", null, 200, 200),
-            new Route("PAYMENT-WRITE", "POST", "/api/v1/receivables/11/payments", "{\"amountVndExact\":\"1000\",\"clientRequestId\":\"matrix-pay-01\"}", 403, 201),
+            new Route("PAYMENT-WRITE", "POST", "/api/v1/receivables/11/payments", "{\"amountVndExact\":\"1000\",\"clientRequestId\":\"matrix-pay-01\",\"paymentMethod\":\"CASH\"}", 403, 201),
             new Route("USER-LIST", "GET", "/api/v1/users", null, 200, 403),
             new Route("USER-CREATE", "POST", "/api/v1/users", null, 201, 403),
             new Route("USER-LOCK", "PATCH", "/api/v1/users/2", "{\"active\":false}", 200, 403),
@@ -142,7 +151,6 @@ class PermissionMatrixTest {
         execute(route, actor);
     }
 
-    @Disabled("Chờ PR 'HT3.03 · Phương thức thanh toán, hủy lần thu, đóng kỳ, làm tròn' của Chấn; chưa có route trên main 5eb9010. Bật lại và cập nhật fixture migration 10 khi PR merge.")
     @ParameterizedTest(name = "{0} / {1}")
     @MethodSource("pendingPayments")
     void paymentVoidAndPeriodClose(Route route, Actor actor) throws Exception { execute(route, actor); }
@@ -154,7 +162,6 @@ class PermissionMatrixTest {
         ));
     }
 
-    @Disabled("Chờ PR 'HT3.04 · Báo cáo kỳ, CSV và công nợ theo căn' của Thái Minh; chưa có route trên main 5eb9010. Không suy ra quyền chỉ từ HTTP 403 của route chưa đăng ký.")
     @ParameterizedTest(name = "{0} / {1}")
     @MethodSource("pendingReports")
     void reportsCsvAndApartmentBalances(Route route, Actor actor) throws Exception { execute(route, actor); }
@@ -167,7 +174,6 @@ class PermissionMatrixTest {
         ));
     }
 
-    @Disabled("Chờ PR 'HT3.05 · Quản lý cư dân và chủ hộ' của Dương; chưa có route trên main 5eb9010. Bật lại sau khi hợp đồng cư dân/migration 10 được ghép.")
     @ParameterizedTest(name = "{0} / {1}")
     @MethodSource("pendingResidents")
     void residentWrites(Route route, Actor actor) throws Exception { execute(route, actor); }
@@ -214,7 +220,8 @@ class PermissionMatrixTest {
         Map<String, List<Map<String, Object>>> result = new LinkedHashMap<>();
         for (String table : TABLES) {
             String order = table.equals("billing_targets") ? "billing_period_id,fee_type_id,apartment_id"
-                    : table.equals("billing_period_fees") ? "billing_period_id,fee_type_id" : "id";
+                    : table.equals("billing_period_fees") ? "billing_period_id,fee_type_id"
+                    : table.equals("payment_voids") ? "payment_id" : "id";
             result.put(table, jdbc.queryForList("SELECT * FROM " + table + " ORDER BY " + order));
         }
         return result;
