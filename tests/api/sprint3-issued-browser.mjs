@@ -44,7 +44,18 @@ try {
     const form = page.getByRole('dialog', { name: 'Ghi nhận thu tiền' })
     const receipt = page.getByRole('dialog', { name: 'Chi tiết biên nhận' })
     const amount = form.getByLabel('Số tiền thu (đồng)')
+    const method = form.getByLabel('Phương thức thanh toán')
     const confirm = form.getByRole('button', { name: 'Xác nhận thu', exact: true })
+    async function submitPayment(value) {
+      await method.selectOption(value)
+      const response = page.waitForResponse((res) =>
+        res.request().method() === 'POST' && res.url().endsWith('/payments'))
+      await confirm.click()
+      const result = await response
+      assert.equal(result.request().postDataJSON().paymentMethod, value)
+      assert.equal(result.status(), 201)
+      assert.equal((await result.json()).paymentMethod, value)
+    }
     const history = page.getByRole('button', { name: /Xem biên nhận/ })
     const openHistory = row.getByRole('button', { name: 'Lịch sử A101 · DEMO-AREA', exact: true })
     await openHistory.click()
@@ -54,12 +65,16 @@ try {
     await record.click()
     await amount.fill('300000')
     await confirm.click()
+    assert.equal(await method.evaluate((field) => field.validity.valueMissing), true)
+    await submitPayment('CASH')
     await row.getByRole('cell', { name: '190.000 đ', exact: true }).waitFor()
     await history.first().waitFor()
     await screenshot(page, '02-a101-partial')
 
     await record.click()
     await amount.fill('200000')
+    assert.equal(await method.inputValue(), '')
+    await method.selectOption('CASH')
     await confirm.click()
     await form.getByText(/Số tiền vượt số còn nợ/).waitFor()
     assert.equal(await history.count(), 1)
@@ -68,7 +83,7 @@ try {
 
     await record.click()
     await amount.fill('190000')
-    await confirm.click()
+    await submitPayment('TRANSFER')
     await row.getByRole('cell', { name: 'Đã thanh toán đủ', exact: true }).waitFor()
     await history.nth(1).waitFor()
     assert.equal(await record.count(), 0)

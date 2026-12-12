@@ -63,14 +63,14 @@ test('rejects balances whose numbers or status contradict each other instead of 
 })
 
 const recordedReply = {
-  paymentId: 1, receiptCode: 'PT-DEMO-01', receivableAmountVndExact: '490000', paymentAmountVndExact: '300000',
+  paymentId: 1, receiptCode: 'PT-DEMO-01', paymentMethod: 'CASH', receivableAmountVndExact: '490000', paymentAmountVndExact: '300000',
   paidVndExact: '300000', remainingVndExact: '190000', paymentStatus: 'PARTIALLY_PAID',
 }
 
 test('accepts the record-payment reply and rejects one that does not add up', () => {
   const path = '/api/v1/receivables/11/payments'
   assert.deepEqual(parseBillingResponse(path, recordedReply, 'POST'), recordedReply)
-  const settled = { ...recordedReply, paymentAmountVndExact: '190000', paidVndExact: '490000', remainingVndExact: '0', paymentStatus: 'PAID' }
+  const settled = { ...recordedReply, paymentMethod: 'TRANSFER', paymentAmountVndExact: '190000', paidVndExact: '490000', remainingVndExact: '0', paymentStatus: 'PAID' }
   assert.deepEqual(parseBillingResponse(path, settled, 'POST'), settled)
   const wrong = [
     { paymentAmountVndExact: '0' },
@@ -79,6 +79,8 @@ test('accepts the record-payment reply and rejects one that does not add up', ()
     { paymentStatus: 'PAID' },
     { paymentStatus: 'UNPAID' },
     { receiptCode: '' },
+    { paymentMethod: undefined },
+    { paymentMethod: 'CARD' },
     { paymentId: 'x' },
   ]
   for (const change of wrong) {

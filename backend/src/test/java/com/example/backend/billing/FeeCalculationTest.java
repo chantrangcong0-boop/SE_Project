@@ -41,7 +41,13 @@ class FeeCalculationTest {
         assertEquals("areaM2", assertThrows(ApiException.class,
                 () -> FeeCalculation.amount("per_m2", BigDecimal.ONE, null)).getField());
         assertThrows(ApiException.class, () -> FeeCalculation.amount("per_m2", BigDecimal.ONE, BigDecimal.ZERO));
-        assertEquals("amountVnd", assertThrows(ApiException.class,
-                () -> FeeCalculation.amount("per_m2", BigDecimal.ONE, new BigDecimal("62.50"))).getField());
+    }
+
+    @Test
+    void roundsAreaFeesHalfUpToWholeDong() {
+        assertEquals(new BigDecimal("437563"), FeeCalculation.amount("per_m2",
+                new BigDecimal("7001"), new BigDecimal("62.50")));
+        assertEquals(new BigDecimal("62"), FeeCalculation.amount("per_m2", BigDecimal.ONE, new BigDecimal("62.49")));
+        assertThrows(ApiException.class, () -> FeeCalculation.amount("per_m2", BigDecimal.ONE, new BigDecimal("0.01")));
     }
 }

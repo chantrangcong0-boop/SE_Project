@@ -56,6 +56,15 @@ class ReceivableApiTest {
     void migrate() {
         var migration = new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql"));
         new ResourceDatabasePopulator(migration).execute(dataSource);
+        // H2 equivalent of the HT3.02 snapshot constraint.
+        jdbc.execute("ALTER TABLE receivables DROP CONSTRAINT ck_receivables_snapshot");
+        jdbc.execute("""
+                ALTER TABLE receivables ADD CONSTRAINT ck_receivables_snapshot CHECK (
+                    unit_price_vnd > 0 AND amount_vnd > 0 AND (
+                        (calculation_method = 'fixed' AND area_m2 IS NULL AND amount_vnd = unit_price_vnd)
+                        OR (calculation_method = 'per_m2' AND area_m2 IS NOT NULL AND area_m2 > 0
+                            AND amount_vnd = ROUND(area_m2 * unit_price_vnd, 0))))
+                """);
     }
 
     @BeforeEach
@@ -172,7 +181,7 @@ class ReceivableApiTest {
                 .andExpect(jsonPath("$.code").value("PERIOD_FEE_NOT_FOUND"));
         jdbc.update("UPDATE billing_periods SET status='CLOSED' WHERE id=1");
         call("/issue", DEMO, auth).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("NOT_ISSUABLE"));
+                .andExpect(jsonPath("$.code").value("PERIOD_CLOSED"));
         jdbc.update("UPDATE billing_periods SET status='OPEN' WHERE id=1");
         jdbc.update("UPDATE fee_types SET active=false WHERE id=1");
         call("/issue", DEMO, auth).andExpect(status().isConflict())
@@ -200,16 +209,16 @@ class ReceivableApiTest {
     }
 
     @Test
-    void tc209PreviewShowsFractionalAmountAndEntireIssuanceFails() throws Exception {
+    void previewAndIssueUseTheSameRoundedAmount() throws Exception {
         String auth = bearer(1, "bql", "BQL");
         jdbc.update("UPDATE fee_rates SET unit_price_vnd=7001 WHERE id=1");
         call("/preview", DEMO, auth).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].apartmentCode").value("A101"))
-                .andExpect(jsonPath("$.issues[0].apartmentCode").value("A102"))
-                .andExpect(jsonPath("$.issues[0].field").value("amountVnd"));
-        call("/issue", DEMO, auth).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("INVALID_RECEIVABLES"));
-        assertEquals(0, count());
+                .andExpect(jsonPath("$.items[1].apartmentCode").value("A102"))
+                .andExpect(jsonPath("$.items[1].amountVnd").value(437563));
+        call("/issue", DEMO, auth).andExpect(status().isCreated())
+                .andExpect(jsonPath("$[1].amountVndExact").value("437563"));
+        assertEquals(2, count());
     }
 
     @Test
@@ -398,7 +407,7 @@ class ReceivableApiTest {
         String input = scopeInput(version, 102);
         jdbc.update("UPDATE billing_periods SET status='CLOSED' WHERE id=1");
         editScope(input, bql).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("PERIOD_SCOPE_LOCKED"));
+                .andExpect(jsonPath("$.code").value("PERIOD_CLOSED"));
         jdbc.update("UPDATE billing_periods SET status='OPEN' WHERE id=1");
         call("/issue", "{\"periodId\":1,\"feeTypeId\":2}", bql).andExpect(status().isCreated());
         editScope(input, bql).andExpect(status().isConflict())

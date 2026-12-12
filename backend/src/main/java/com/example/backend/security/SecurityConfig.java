@@ -85,7 +85,7 @@ public class SecurityConfig {
                         "/api/v1/billing/periods", "/api/v1/billing/periods/*")
                     .hasAnyRole("BQL", "ACCOUNTANT")
                 .requestMatchers(HttpMethod.POST, "/api/v1/billing/fees", "/api/v1/billing/fees/*/rates",
-                        "/api/v1/billing/periods")
+                        "/api/v1/billing/periods", "/api/v1/billing/periods/*/close")
                     .hasRole("BQL")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/billing/fees/*", "/api/v1/billing/fees/*/rates/*",
                         "/api/v1/billing/periods/*/scope")
@@ -93,10 +93,19 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/receivables", "/api/v1/receivables/balances",
                         "/api/v1/receivables/*/payments", "/api/v1/payments/*/receipt")
                     .hasAnyRole("BQL", "ACCOUNTANT")
-                .requestMatchers(HttpMethod.POST, "/api/v1/receivables/*/payments")
+                .requestMatchers(HttpMethod.POST, "/api/v1/receivables/*/payments", "/api/v1/payments/*/void")
                     .hasRole("ACCOUNTANT")
                 .requestMatchers(HttpMethod.POST, "/api/v1/receivables/preview", "/api/v1/receivables/issue")
                     .hasAnyRole("BQL", "ACCOUNTANT")
+                .requestMatchers(HttpMethod.GET, "/api/v1/reports/periods/*",
+                        "/api/v1/reports/periods/*/export.csv")
+                    .hasAnyRole("BQL", "ACCOUNTANT")
+                .requestMatchers(HttpMethod.GET, "/api/v1/users").hasRole("BQL")
+                .requestMatchers(HttpMethod.POST, "/api/v1/users", "/api/v1/users/*/password").hasRole("BQL")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/users/*").hasRole("BQL")
+                .requestMatchers(HttpMethod.POST, "/api/v1/apartments/*/residents",
+                        "/api/v1/residents/*/move-out").hasRole("BQL")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/residents/*").hasRole("BQL")
                 .anyRequest().denyAll();
             })
             .addFilterBefore(new BearerTokenFilter(tokens, users), UsernamePasswordAuthenticationFilter.class);
