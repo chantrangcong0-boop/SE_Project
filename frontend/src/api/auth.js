@@ -32,14 +32,14 @@ export function createAuthClient(fetcher = globalThis.fetch, now = Date.now) {
     return session ? { ...session.user } : null
   }
 
-  async function request(path, options = {}) {
+  async function request(path, { responseType, ...options } = {}) {
     if (typeof path !== 'string' || !path.startsWith('/api/')) {
       throw new TypeError('API requests must use a same-origin /api/ path')
     }
     currentUser()
     const sentSession = session
     const headers = new Headers(options.headers)
-    headers.set('Accept', 'application/json')
+    headers.set('Accept', responseType === 'csv' ? 'text/csv, application/json' : 'application/json')
     if (sentSession) headers.set('Authorization', `Bearer ${sentSession.token}`)
     const response = await fetcher(path, {
       ...options,
@@ -47,6 +47,11 @@ export function createAuthClient(fetcher = globalThis.fetch, now = Date.now) {
       credentials: 'omit',
       cache: 'no-store',
     })
+    if (response.ok && responseType === 'csv') {
+      const mediaType = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()
+      if (mediaType !== 'text/csv') throw new ApiError(502, { code: 'INVALID_RESPONSE' })
+      return response.blob()
+    }
     let body = null
     if (response.status !== 204) {
       try { body = await response.json() } catch { /* Use a neutral error below. */ }

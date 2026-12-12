@@ -121,3 +121,11 @@ Chấn gộp hai matcher đầu vào `SecurityConfig.java` cho cả hai vai trò
 ```
 
 [Xem trường phương thức và hủy của lịch sử/biên nhận](payment-read-api.md#ht304-voided-payments).
+
+## Giao diện HT3.08
+
+- Trong chế độ API, BQL và Kế toán mở **Báo cáo kỳ thu** ở nhóm **Thu phí**. Màn hình mở kỳ mới nhất. Chọn kỳ rồi **Áp dụng bộ lọc** để cập nhật chi tiết, tổng và số khoản theo trạng thái. Đổi kỳ đặt lại bộ lọc.
+- **Xuất CSV** tải phản hồi của máy chủ bằng cùng phiên Bearer và bộ lọc đã áp dụng. Nếu bộ lọc đang sửa hoặc dữ liệu đang tải, nút chờ áp dụng hoặc tải xong. Khi có ghi thu hoặc hủy từ phiên khác, dùng **Tải lại** để cập nhật màn hình trước khi đối chiếu.
+- Trong **Căn hộ**, mở căn cần xem rồi tìm mục **Công nợ**. Mục này liệt kê các khoản đã phát hành qua các kỳ, kể cả đã thanh toán đủ, và hiển thị tổng bằng 0 nếu căn chưa có khoản.
+
+[Ca nghiệm thu và kết quả HT3.08](test-results.md#ht308-results)

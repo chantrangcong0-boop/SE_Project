@@ -10,6 +10,7 @@ import { BillingConfigPage } from './pages/BillingConfigPage.jsx'
 import { BillingPeriodsPage } from './pages/BillingPeriodsPage.jsx'
 import { OverviewPage } from './pages/OverviewPage.jsx'
 import { ReceivablesPage } from './pages/ReceivablesPage.jsx'
+import { ReportsPage } from './pages/ReportsPage.jsx'
 import { LoginPage } from './pages/LoginPage.jsx'
 import { authSession, canReadApartments, roleLabels } from './auth/authSession.js'
 import { ErrorState } from './components/AsyncState.jsx'
@@ -20,6 +21,7 @@ const navigation = [
   { key: 'fees', name: 'Danh mục phí', icon: 'layers', Page: BillingConfigPage },
   { key: 'periods', name: 'Kỳ thu', icon: 'calendar', Page: BillingPeriodsPage },
   { key: 'receivables', name: 'Khoản phải thu', icon: 'receipt', Page: ReceivablesPage },
+  { key: 'reports', name: 'Báo cáo kỳ thu', icon: 'chart', Page: ReportsPage },
 ]
 const navigationGroups = [
   { name: 'Không gian làm việc', items: navigation.slice(0, 1) },
@@ -175,7 +177,8 @@ function Dashboard({ user, dark, toggleTheme }) {
               revision={apartmentsRevision} onOpenApartment={openApartment} onApartmentsChanged={refreshApartments} />
           </div>
           {apartmentId !== null && <ApartmentDetailPage key={apartmentId} apartmentId={apartmentId}
-            dataSource={apartmentDataSource} canManage={user?.role === 'BQL'} onBack={() => navigate('apartments')}
+            dataSource={apartmentDataSource} canManage={user?.role === 'BQL'} billingEnabled={!!user}
+            onBack={() => navigate('apartments')}
             onApartmentsChanged={refreshApartments} />}
         </>}
       </main>

@@ -17,6 +17,7 @@ export function Icon({ name, size = 20 }) {
     arrowRight: <><path d="M4 12h15m-6-6 6 6-6 6" /></>,
     building: <><path d="M3 21h18" /><path d="M6 21V4a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v17" /><path d="M15 8h3a1 1 0 0 1 1 1v12" /><path d="M9 7h2M9 11h2M9 15h2M9 19h2" /></>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18m-14 5h3m4 0h3" /></>,
+    chart: <path d="M4 4v16h16M9 15v-3m5 3V8m5 7V5" />,
     checkCircle: <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-5" /></>,
     chevronDown: <path d="m6 9 6 6 6-6" />,
     chevronRight: <path d="m9 18 6-6-6-6" />,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { errorPresentation } from '../api/errorPresentation.js'
 import { ApartmentForm } from '../components/ApartmentForm.jsx'
+import { ApartmentDebt } from '../components/ApartmentDebt.jsx'
 import { DetailSkeleton, EmptyState, ErrorState } from '../components/AsyncState.jsx'
 import { Icon } from '../components/Icon.jsx'
 import { ResidentList } from '../components/ResidentList.jsx'
@@ -10,7 +11,7 @@ const areaFormatter = new Intl.NumberFormat('vi-VN', {
   maximumFractionDigits: 2,
 })
 
-export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartmentsChanged, canManage }) {
+export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartmentsChanged, canManage, billingEnabled }) {
   const [reloadKey, setReloadKey] = useState(0)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -195,6 +196,7 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
             </div>
             <ResidentList residents={state.residents} />
           </section>
+          {billingEnabled && <ApartmentDebt apartmentId={apartmentId} />}
         </>
       )}
     </div>
