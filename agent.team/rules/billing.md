@@ -2,9 +2,8 @@
 
 Read [business rules](../../docs/sprint-2/business-rules.md),
 [AC](../../docs/sprint-2/acceptance.md) and the
-[Question Log](../../docs/sprint-2/question-log.md). Everything below is current demo
-behavior; Q-S2-01..07 are pending, so changing a policy needs a decision, and a demo
-rule must not be described as final.
+[Question Log](../../docs/sprint-2/question-log.md). [Decision Log](../../docs/sprint-3/decision-log.md)
+records the final rules and the HT3 tasks that implement them.
 
 ## Configuration
 
@@ -21,8 +20,9 @@ rule must not be described as final.
 
 ## Calculation and issuance
 
-- `fixed` equals the unit price; `per_m2` equals area times unit price. A fractional
-  VND result is rejected: do not add rounding until Q-S2-03 is decided.
+- `fixed` equals the unit price. Migration 10 allows `per_m2` to store area times
+  unit price rounded HALF_UP to whole VND. The switch to HALF_UP in `FeeCalculation`
+  belongs to HT3.03.
 - The rate is the single one effective on the issue date in Vietnam time (Q-S2-02).
   None or several is a conflict.
 - Preview writes nothing. Issuance is one transaction for the whole period and fee: any
@@ -41,7 +41,7 @@ rule must not be described as final.
   never do money arithmetic in floating point.
 - If an input that affects amounts is added, include it in the preview key and extend
   the stale-preview test.
-- Migration 08 adds payment history with an append-only application grant. The
-  payment API, cancellation and payment status need accepted rules before wiring
-  runtime behavior. See [Sprint 3 data design](../../docs/sprint-3/data-design.md).
+- Migration 08 adds payment history. Migration 10 adds a separate append-only void
+  record per payment. Apply the decision log when wiring API behavior.
+  See [Sprint 3 data design](../../docs/sprint-3/data-design.md).
 - Concurrency and constraint claims need disposable MySQL, not H2 alone.
