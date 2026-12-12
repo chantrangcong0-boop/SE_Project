@@ -7,6 +7,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(name = "residents")
@@ -26,9 +27,11 @@ public class Resident {
     private String phone;
 
     @Column(name = "is_head", nullable = false)
+    @ColumnDefault("false")
     private boolean isHead = false;
 
     @Column(name = "status", nullable = false, length = 16)
+    @ColumnDefault("'ACTIVE'")
     private String status = "ACTIVE";
 
     @Column(name = "moved_out_on")
