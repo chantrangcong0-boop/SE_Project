@@ -177,6 +177,7 @@ GRANT INSERT, UPDATE ON $database.billing_periods TO $grant;
 GRANT INSERT, UPDATE, DELETE ON $database.billing_period_fees TO $grant;
 GRANT INSERT, DELETE ON $database.billing_targets TO $grant;
 GRANT INSERT ON $database.receivables TO $grant;
+GRANT INSERT, UPDATE ON $database.app_users TO $grant;
 GRANT INSERT ON $database.receivable_payments TO $grant;
 GRANT INSERT ON $database.payment_voids TO $grant;
 "@

@@ -59,6 +59,7 @@ GRANT INSERT, UPDATE ON an_cu_sprint1.billing_periods TO 'ancu_ci'@'%';
 GRANT INSERT, UPDATE, DELETE ON an_cu_sprint1.billing_period_fees TO 'ancu_ci'@'%';
 GRANT INSERT, DELETE ON an_cu_sprint1.billing_targets TO 'ancu_ci'@'%';
 GRANT INSERT ON an_cu_sprint1.receivables TO 'ancu_ci'@'%';
+GRANT INSERT, UPDATE ON an_cu_sprint1.app_users TO 'ancu_ci'@'%';
 SQL
   if [[ "$mode" != upgrade-check ]]; then
     cat <<SQL

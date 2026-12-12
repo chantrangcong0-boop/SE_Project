@@ -70,6 +70,10 @@ public class TokenStore {
         if (token != null) sessions.remove(digest(token));
     }
 
+    public synchronized void revokeAllForUser(long userId) {
+        sessions.entrySet().removeIf(entry -> entry.getValue().user().id() == userId);
+    }
+
     @Scheduled(fixedDelay = 60_000)
     public synchronized void purgeExpired() {
         Instant now = clock.instant();
