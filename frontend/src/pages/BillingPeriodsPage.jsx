@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { billingRequest, billingRoutes, useBillingData, useBillingSave } from '../api/billingApi.js'
+import { billingRequest, billingRoutes, closePeriod, useBillingData, useBillingSave } from '../api/billingApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
 import { dateLabel, errorMessage } from '../components/billingPresentation.js'
 import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
@@ -133,10 +133,50 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
   )
 }
 
+function ClosePeriodDialog({ period, onClose, onClosed, onStale }) {
+  const dialog = useRef(null)
+  const titleId = useId()
+  const { save, saving, error } = useBillingSave()
+  const notIssued = period.fees.filter((fee) => !fee.issued).map((fee) => fee.code)
+  useEffect(() => { if (!dialog.current.open) dialog.current.showModal() }, [])
+
+  function confirm() {
+    save(() => closePeriod(period.id).catch((failure) => {
+      // Someone else closed or removed it: the list on screen is out of date.
+      if (failure?.status === 409 || failure?.status === 404) onStale()
+      throw failure
+    }), () => {
+      dialog.current?.close()
+      onClosed(period)
+    })
+  }
+
+  return (
+    <dialog ref={dialog} className="billing-dialog" aria-labelledby={titleId} onClose={onClose}
+      onCancel={(event) => { if (saving) event.preventDefault() }}>
+      <h2 id={titleId}>Đóng kỳ {period.periodCode}?</h2>
+      <p>
+        Sau khi đóng: không phát hành thêm, không sửa phạm vi và không mở lại được. Khoản đã phát hành vẫn ghi thu
+        và hủy lần thu được.
+      </p>
+      {notIssued.length > 0 && <p>Chưa phát hành: {notIssued.join(', ')}. Đóng kỳ rồi sẽ không phát hành được nữa.</p>}
+      {error && <BillingNotice error={error} />}
+      <div className="billing-actions">
+        <button type="button" autoFocus className="button button--secondary" disabled={saving}
+          onClick={() => dialog.current.close()}>Hủy</button>
+        <button type="button" className="button button--primary" disabled={saving} onClick={confirm}>
+          {saving ? 'Đang đóng kỳ…' : 'Xác nhận đóng kỳ'}
+        </button>
+      </div>
+    </dialog>
+  )
+}
+
 export function BillingPeriodsPage({ role }) {
   const periods = useBillingData(billingRoutes.periods)
   const [editor, setEditor] = useState(null)
   const [notice, setNotice] = useState('')
+  const [closing, setClosing] = useState(null)
   const canWrite = role === 'BQL'
   const editorTrigger = useRef(null)
   const listTitle = useRef(null)
@@ -183,13 +223,25 @@ export function BillingPeriodsPage({ role }) {
               <td>{period.fees.length ? <ul className="billing-list">{period.fees.map((fee) => <li key={fee.id}>
                 {fee.code} · {fee.targets.map((target) => target.code).join(', ') || 'Chưa có căn hộ'}
               </li>)}</ul> : 'Chưa có phí'}</td>
-              {canWrite && <td>{period.status !== 'OPEN' ? 'Kỳ đã đóng' : period.fees.some((fee) => fee.issued)
-                ? 'Đã khóa phạm vi' : <button id={`edit-period-${period.id}`} type="button"
-                  className="button button--secondary" disabled={!!editor || periods.loading}
-                  onClick={(event) => openEditor(event, period)}>Sửa phạm vi</button>}</td>}
+              {canWrite && <td>{period.status !== 'OPEN' ? 'Kỳ đã đóng' : <div className="billing-row-actions">
+                {period.fees.some((fee) => fee.issued)
+                  ? <span>Đã khóa phạm vi</span> : <button id={`edit-period-${period.id}`} type="button"
+                    className="button button--secondary" disabled={!!editor || periods.loading}
+                    onClick={(event) => openEditor(event, period)}>Sửa phạm vi</button>}
+                <button type="button" className="button button--secondary" disabled={!!editor || periods.loading}
+                  aria-label={`Đóng kỳ ${period.periodCode}`}
+                  onClick={() => { setNotice(''); setClosing(period) }}>Đóng kỳ</button>
+              </div>}</td>}
             </tr>)}</tbody>
           </table></div>
         )}</DataState>
+        {closing && <ClosePeriodDialog period={closing} onClose={() => setClosing(null)} onStale={periods.reload}
+          onClosed={(period) => {
+            setNotice(`Đã đóng kỳ ${period.periodCode}.`)
+            periods.reload()
+            // The button that opened the dialog is about to disappear.
+            listTitle.current?.focus()
+          }} />}
       </section>
     </div>
   )

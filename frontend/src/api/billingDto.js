@@ -52,6 +52,9 @@ export function parseBillingResponse(url, value, httpMethod = 'GET') {
   if (/\/billing\/periods(?:\/\d+(?:\/scope)?)?$/.test(path)) {
     valid = httpMethod === 'GET' && path.endsWith('/periods') ? list(value, period) : period(value)
   }
+  if (/\/billing\/periods\/\d+\/close$/.test(path)) {
+    valid = httpMethod === 'POST' && text(value?.periodCode) && value.status === 'CLOSED'
+  }
   if (/\/receivables(?:\/issue)?$/.test(path)) valid = list(value, received)
   if (path.endsWith('/receivables/preview')) valid = preview(value)
   if (path === '/api/v1/receivables/balances') valid = httpMethod === 'GET' && list(value, balance)

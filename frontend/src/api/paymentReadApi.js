@@ -20,6 +20,14 @@ function requireId(value) {
   }
 }
 
+const paymentMethod = (value) => value === 'CASH' || value === 'TRANSFER'
+
+// A voided payment says who, when and why; a live one carries none of those.
+function validVoidState(row) {
+  if (row.voided === true) return time(row.voidedAt) && validId(row.voidedBy) && text(row.voidReason)
+  return row.voided === false && row.voidedAt == null && row.voidedBy == null && row.voidReason == null
+}
+
 function validHistory(row) {
   return validId(row?.paymentId) &&
     validId(row.receivableId) &&
@@ -29,7 +37,9 @@ function validHistory(row) {
     money(row.remainingAfterVndExact) &&
     time(row.recordedAt) &&
     validId(row.recordedBy) &&
-    text(row.recordedByUsername)
+    text(row.recordedByUsername) &&
+    paymentMethod(row.paymentMethod) &&
+    validVoidState(row)
 }
 
 function validReceipt(row) {
@@ -81,6 +91,21 @@ export async function getPaymentHistory(
     { signal }
   )
   return parsePaymentHistory(data, receivableId)
+}
+
+// POST /api/v1/payments/{id}/void, accountant only (docs/sprint-3/payment-api.md).
+export async function voidPayment(paymentId, reason, { request = defaultRequest } = {}) {
+  requireId(paymentId)
+  const data = await request(`/api/v1/payments/${paymentId}/void`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason }),
+  })
+  if (data?.paymentId !== paymentId || data.voided !== true || !time(data.voidedAt) ||
+      !money(data.paidVndExact) || !money(data.remainingVndExact)) {
+    throw invalidResponse()
+  }
+  return data
 }
 
 export async function getPaymentReceipt(

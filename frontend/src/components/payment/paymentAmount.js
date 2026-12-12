@@ -30,6 +30,16 @@ export function validatePaymentAmount(input, remainingVndExact) {
   return { ok: true, amountVndExact: digits }
 }
 
+export const PAYMENT_METHODS = [['CASH', 'Tiền mặt'], ['TRANSFER', 'Chuyển khoản']]
+
+export const paymentMethodLabel = (code) => PAYMENT_METHODS.find(([value]) => value === code)?.[1] ?? '—'
+
+export function validatePaymentMethod(input) {
+  return PAYMENT_METHODS.some(([value]) => value === input)
+    ? { ok: true, paymentMethod: input }
+    : reject('METHOD_REQUIRED', 'Chọn phương thức thanh toán.')
+}
+
 export function newPaymentRequestId(cryptoApi = globalThis.crypto) {
   if (typeof cryptoApi?.randomUUID === 'function') return REQUEST_ID_PREFIX + cryptoApi.randomUUID()
   if (typeof cryptoApi?.getRandomValues === 'function') {

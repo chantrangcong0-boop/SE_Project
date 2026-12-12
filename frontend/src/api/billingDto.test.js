@@ -101,3 +101,13 @@ test('payment times are shown in UTC, matching the "Thời điểm (UTC)" label'
   assert.equal(utcTime('invalid'), '—')
   assert.equal(utcTime(null), '—')
 })
+
+test('closing a period accepts only a CLOSED reply to a POST', () => {
+  const path = '/api/v1/billing/periods/2/close'
+  const reply = { periodCode: '2026-10', status: 'CLOSED' }
+  assert.deepEqual(parseBillingResponse(path, reply, 'POST'), reply)
+  for (const value of [null, {}, { ...reply, status: 'OPEN' }, { ...reply, periodCode: '' }]) {
+    assert.throws(() => parseBillingResponse(path, value, 'POST'), { code: 'INVALID_RESPONSE' }, JSON.stringify(value))
+  }
+  assert.throws(() => parseBillingResponse(path, reply, 'GET'), { code: 'INVALID_RESPONSE' })
+})
