@@ -5,6 +5,7 @@ import {
   parseReceipt,
   getPaymentHistory,
   getPaymentReceipt,
+  voidPayment,
 } from './paymentReadApi.js'
 
 const first = {
@@ -17,6 +18,11 @@ const first = {
   recordedAt: '2026-10-20T03:00:00Z',
   recordedBy: 2,
   recordedByUsername: 'demo_ketoan',
+  paymentMethod: 'CASH',
+  voided: false,
+  voidedAt: null,
+  voidedBy: null,
+  voidReason: null,
 }
 
 const second = {
@@ -127,4 +133,54 @@ test('ID khong hop le bi tu choi', async () => {
     getPaymentReceipt(0),
     { code: 'VALIDATION_ERROR' }
   )
+})
+
+const voided = { voided: true, voidedAt: '2026-10-20T04:00:00.123456Z', voidedBy: 2, voidReason: 'Ghi nhầm căn' }
+
+test('Lan thu da huy phai co nguoi huy, thoi diem va ly do', () => {
+  const row = { ...first, ...voided }
+  assert.deepEqual(parsePaymentHistory([row], 11), [row])
+  assert.equal(parseReceipt({ ...receipt, ...voided }, 21).voidReason, 'Ghi nhầm căn')
+})
+
+test('Tu choi phuong thuc hoac trang thai huy khong hop le', () => {
+  const wrong = [
+    { paymentMethod: undefined },
+    { paymentMethod: 'CARD' },
+    { voided: undefined },
+    { voided: false, voidReason: 'con sot' },
+    { ...voided, voidReason: '' },
+    { ...voided, voidedBy: null },
+    { ...voided, voidedAt: null },
+  ]
+  for (const change of wrong) {
+    assert.throws(() => parsePaymentHistory([{ ...first, ...change }], 11), { code: 'INVALID_RESPONSE' }, JSON.stringify(change))
+    assert.throws(() => parseReceipt({ ...receipt, ...change }, 21), { code: 'INVALID_RESPONSE' }, JSON.stringify(change))
+  }
+})
+
+const voidReply = {
+  paymentId: 21, voided: true, voidedAt: '2026-10-20T04:00:00Z', voidedBy: 2,
+  paidVndExact: '0', remainingVndExact: '490000',
+}
+
+test('API huy lan thu gui ly do dung route', async () => {
+  const result = await voidPayment(21, 'Ghi nhầm căn', {
+    request: async (path, options) => {
+      assert.equal(path, '/api/v1/payments/21/void')
+      assert.equal(options.method, 'POST')
+      assert.equal(options.headers['Content-Type'], 'application/json')
+      assert.deepEqual(JSON.parse(options.body), { reason: 'Ghi nhầm căn' })
+      return voidReply
+    },
+  })
+  assert.equal(result.remainingVndExact, '490000')
+})
+
+test('Tra loi huy sai lan thu hoac thieu so du bi tu choi', async () => {
+  for (const reply of [null, { ...voidReply, paymentId: 22 }, { ...voidReply, voided: false },
+    { ...voidReply, remainingVndExact: 490000 }]) {
+    await assert.rejects(voidPayment(21, 'ly do', { request: async () => reply }), { code: 'INVALID_RESPONSE' })
+  }
+  await assert.rejects(voidPayment(0, 'ly do'), { code: 'VALIDATION_ERROR' })
 })

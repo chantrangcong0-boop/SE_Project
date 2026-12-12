@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { getPaymentReceipt } from '../../api/paymentReadApi.js'
 import { money, utcTime } from '../billingPresentation.js'
+import { paymentMethodLabel } from './paymentAmount.js'
 
 export function ReceiptModal({
   paymentId,
@@ -90,6 +91,15 @@ export function ReceiptModal({
         </>
       )}
 
+      {receipt?.voided && (
+        <div className="billing-voided-stamp">
+          <strong>ĐÃ HỦY</strong>
+          <span>Tài khoản #{receipt.voidedBy} hủy lúc {utcTime(receipt.voidedAt)} (UTC).</span>
+          <span>Lý do: {receipt.voidReason}</span>
+          <small>Các số bên dưới là số tại thời điểm thu.</small>
+        </div>
+      )}
+
       {receipt && (
         <dl className="billing-detail">
           <dt>Mã biên nhận</dt>
@@ -109,6 +119,9 @@ export function ReceiptModal({
 
           <dt>Tiền lần thu</dt>
           <dd>{money(receipt.paymentAmountVndExact)}</dd>
+
+          <dt>Phương thức</dt>
+          <dd>{paymentMethodLabel(receipt.paymentMethod)}</dd>
 
           <dt>Đã thu sau lần này</dt>
           <dd>{money(receipt.paidAfterVndExact)}</dd>

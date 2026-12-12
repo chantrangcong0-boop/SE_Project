@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { BillingNotice } from '../BillingFields.jsx'
 import { money } from '../billingPresentation.js'
 import {
-  isAlreadyRecorded, isOverBalance, isUnresolvedFailure, settleAttempt, startPaymentAttempt, validatePaymentAmount,
+  isAlreadyRecorded, isOverBalance, isUnresolvedFailure, PAYMENT_METHODS, settleAttempt, startPaymentAttempt,
+  validatePaymentAmount, validatePaymentMethod,
 } from './paymentAmount.js'
 
 // ReceivablesPage submits the accountant's payment and resolves only after the server confirms it.
@@ -14,12 +15,14 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
   const ids = useId()
   const dialog = useRef(null)
   const input = useRef(null)
+  const methodSelect = useRef(null)
   const closeButton = useRef(null)
   const inFlight = useRef(null)
   const attempt = useRef(null)
   const [amount, setAmount] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('')
   const [problem, setProblem] = useState(null)
+  const [methodProblem, setMethodProblem] = useState(null)
   const [failure, setFailure] = useState(null)
   const [pending, setPending] = useState(false)
 
@@ -35,6 +38,7 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
     setAmount('')
     setPaymentMethod('')
     setProblem(null)
+    setMethodProblem(null)
     setFailure(null)
     onClose?.()
   }
@@ -48,14 +52,15 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
     event.preventDefault()
     if (inFlight.current) return
     const checked = validatePaymentAmount(amount, receivable.remainingVndExact)
-    if (!checked.ok) {
-      setProblem(checked)
-      setFailure(null)
-      input.current?.focus()
+    const chosen = validatePaymentMethod(paymentMethod)
+    setProblem(checked.ok ? null : checked)
+    setMethodProblem(chosen.ok ? null : chosen)
+    setFailure(null)
+    if (!checked.ok || !chosen.ok) {
+      const firstInvalid = checked.ok ? methodSelect : input
+      firstInvalid.current?.focus()
       return
     }
-    setProblem(null)
-    setFailure(null)
     const controller = new AbortController()
     inFlight.current = controller
     setPending(true)
@@ -75,7 +80,10 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
     } catch (error) {
       if (controller.signal.aborted) return
       attempt.current = settleAttempt(current, error)
-      setFailure(error)
+      // A 400 that names one of the two fields is shown under it; anything else keeps the general notice.
+      if (error?.status === 400 && error.field === 'paymentMethod') setMethodProblem({ message: error.message })
+      else if (error?.status === 400 && error.field === 'amountVndExact') setProblem({ message: error.message })
+      else setFailure(error)
     } finally {
       inFlight.current = null
       if (!controller.signal.aborted) setPending(false)
@@ -91,7 +99,7 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
     <dialog ref={dialog} className="billing-dialog" aria-labelledby={receivable ? `${ids}-title` : undefined}
       onClose={handleClose}
       onCancel={(event) => { if (inFlight.current) event.preventDefault() }}>
-      {receivable && <form onSubmit={submit}>
+      {receivable && <form onSubmit={submit} noValidate>
         <h2 id={`${ids}-title`}>Ghi nhận thu tiền</h2>
         <dl className="billing-detail">
           <dt>Căn hộ</dt><dd>{receivable.apartmentCode}</dd>
@@ -111,12 +119,16 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
         </div>
         <div className="input-group billing-field">
           <label htmlFor={`${ids}-method`}>Phương thức thanh toán</label>
-          <select id={`${ids}-method`} name="paymentMethod" required value={paymentMethod}
-            disabled={pending || recorded} onChange={(event) => setPaymentMethod(event.target.value)}>
+          <select id={`${ids}-method`} ref={methodSelect} name="paymentMethod" required value={paymentMethod}
+            disabled={pending || recorded} aria-invalid={methodProblem ? true : undefined}
+            aria-describedby={methodProblem ? `${ids}-method-problem` : undefined}
+            onChange={(event) => { setPaymentMethod(event.target.value); setMethodProblem(null) }}>
             <option value="" disabled>Chọn phương thức</option>
-            <option value="CASH">Tiền mặt</option>
-            <option value="TRANSFER">Chuyển khoản</option>
+            {PAYMENT_METHODS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
+          {methodProblem && <span className="field-error" id={`${ids}-method-problem`} role="alert">
+            {methodProblem.message}
+          </span>}
         </div>
         {recorded
           ? <BillingNotice>Lần thu này đã được ghi trước đó. Đừng thu lại: hãy tải lại số dư và lịch sử để xem biên nhận.</BillingNotice>

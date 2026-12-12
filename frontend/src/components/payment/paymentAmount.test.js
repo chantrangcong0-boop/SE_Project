@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   isAlreadyRecorded, isOverBalance, isUnresolvedFailure, newPaymentRequestId, settleAttempt, startPaymentAttempt,
-  validatePaymentAmount,
+  validatePaymentAmount, validatePaymentMethod, paymentMethodLabel,
 } from './paymentAmount.js'
 
 // Sample (fake) A101 balances from the Sprint 3 draft: 490000 -> pay 300000 -> 190000 left -> pay 190000 -> 0.
@@ -151,4 +151,17 @@ test('after a failure the attempt is kept only while the outcome is unknown', ()
     assert.equal(settleAttempt(attempt, error), null, JSON.stringify(error))
   }
   assert.equal(settleAttempt(null, new TypeError('Failed to fetch')), null)
+})
+
+test('a payment needs a method, cash or bank transfer', () => {
+  for (const input of ['', undefined, null, 'CARD', 'cash']) {
+    const result = validatePaymentMethod(input)
+    assert.equal(result.ok, false, String(input))
+    assert.equal(result.message, 'Chọn phương thức thanh toán.')
+  }
+  assert.deepEqual(validatePaymentMethod('CASH'), { ok: true, paymentMethod: 'CASH' })
+  assert.deepEqual(validatePaymentMethod('TRANSFER'), { ok: true, paymentMethod: 'TRANSFER' })
+  assert.equal(paymentMethodLabel('CASH'), 'Tiền mặt')
+  assert.equal(paymentMethodLabel('TRANSFER'), 'Chuyển khoản')
+  assert.equal(paymentMethodLabel('CARD'), '—')
 })
