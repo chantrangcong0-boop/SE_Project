@@ -6,7 +6,15 @@ import { createAuthSession } from '../auth/authSession.js'
 import { errorPresentation } from './errorPresentation.js'
 
 const apartment = { id: 101, code: 'A101', areaM2: 70 }
-const resident = { id: 1001, apartmentId: 101, fullName: 'Cư dân mẫu A101-01' }
+const resident = {
+  id: 1001,
+  apartmentId: 101,
+  fullName: 'Cư dân mẫu A101-01',
+  phone: null,
+  isHead: false,
+  status: 'ACTIVE',
+  movedOutOn: null,
+}
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
 
 test('apartment writes use the authenticated transport and the correct method and body', async () => {
@@ -117,4 +125,126 @@ test('T8 contract chain: T6 login -> T7 search/detail/residents sends Bearer via
   assert.ok(calls.slice(1).every(([, options]) => options.headers.get('Authorization') === 'Bearer ' + 't'.repeat(43)))
   session.logout()
   assert.equal(client.currentUser(), null)
+})
+
+test('HT3.05: resident writes use correct routes, methods and payloads', async () => {
+  const calls = []
+  const signal = new AbortController().signal
+
+  const adapter = createApartmentApiAdapter(async (path, options) => {
+    const body = JSON.parse(options.body)
+
+    calls.push([path, options.method, body, options.signal])
+
+    if (path.endsWith('/move-out')) {
+      return {
+        ...resident,
+        status: 'MOVED_OUT',
+        movedOutOn: body.movedOutOn,
+      }
+    }
+
+    return { ...resident, ...body }
+  })
+
+  await adapter.createResident(
+    101,
+    { fullName: 'Resident C', phone: null, isHead: false },
+    { signal },
+  )
+
+  await adapter.updateResident(
+    1001,
+    { isHead: true },
+    { signal },
+  )
+
+  await adapter.moveOutResident(
+    1001,
+    { movedOutOn: '2026-12-12' },
+    { signal },
+  )
+
+  assert.deepEqual(calls, [
+    [
+      '/api/v1/apartments/101/residents',
+      'POST',
+      { fullName: 'Resident C', phone: null, isHead: false },
+      signal,
+    ],
+    [
+      '/api/v1/residents/1001',
+      'PATCH',
+      { isHead: true },
+      signal,
+    ],
+    [
+      '/api/v1/residents/1001/move-out',
+      'POST',
+      { movedOutOn: '2026-12-12' },
+      signal,
+    ],
+  ])
+})
+
+test('HT3.05: resident reads preserve household and movement fields', async () => {
+  const movedOut = {
+    ...resident,
+    id: 1002,
+    isHead: true,
+    status: 'MOVED_OUT',
+    movedOutOn: '2026-12-12',
+  }
+
+  const adapter = createApartmentApiAdapter(
+    async () => [resident, movedOut],
+  )
+
+  assert.deepEqual(
+    await adapter.getResidentsByApartmentId(101),
+    [resident, movedOut],
+  )
+})
+
+test('HT3.05: rejects invalid resident responses', async () => {
+  for (const body of [
+    { ...resident, status: 'UNKNOWN' },
+    { ...resident, isHead: 'true' },
+    { ...resident, apartmentId: 102 },
+    { ...resident, status: 'MOVED_OUT', movedOutOn: null },
+  ]) {
+    const adapter = createApartmentApiAdapter(async () => [body])
+
+    await assert.rejects(
+      adapter.getResidentsByApartmentId(101),
+      { code: 'INVALID_RESPONSE' },
+    )
+  }
+})
+
+test('HT3.05: resident write errors propagate without fallback', async () => {
+  for (const status of [400, 401, 403, 404, 409, 500]) {
+    const error = new ApiError(status)
+
+    const adapter = createApartmentApiAdapter(async () => {
+      throw error
+    })
+
+    await assert.rejects(
+      adapter.createResident(101, { fullName: 'Test' }),
+      (caught) => caught === error,
+    )
+
+    await assert.rejects(
+      adapter.updateResident(1001, { isHead: true }),
+      (caught) => caught === error,
+    )
+
+    await assert.rejects(
+      adapter.moveOutResident(1001, {
+        movedOutOn: '2026-12-12',
+      }),
+      (caught) => caught === error,
+    )
+  }
 })

@@ -1,0 +1,59 @@
+.accounts-page .account-actions {
+  flex-wrap: wrap;
+}
+
+.account-self {
+  display: block;
+  font-weight: normal;
+  margin-top: .25rem;
+}
+
+.accounts-page .billing-form p {
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .accounts-page .billing-table,
+  .accounts-page .billing-table tbody,
+  .accounts-page .billing-table tr {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .accounts-page .billing-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .accounts-page .billing-table th,
+  .accounts-page .billing-table td {
+    display: flex;
+    width: auto;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: .75rem 1rem;
+    border: 0;
+    overflow-wrap: normal;
+  }
+
+  .accounts-page .billing-table th {
+    display: block;
+    padding-top: 1.25rem;
+    font-size: 1rem;
+  }
+
+  .accounts-page .billing-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+  }
+
+  .accounts-page .billing-table tr + tr {
+    border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  }
+}

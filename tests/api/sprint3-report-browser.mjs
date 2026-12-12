@@ -101,7 +101,10 @@ async function openReports(role, options) {
   await page.getByLabel('Tài khoản').fill(username)
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
-  await page.getByRole('button', { name: 'Báo cáo kỳ thu', exact: true }).click()
+  const reportLink = page.getByRole('button', { name: 'Báo cáo kỳ thu', exact: true })
+  await reportLink.waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Tài khoản', exact: true }).count(), role === 'BQL' ? 1 : 0)
+  await reportLink.click()
   await page.getByLabel('Kỳ thu', { exact: true }).selectOption(String(october.id))
   return page
 }

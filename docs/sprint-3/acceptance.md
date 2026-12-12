@@ -148,3 +148,19 @@ Chưa mở rộng sang hủy/sửa/hoàn thu khi chưa được duyệt.
 
 Các AC và HTTP trên là tiêu chí mong đợi, không phải
 kết quả kiểm thử thực tế. Chưa chạy API/UI trong bước soạn này.
+
+## 8. Quản lý cư dân và chủ hộ · HT3.05
+
+Nguồn: US-S3-09, BR-S3-10 và Decision Log
+đã chốt ngày 11/12/2026.
+
+| Mã AC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC-S3-09.1 | BQL hợp lệ, A101 có cư dân mẫu | Thêm cư dân mới, sửa họ tên, đặt làm chủ hộ | Thành công; chi tiết A101 hiện cư dân mới với nhãn chủ hộ; chủ hộ cũ nếu có phải được bỏ nhãn trước, nếu không trả 409. |
+| AC-S3-09.2 | A101 có cư dân đang ở | BQL đánh dấu một cư dân chuyển đi kèm ngày | Cư dân chuyển sang mục Đã chuyển đi, không bị xóa; khoản phải thu của A101 không đổi. |
+| AC-S3-09.3 | Họ tên trống hoặc Kế toán có phiên hợp lệ | Thêm hoặc sửa cư dân | 400 với tên trống; Kế toán nhận 403 và giao diện Kế toán không có nút sửa. Dữ liệu không đổi. |
+
+Chi tiết API: [resident-api.md](resident-api.md).
+
+Các tiêu chí trên đã được chốt trong HT3.01.
+Kết quả kiểm thử HT3.05: chưa chạy.

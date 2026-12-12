@@ -1,0 +1,136 @@
+{
+  "task": "HT3.06",
+  "dateLocal": "2026-12-12",
+  "timezone": "Asia/Bangkok",
+  "sourceBase": "5eb9010cfd3026a036de384191334e3c481207f8",
+  "scope": "HT3.06 working tree; tested application hashes in MySQL/browser report",
+  "backend": {
+    "command": ".\\mvnw.cmd -B verify",
+    "workingDirectory": "backend",
+    "java": "25.0.5.0.3",
+    "status": "PASS",
+    "tests": 204,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 3,
+    "passed": 201,
+    "suites": [
+      {
+        "name": "com.example.backend.BackendApplicationTests",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.apartment.ApartmentApiTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.auth.AuthFlowTest",
+        "tests": 49,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.auth.LoginAttemptLimiterTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.billing.FeeCalculationTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.billing.PaymentReadApiTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.billing.PaymentWriteApiTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.billing.ReceivableApiTest",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.security.TokenStoreTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.auth.UserAdminApiTest",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.security.PermissionMatrixTest",
+        "tests": 87,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 3
+      }
+    ],
+    "disabled": {
+      "groups": 3,
+      "plannedMatrixCells": 24,
+      "owners": [
+        "HT3.03 - Chấn",
+        "HT3.04 - Thái Minh",
+        "HT3.05 - Dương"
+      ],
+      "reason": "Endpoints not yet implemented on base main; each @Disabled annotation names the expected PR."
+    }
+  },
+  "frontend": {
+    "mode": "api",
+    "node": "24.11.1",
+    "checks": [
+      {
+        "command": "npm.cmd test",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "command": "npm.cmd run lint -- --deny-warnings",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "command": "npm.cmd run build",
+        "exitCode": 0,
+        "status": "PASS"
+      }
+    ],
+    "tests": 79,
+    "failures": 0,
+    "skipped": 0
+  },
+  "limits": [
+    "H2 does not prove MySQL behavior; isolated MySQL report is separate.",
+    "Three disabled groups are not PASS.",
+    "No shared DB, deployment, other feature APIs or schema scripts changed."
+  ]
+}

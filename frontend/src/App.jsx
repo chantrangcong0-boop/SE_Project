@@ -12,6 +12,7 @@ import { OverviewPage } from './pages/OverviewPage.jsx'
 import { ReceivablesPage } from './pages/ReceivablesPage.jsx'
 import { ReportsPage } from './pages/ReportsPage.jsx'
 import { LoginPage } from './pages/LoginPage.jsx'
+import { AccountsPage } from './pages/AccountsPage.jsx'
 import { authSession, canReadApartments, roleLabels } from './auth/authSession.js'
 import { ErrorState } from './components/AsyncState.jsx'
 
@@ -22,11 +23,13 @@ const navigation = [
   { key: 'periods', name: 'Kỳ thu', icon: 'calendar', Page: BillingPeriodsPage },
   { key: 'receivables', name: 'Khoản phải thu', icon: 'receipt', Page: ReceivablesPage },
   { key: 'reports', name: 'Báo cáo kỳ thu', icon: 'chart', Page: ReportsPage },
+  { key: 'accounts', name: 'Tài khoản', icon: 'user', Page: AccountsPage, adminOnly: true },
 ]
 const navigationGroups = [
   { name: 'Không gian làm việc', items: navigation.slice(0, 1) },
   { name: 'Hồ sơ', items: navigation.slice(1, 2) },
-  { name: 'Thu phí', items: navigation.slice(2), billing: true },
+  { name: 'Thu phí', items: navigation.slice(2, 6), billing: true },
+  { name: 'Quản trị', items: navigation.slice(6), adminOnly: true },
 ]
 
 function positiveId(value) {
@@ -70,8 +73,8 @@ function Dashboard({ user, dark, toggleTheme }) {
   const { section, apartmentId, periodId } = route
   const current = navigation.find((item) => item.key === section)
   const Page = current.Page
-  const navItems = user ? navigation : navigation.slice(0, 2)
-  const groupName = Page ? 'Thu phí' : section === 'apartments' ? 'Hồ sơ' : 'Không gian làm việc'
+  const navItems = user ? navigation.filter(item => !item.adminOnly || user.role === 'BQL') : navigation.slice(0, 2)
+  const groupName = section === 'accounts' ? 'Quản trị' : Page ? 'Thu phí' : section === 'apartments' ? 'Hồ sơ' : 'Không gian làm việc'
 
   useEffect(() => {
     if (previous.current.section !== section || previous.current.apartmentId !== apartmentId) {
@@ -150,7 +153,7 @@ function Dashboard({ user, dark, toggleTheme }) {
       <aside className="side-navigation" aria-label="Điều hướng chính">
         <div className="sidebar-heading"><Brand onOpen={navigate} /></div>
         <nav aria-label="Quản lý chung cư">
-          {navigationGroups.filter((group) => user || !group.billing).map((group) => (
+          {navigationGroups.filter((group) => (user || !group.billing) && (!group.adminOnly || user?.role === 'BQL')).map((group) => (
             <div className="nav-group" key={group.name}>
               <p className="nav-label">{group.name}</p>
               {group.items.map((item) => (
@@ -169,7 +172,7 @@ function Dashboard({ user, dark, toggleTheme }) {
       <main className="main-content" id="main-content" tabIndex={-1} ref={mainRef}>
         {section === 'overview' && <OverviewPage dataSource={apartmentDataSource} revision={apartmentsRevision}
           billingEnabled={!!user} onNavigate={navigate} onOpenApartment={openApartment} />}
-        {Page && <Page key={section} role={user.role} selectedPeriodId={periodId} selectedFeeId={route.feeTypeId}
+        {Page && <Page key={section} role={user.role} currentUserId={user.id} selectedPeriodId={periodId} selectedFeeId={route.feeTypeId}
           onSelectionChange={selectReceivables} />}
         {section === 'apartments' && <>
           <div hidden={apartmentId !== null}>

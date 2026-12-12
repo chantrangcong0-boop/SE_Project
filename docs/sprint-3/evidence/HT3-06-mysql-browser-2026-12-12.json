@@ -1,0 +1,228 @@
+{
+  "task": "HT3.06",
+  "sourceBase": "5eb9010cfd3026a036de384191334e3c481207f8",
+  "scope": "working tree HT3.06; source hashes identify tested code",
+  "startedAtUtc": "2026-12-12T05:46:51.118705+00:00",
+  "environment": {
+    "java": "25.0.5.0.3",
+    "mysql": "8.4.13",
+    "database": "an_cu_ht306",
+    "mysqlPort": 13319,
+    "httpPort": 18086,
+    "runtimeUser": "ht306_app",
+    "isolated": true
+  },
+  "checks": [
+    {
+      "id": "SQL01-least-privilege-user",
+      "status": "PASS",
+      "grants": [
+        "GRANT USAGE ON *.* TO `ht306_app`@`127.0.0.1`",
+        "GRANT SELECT ON `an_cu_ht306`.* TO `ht306_app`@`127.0.0.1`",
+        "GRANT INSERT, UPDATE ON `an_cu_ht306`.`app_users` TO `ht306_app`@`127.0.0.1`"
+      ],
+      "note": "INSERT/UPDATE app_users granted only in disposable DB; shared scripts remain for Cong Minh"
+    },
+    {
+      "id": "API01-permissions",
+      "status": "PASS",
+      "statuses": [
+        401,
+        403,
+        401,
+        403,
+        401,
+        403,
+        401,
+        403
+      ],
+      "dataUnchanged": true
+    },
+    {
+      "id": "API02-list-redaction",
+      "status": "PASS",
+      "users": [
+        {
+          "id": 1,
+          "username": "demo_bql",
+          "role": "BQL",
+          "active": true
+        },
+        {
+          "id": 2,
+          "username": "demo_ketoan",
+          "role": "ACCOUNTANT",
+          "active": true
+        }
+      ]
+    },
+    {
+      "id": "API03-create-and-login",
+      "status": "PASS",
+      "created": [
+        {
+          "id": 3,
+          "username": "api_worker",
+          "role": "ACCOUNTANT",
+          "active": true
+        },
+        {
+          "id": 4,
+          "username": "api_manager",
+          "role": "BQL",
+          "active": true
+        }
+      ],
+      "bcryptAndLoginVerified": true
+    },
+    {
+      "id": "API04-duplicate-keeps-original",
+      "status": "PASS",
+      "httpStatus": 409,
+      "code": "DUPLICATE_USERNAME",
+      "dataUnchanged": true
+    },
+    {
+      "id": "API05-lock-unlock-and-session-revocation",
+      "status": "PASS",
+      "lockedStatuses": [
+        401,
+        401
+      ],
+      "staleAfterUnlock": [
+        401,
+        401
+      ],
+      "newLogin": true
+    },
+    {
+      "id": "API06-password-reset",
+      "status": "PASS",
+      "oldTokenStatus": 401,
+      "oldPasswordStatus": 401,
+      "lockedAccountStaysLocked": true,
+      "newPasswordLoginAfterUnlock": true
+    },
+    {
+      "id": "API07-no-self-lock",
+      "status": "PASS",
+      "httpStatus": 409,
+      "code": "SELF_LOCK_FORBIDDEN",
+      "dataUnchanged": true
+    },
+    {
+      "id": "API08-invalid-input-no-change",
+      "status": "PASS",
+      "statuses": [
+        400,
+        400,
+        400,
+        400
+      ],
+      "dataUnchanged": true
+    },
+    {
+      "id": "API09-case-sensitive-usernames",
+      "status": "PASS",
+      "distinctCasePreserved": true
+    },
+    {
+      "id": "API10-no-delete",
+      "status": "PASS",
+      "httpStatus": 403,
+      "dataUnchanged": true
+    },
+    {
+      "id": "BROWSER",
+      "status": "PASS",
+      "checks": 10
+    }
+  ],
+  "jarSha256": "e73b265c7dc5193edcad54d7f5196939498322703e983833fbd54cc7aa8c5555",
+  "sourceSha256": {
+    "backend/src/main/java/com/example/backend/auth/AppUser.java": "10ffbc236e8c0a2340731797dc8e7b207387b581c0936ab8f079bfa9859af973",
+    "backend/src/main/java/com/example/backend/auth/AppUserRepository.java": "f7b1a780f2fea15eefd5a6839eb485ff62c5ca94263cbeefb0bc086deff4e459",
+    "backend/src/main/java/com/example/backend/auth/AuthController.java": "4812358fcfbfc43d364149a612bce825456fc72c03deab222ea56f38eacc493f",
+    "backend/src/main/java/com/example/backend/auth/AuthService.java": "ee9254b19e45e668df36e2cc82b63688e6461db0940f0c1f1591b42fdce09176",
+    "backend/src/main/java/com/example/backend/auth/DemoAccountSql.java": "ee7a68c61e17d1ec1b0452a2ddc3b941c2bca6f7ed5765a6679801371cb03d01",
+    "backend/src/main/java/com/example/backend/auth/LoginAttemptLimiter.java": "5bbca6e73c6b728ce4e1e76b5fe55ffef9d1b6ffce093636bee9903e5a1cb73a",
+    "backend/src/main/java/com/example/backend/auth/LoginRequest.java": "25352bc9458ae317931bd240b4fc29a2140510121a4a47a64d45399a2dc749aa",
+    "backend/src/main/java/com/example/backend/auth/LoginResponse.java": "d2c0f2f9ce233a76b76b0292b11c62292d755732127378f2ee95f5005361d055",
+    "backend/src/main/java/com/example/backend/auth/UserAdminController.java": "ad255c607641d8d782524993f4aebf8f71f232c1c8c679bc8cec5f4aaf4a0f00",
+    "backend/src/main/java/com/example/backend/auth/UserAdminService.java": "798aae3ea024de90431eb41ab472139b3fbcce237541a44fc5f126bf14ffea9b",
+    "backend/src/main/java/com/example/backend/auth/UserDto.java": "a3793bab8a3044a26f4c857ca7f6697c024b8d8d066209d2c5851edf3fa4b476",
+    "backend/src/main/java/com/example/backend/security/SecurityConfig.java": "c1e06de3bf559a0715961fd608088b9f28834e362f192aafa4111df0ea52434f",
+    "backend/src/main/java/com/example/backend/security/TokenStore.java": "ae99fc8a67d6e5d913b77c119bc817074c174bf699e17220b736a8c2ba9b9317",
+    "frontend/src/App.jsx": "d2cf19fe83b8dac755107d03d16568e529ae579d85478d29f53d66c92a2d35fd",
+    "frontend/src/pages/AccountsPage.jsx": "f75b03e2541197444f65054f2c544df6ac35709c1a5e2f099484c91ef85464c2",
+    "frontend/src/pages/AccountsPage.css": "25b4ec2232af35b8901dc7f749f88a33a4e513676a116b3acb6dbd36a2cb97be",
+    "frontend/src/api/accountApi.js": "a2e5ff06cc1152e770ac8ecd7e587c55572ab06a3017521705149cfabc300881"
+  },
+  "browser": {
+    "checks": [
+      {
+        "id": "UI01-manager-navigation-and-self-lock-disabled",
+        "status": "PASS"
+      },
+      {
+        "id": "UI02-create-account-through-real-api",
+        "status": "PASS"
+      },
+      {
+        "id": "UI03-lock-forces-an-existing-session-to-login",
+        "status": "PASS"
+      },
+      {
+        "id": "UI04-unlock-allows-new-login",
+        "status": "PASS"
+      },
+      {
+        "id": "UI05-reset-revokes-session-and-new-password-works",
+        "status": "PASS"
+      },
+      {
+        "id": "UI06-duplicate-shows-error-without-second-row",
+        "status": "PASS"
+      },
+      {
+        "id": "UI07-load-error-and-retry",
+        "status": "PASS",
+        "source": "503 response intercepted only to verify UI error handling"
+      },
+      {
+        "id": "UI08-empty-state",
+        "status": "PASS",
+        "source": "Empty list fixture; no real users deleted"
+      },
+      {
+        "id": "UI09-mobile-dark-no-page-overflow",
+        "status": "PASS"
+      },
+      {
+        "id": "UI10-accountant-cannot-access-accounts-page",
+        "status": "PASS"
+      }
+    ],
+    "screenshots": [
+      "HT3-06-accounts-desktop-2026-12-12.png",
+      "HT3-06-accounts-mobile-dark-2026-12-12.png",
+      "HT3-06-accountant-denied-2026-12-12.png"
+    ],
+    "status": "PASS"
+  },
+  "status": "PASS",
+  "cleanup": {
+    "backendStopped": true,
+    "mysqlStopped": true,
+    "sharedServicesChanged": false
+  },
+  "finishedAtUtc": "2026-12-12T05:47:13.955256+00:00",
+  "browserEnvironment": {
+    "playwright": "1.62.1",
+    "chromiumRevision": "1234",
+    "headless": true,
+    "frontendMode": "api",
+    "desktopViewport": "1440x1000",
+    "mobileViewport": "390x844"
+  }
+}
