@@ -49,6 +49,8 @@ class PaymentWriteApiTest {
     void migrate() {
         new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")))
                 .execute(dataSource);
+        jdbc.execute("ALTER TABLE billing_periods ADD closed_at_utc DATETIME(6)");
+        jdbc.execute("ALTER TABLE billing_periods ADD closed_by BIGINT REFERENCES app_users(id)");
         // H2 test shape of migration 08. MySQL collation and grants are verified separately.
         jdbc.execute("""
                 CREATE TABLE receivable_payments (
@@ -60,15 +62,22 @@ class PaymentWriteApiTest {
                     client_request_id VARCHAR(128) NOT NULL,
                     recorded_at_utc DATETIME(6) NOT NULL,
                     recorded_by BIGINT NOT NULL REFERENCES app_users(id),
+                    payment_method VARCHAR(16) NOT NULL CHECK (payment_method IN ('CASH','TRANSFER')),
                     note TEXT,
                     UNIQUE (receivable_id, client_request_id)
                 )
+                """);
+        jdbc.execute("""
+                CREATE TABLE payment_voids (
+                    payment_id BIGINT PRIMARY KEY REFERENCES receivable_payments(id),
+                    reason TEXT NOT NULL, voided_by BIGINT NOT NULL REFERENCES app_users(id),
+                    voided_at_utc DATETIME(6) NOT NULL)
                 """);
     }
 
     @BeforeEach
     void seed() {
-        for (String table : List.of("receivable_payments", "receivables", "billing_targets", "billing_period_fees",
+        for (String table : List.of("payment_voids", "receivable_payments", "receivables", "billing_targets", "billing_period_fees",
                 "billing_periods", "fee_rates", "fee_types", "app_users", "apartments")) {
             jdbc.update("DELETE FROM " + table);
         }
@@ -79,7 +88,7 @@ class PaymentWriteApiTest {
                 """);
         jdbc.update("INSERT INTO fee_types (id, code, name, calculation_method) VALUES (1, 'DEMO-AREA', 'Area', 'per_m2')");
         jdbc.update("INSERT INTO fee_rates (id, fee_type_id, unit_price_vnd, effective_from) VALUES (1, 1, 7000, '2000-01-01')");
-        jdbc.update("INSERT INTO billing_periods VALUES (1, '2026-10', '2026-10-01', '2026-11-01', 'OPEN')");
+        jdbc.update("INSERT INTO billing_periods VALUES (1, '2026-10', '2026-10-01', '2026-11-01', 'OPEN', NULL, NULL)");
         jdbc.update("INSERT INTO billing_period_fees VALUES (1, 1)");
         jdbc.update("INSERT INTO billing_targets VALUES (1, 1, 101), (1, 1, 102)");
         jdbc.update("""
@@ -88,6 +97,68 @@ class PaymentWriteApiTest {
                 VALUES (11, 1, 1, 101, 1, 'per_m2', 70, 7000, 490000, '2026-10-01 08:00:00', 2, 'UNPAID'),
                        (12, 1, 1, 102, 1, 'per_m2', 62.50, 7000, 437500, '2026-10-01 08:00:00', 2, 'UNPAID')
                 """);
+    }
+
+    @Test
+    void closedPeriodBlocksIssuanceButStillAllowsVoidAndRecollection() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String accountant = accountant();
+        String close = "/api/v1/billing/periods/1/close";
+        mvc.perform(post(close)).andExpect(status().isUnauthorized());
+        mvc.perform(post(close).header("Authorization", accountant)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/billing/periods/99/close").header("Authorization", bql))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(close).header("Authorization", bql)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.periodCode").value("2026-10")).andExpect(jsonPath("$.status").value("CLOSED"));
+        mvc.perform(post(close).header("Authorization", bql)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PERIOD_CLOSED"));
+        assertEquals(1L, jdbc.queryForObject(
+                "SELECT closed_by FROM billing_periods WHERE closed_at_utc IS NOT NULL", Long.class));
+        for (String action : List.of("preview", "issue")) {
+            mvc.perform(post("/api/v1/receivables/" + action).header("Authorization", accountant)
+                    .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"periodId":1,"feeTypeId":1}
+                            """)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PERIOD_CLOSED"));
+        }
+        collect(11, accountant, body("300000", "first").replace("CASH", "TRANSFER"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.paymentMethod").value("TRANSFER"));
+        var original = jdbc.queryForMap("SELECT * FROM receivable_payments");
+        assertEquals("TRANSFER", original.get("payment_method"));
+        String url = "/api/v1/payments/" + original.get("id") + "/void";
+        String reason = """
+                {"reason":"Ghi nhầm căn"}
+                """;
+        mvc.perform(post(url)).andExpect(status().isUnauthorized());
+        mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(reason))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/payments/9999/void").header("Authorization", accountant)
+                .contentType(MediaType.APPLICATION_JSON).content(reason)).andExpect(status().isNotFound());
+        mvc.perform(post(url).header("Authorization", accountant).contentType(MediaType.APPLICATION_JSON)
+                .content(reason.replace("Ghi nhầm căn", "   "))).andExpect(status().isBadRequest());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM payment_voids", Integer.class));
+        mvc.perform(post(url).header("Authorization", accountant).contentType(MediaType.APPLICATION_JSON).content(reason))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.voided").value(true))
+                .andExpect(jsonPath("$.voidedBy").value(2)).andExpect(jsonPath("$.voidedAt").isString())
+                .andExpect(jsonPath("$.paidVndExact").value("0")).andExpect(jsonPath("$.remainingVndExact").value("490000"));
+        mvc.perform(post(url).header("Authorization", accountant).contentType(MediaType.APPLICATION_JSON).content(reason))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYMENT_ALREADY_VOIDED"));
+        assertEquals("Ghi nhầm căn", jdbc.queryForObject("SELECT reason FROM payment_voids", String.class));
+        assertEquals(original, jdbc.queryForMap("SELECT * FROM receivable_payments"));
+        collect(11, accountant, body("300000", "first")).andExpect(status().isConflict());
+        collect(11, accountant, body("300000", "second")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.remainingVndExact").value("190000"));
+    }
+
+    @Test
+    void paymentMethodIsRequiredAndStrict() throws Exception {
+        String accountant = accountant();
+        for (String invalid : List.of(body("1", "invalid").replace("CASH", "cash"), """
+                {"amountVndExact":"1","clientRequestId":"missing"}
+                """)) {
+            collect(11, accountant, invalid).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.field").value("paymentMethod"));
+        }
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM receivable_payments", Integer.class));
     }
 
     @Test
@@ -205,7 +276,7 @@ class PaymentWriteApiTest {
 
     private static String body(String amount, String requestId) {
         return """
-                {"amountVndExact":"%s","clientRequestId":"%s","note":"Thu thử"}
+                {"amountVndExact":"%s","clientRequestId":"%s","paymentMethod":"CASH","note":"Thu thử"}
                 """.formatted(amount, requestId);
     }
 }

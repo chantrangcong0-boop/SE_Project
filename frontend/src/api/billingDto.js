@@ -37,6 +37,7 @@ const balance = (row) => id(row?.receivableId) && id(row.periodId) && text(row.p
   && BigInt(row.paidVndExact) + BigInt(row.remainingVndExact) === BigInt(row.receivableAmountVndExact)
   && row.paymentStatus === paidStatus(BigInt(row.paidVndExact), BigInt(row.remainingVndExact))
 const recorded = (row) => id(row?.paymentId) && text(row.receiptCode)
+  && ['CASH', 'TRANSFER'].includes(row.paymentMethod)
   && [row.receivableAmountVndExact, row.paymentAmountVndExact, row.paidVndExact, row.remainingVndExact].every(exactMoney)
   && BigInt(row.paidVndExact) + BigInt(row.remainingVndExact) === BigInt(row.receivableAmountVndExact)
   && BigInt(row.paymentAmountVndExact) > 0n && BigInt(row.paymentAmountVndExact) <= BigInt(row.paidVndExact)
