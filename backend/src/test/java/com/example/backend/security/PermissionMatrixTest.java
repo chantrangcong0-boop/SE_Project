@@ -1,0 +1,222 @@
+package com.example.backend.security;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Stream;
+import javax.sql.DataSource;
+import com.example.backend.auth.AppUserRepository;
+import com.example.backend.auth.UserDto;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.json.JsonMapper;
+
+/** HT3.06: real global filter chain, no test override of route permissions. */
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:ht306-permissions;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class PermissionMatrixTest {
+    enum Actor { NONE, BQL, ACCOUNTANT }
+    record Route(String id, String method, String path, String body, int bql, int accountant) {
+        @Override public String toString() { return id; }
+    }
+    private static final List<String> TABLES = List.of("receivable_payments", "receivables", "billing_targets",
+            "billing_period_fees", "billing_periods", "fee_rates", "fee_types", "residents", "apartments", "app_users");
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired DataSource dataSource;
+    @Autowired AppUserRepository users;
+    @Autowired TokenStore tokens;
+    @Autowired JsonMapper mapper;
+
+    @BeforeAll
+    void migrateIsolatedH2() {
+        new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")))
+                .execute(dataSource);
+        // H2 shape of existing migration 08; this does not claim MySQL grants/locking coverage.
+        jdbc.execute("""
+                CREATE TABLE receivable_payments (
+                    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    receivable_id BIGINT NOT NULL REFERENCES receivables(id),
+                    receipt_code VARCHAR(64) NOT NULL UNIQUE,
+                    amount_vnd DECIMAL(18,0) NOT NULL CHECK (amount_vnd > 0),
+                    paid_after_vnd DECIMAL(18,0) NOT NULL CHECK (paid_after_vnd >= amount_vnd),
+                    client_request_id VARCHAR(128) NOT NULL,
+                    recorded_at_utc DATETIME(6) NOT NULL,
+                    recorded_by BIGINT NOT NULL REFERENCES app_users(id), note TEXT,
+                    UNIQUE (receivable_id,client_request_id))
+                """);
+    }
+
+    @BeforeEach
+    void seed() {
+        for (String table : TABLES) jdbc.update("DELETE FROM " + table);
+        jdbc.execute("ALTER TABLE app_users ALTER COLUMN id RESTART WITH 100");
+        tokens.revokeAllForUser(1);
+        tokens.revokeAllForUser(2);
+        jdbc.update("""
+                INSERT INTO app_users(id,username,password_hash,role_code)
+                VALUES (1,'matrix_bql','unused','BQL'),(2,'matrix_kt','unused','ACCOUNTANT')
+                """);
+        jdbc.update("INSERT INTO apartments(id,code,area_m2) VALUES (101,'A101',70),(102,'A102',62.50)");
+        jdbc.update("INSERT INTO residents(id,apartment_id,full_name) VALUES (1001,101,'Synthetic resident')");
+        jdbc.update("INSERT INTO fee_types(id,code,name,calculation_method) VALUES (1,'DEMO-AREA','Area','per_m2')");
+        jdbc.update("INSERT INTO fee_rates(id,fee_type_id,unit_price_vnd,effective_from) VALUES (1,1,7000,'2000-01-01')");
+        jdbc.update("""
+                INSERT INTO billing_periods(id,period_code,starts_on,ends_before,status)
+                VALUES (1,'2026-10','2026-10-01','2026-11-01','OPEN'),(2,'2026-11','2026-11-01','2026-12-01','OPEN')
+                """);
+        jdbc.update("INSERT INTO billing_period_fees VALUES (1,1),(2,1)");
+        jdbc.update("INSERT INTO billing_targets VALUES (1,1,101),(2,1,101)");
+        jdbc.update("""
+                INSERT INTO receivables(id,billing_period_id,fee_type_id,apartment_id,fee_rate_id,
+                    calculation_method,area_m2,unit_price_vnd,amount_vnd,issued_at_utc,issued_by,status)
+                VALUES (11,1,1,101,1,'per_m2',70,7000,490000,'2026-10-01 08:00:00',1,'UNPAID')
+                """);
+        jdbc.update("""
+                INSERT INTO receivable_payments(id,receivable_id,receipt_code,amount_vnd,paid_after_vnd,
+                    client_request_id,recorded_at_utc,recorded_by,note)
+                VALUES (21,11,'MATRIX-RECEIPT',10000,10000,'seed','2026-10-01 09:00:00',2,NULL)
+                """);
+    }
+
+    static Stream<Arguments> activeMatrix() {
+        return cross(List.of(
+            new Route("APARTMENT-LIST", "GET", "/api/v1/apartments", null, 200, 200),
+            new Route("APARTMENT-DETAIL", "GET", "/api/v1/apartments/101", null, 200, 200),
+            new Route("RESIDENT-LIST", "GET", "/api/v1/apartments/101/residents", null, 200, 200),
+            new Route("APARTMENT-CREATE", "POST", "/api/v1/apartments", "{\"code\":\"A999\",\"areaM2\":50}", 201, 403),
+            new Route("APARTMENT-UPDATE", "PATCH", "/api/v1/apartments/101", "{\"areaM2\":72}", 200, 403),
+            new Route("APARTMENT-DELETE", "DELETE", "/api/v1/apartments/102", null, 204, 403),
+            new Route("FEE-LIST", "GET", "/api/v1/billing/fees", null, 200, 200),
+            new Route("FEE-CREATE", "POST", "/api/v1/billing/fees", "{\"code\":\"MATRIX-FIXED\",\"name\":\"Fixed\",\"calculationMethod\":\"fixed\",\"active\":true}", 201, 403),
+            new Route("FEE-UPDATE", "PATCH", "/api/v1/billing/fees/1", "{\"code\":\"DEMO-AREA\",\"name\":\"Updated\",\"calculationMethod\":\"per_m2\",\"active\":true}", 200, 403),
+            new Route("RATE-LIST", "GET", "/api/v1/billing/fees/1/rates", null, 200, 200),
+            new Route("RATE-CREATE", "POST", "/api/v1/billing/fees/1/rates", "{\"unitPriceVnd\":5000,\"effectiveFrom\":\"1900-01-01\",\"effectiveTo\":\"1901-01-01\"}", 201, 403),
+            new Route("RATE-UPDATE", "PATCH", "/api/v1/billing/fees/1/rates/1", "{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2000-01-01\",\"effectiveTo\":null}", 200, 403),
+            new Route("PERIOD-LIST", "GET", "/api/v1/billing/periods", null, 200, 200),
+            new Route("PERIOD-DETAIL", "GET", "/api/v1/billing/periods/2", null, 200, 200),
+            new Route("PERIOD-CREATE", "POST", "/api/v1/billing/periods", "{\"periodCode\":\"2027-02\",\"startsOn\":\"2027-02-01\",\"endsBefore\":\"2027-03-01\",\"fees\":[{\"feeTypeId\":1,\"apartmentIds\":[101]}]}", 201, 403),
+            new Route("PERIOD-SCOPE", "PATCH", "/api/v1/billing/periods/2/scope", null, 200, 403),
+            new Route("RECEIVABLE-PREVIEW", "POST", "/api/v1/receivables/preview", "{\"periodId\":2,\"feeTypeId\":1}", 200, 200),
+            new Route("RECEIVABLE-ISSUE", "POST", "/api/v1/receivables/issue", "{\"periodId\":2,\"feeTypeId\":1}", 201, 201),
+            new Route("RECEIVABLE-LIST", "GET", "/api/v1/receivables?periodId=1", null, 200, 200),
+            new Route("BALANCE-READ", "GET", "/api/v1/receivables/balances?periodId=1", null, 200, 200),
+            new Route("PAYMENT-HISTORY", "GET", "/api/v1/receivables/11/payments", null, 200, 200),
+            new Route("PAYMENT-RECEIPT", "GET", "/api/v1/payments/21/receipt", null, 200, 200),
+            new Route("PAYMENT-WRITE", "POST", "/api/v1/receivables/11/payments", "{\"amountVndExact\":\"1000\",\"clientRequestId\":\"matrix-pay-01\"}", 403, 201),
+            new Route("USER-LIST", "GET", "/api/v1/users", null, 200, 403),
+            new Route("USER-CREATE", "POST", "/api/v1/users", null, 201, 403),
+            new Route("USER-LOCK", "PATCH", "/api/v1/users/2", "{\"active\":false}", 200, 403),
+            new Route("USER-UNLOCK", "PATCH", "/api/v1/users/2", "{\"active\":true}", 200, 403),
+            new Route("USER-PASSWORD", "POST", "/api/v1/users/2/password", null, 200, 403)
+        ));
+    }
+
+    @ParameterizedTest(name = "{0} / {1}")
+    @MethodSource("activeMatrix")
+    void everyAvailableRouteUsesTheOfficialMatrix(Route route, Actor actor) throws Exception {
+        execute(route, actor);
+    }
+
+    @Disabled("Chờ PR 'HT3.03 · Phương thức thanh toán, hủy lần thu, đóng kỳ, làm tròn' của Chấn; chưa có route trên main 5eb9010. Bật lại và cập nhật fixture migration 10 khi PR merge.")
+    @ParameterizedTest(name = "{0} / {1}")
+    @MethodSource("pendingPayments")
+    void paymentVoidAndPeriodClose(Route route, Actor actor) throws Exception { execute(route, actor); }
+
+    static Stream<Arguments> pendingPayments() {
+        return cross(List.of(
+            new Route("PAYMENT-VOID", "POST", "/api/v1/payments/21/void", "{\"reason\":\"Synthetic correction\"}", 403, 200),
+            new Route("PERIOD-CLOSE", "POST", "/api/v1/billing/periods/2/close", "{}", 200, 403)
+        ));
+    }
+
+    @Disabled("Chờ PR 'HT3.04 · Báo cáo kỳ, CSV và công nợ theo căn' của Thái Minh; chưa có route trên main 5eb9010. Không suy ra quyền chỉ từ HTTP 403 của route chưa đăng ký.")
+    @ParameterizedTest(name = "{0} / {1}")
+    @MethodSource("pendingReports")
+    void reportsCsvAndApartmentBalances(Route route, Actor actor) throws Exception { execute(route, actor); }
+
+    static Stream<Arguments> pendingReports() {
+        return cross(List.of(
+            new Route("REPORT-PERIOD", "GET", "/api/v1/reports/periods/1", null, 200, 200),
+            new Route("REPORT-CSV", "GET", "/api/v1/reports/periods/1/export.csv", null, 200, 200),
+            new Route("APARTMENT-BALANCE", "GET", "/api/v1/apartments/101/receivables", null, 200, 200)
+        ));
+    }
+
+    @Disabled("Chờ PR 'HT3.05 · Quản lý cư dân và chủ hộ' của Dương; chưa có route trên main 5eb9010. Bật lại sau khi hợp đồng cư dân/migration 10 được ghép.")
+    @ParameterizedTest(name = "{0} / {1}")
+    @MethodSource("pendingResidents")
+    void residentWrites(Route route, Actor actor) throws Exception { execute(route, actor); }
+
+    static Stream<Arguments> pendingResidents() {
+        return cross(List.of(
+            new Route("RESIDENT-CREATE", "POST", "/api/v1/apartments/101/residents", "{\"fullName\":\"Synthetic resident 2\",\"phone\":null,\"isHead\":false}", 201, 403),
+            new Route("RESIDENT-UPDATE", "PATCH", "/api/v1/residents/1001", "{\"fullName\":\"Synthetic updated\",\"isHead\":false}", 200, 403),
+            new Route("RESIDENT-MOVE-OUT", "POST", "/api/v1/residents/1001/move-out", "{\"movedOutOn\":\"2026-12-15\"}", 200, 403)
+        ));
+    }
+
+    private static Stream<Arguments> cross(List<Route> routes) {
+        return routes.stream().flatMap(route -> Stream.of(Actor.values()).map(actor -> Arguments.of(route, actor)));
+    }
+
+    private void execute(Route route, Actor actor) throws Exception {
+        String body = route.body();
+        if (route.id().equals("USER-CREATE")) {
+            body = mapper.writeValueAsString(Map.of("username", "matrix_new", "role", "ACCOUNTANT", "password", UUID.randomUUID().toString()));
+        } else if (route.id().equals("USER-PASSWORD")) {
+            body = mapper.writeValueAsString(Map.of("password", UUID.randomUUID().toString()));
+        } else if (route.id().equals("PERIOD-SCOPE")) {
+            String period = mvc.perform(get("/api/v1/billing/periods/2").header("Authorization", bearer(1)))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            body = mapper.writeValueAsString(Map.of("scopeVersion", mapper.readTree(period).get("scopeVersion").asText(),
+                    "fees", List.of(Map.of("feeTypeId", 1, "apartmentIds", List.of(101)))));
+        }
+        Map<String, List<Map<String, Object>>> before = snapshot();
+        var request = request(HttpMethod.valueOf(route.method()), route.path());
+        if (actor != Actor.NONE) request.header("Authorization", bearer(actor == Actor.BQL ? 1 : 2));
+        if (body != null) request.contentType(MediaType.APPLICATION_JSON).content(body);
+        int expected = actor == Actor.NONE ? 401 : actor == Actor.BQL ? route.bql() : route.accountant();
+        mvc.perform(request).andExpect(status().is(expected));
+        if (expected == 401 || expected == 403) assertEquals(before, snapshot(), "Denied request must preserve every stored row");
+    }
+
+    private String bearer(long id) {
+        var user = users.findById(id).orElseThrow();
+        return "Bearer " + tokens.issue(new UserDto(id, user.getUsername(), user.getRoleCode()), user.getSessionChangedAt()).value();
+    }
+
+    private Map<String, List<Map<String, Object>>> snapshot() {
+        Map<String, List<Map<String, Object>>> result = new LinkedHashMap<>();
+        for (String table : TABLES) {
+            String order = table.equals("billing_targets") ? "billing_period_id,fee_type_id,apartment_id"
+                    : table.equals("billing_period_fees") ? "billing_period_id,fee_type_id" : "id";
+            result.put(table, jdbc.queryForList("SELECT * FROM " + table + " ORDER BY " + order));
+        }
+        return result;
+    }
+}

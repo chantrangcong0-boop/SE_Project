@@ -3,6 +3,8 @@ package com.example.backend.auth;
 import java.time.LocalDateTime;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.ColumnDefault;
@@ -11,6 +13,7 @@ import org.hibernate.annotations.ColumnDefault;
 @Table(name = "app_users")
 public class AppUser {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false, length = 64)
@@ -31,6 +34,24 @@ public class AppUser {
     private LocalDateTime sessionChangedAt;
 
     protected AppUser() { }
+
+    AppUser(String username, String passwordHash, String roleCode, LocalDateTime sessionChangedAt) {
+        this.username = username;
+        this.passwordHash = passwordHash;
+        this.roleCode = roleCode;
+        this.active = true;
+        this.sessionChangedAt = sessionChangedAt;
+    }
+
+    void changeActive(boolean active, LocalDateTime version) {
+        this.active = active;
+        this.sessionChangedAt = version;
+    }
+
+    void resetPassword(String passwordHash, LocalDateTime version) {
+        this.passwordHash = passwordHash;
+        this.sessionChangedAt = version;
+    }
 
     public Long getId() { return id; }
     public String getUsername() { return username; }
