@@ -36,13 +36,27 @@ class PaymentWriteController {
         if (request.clientRequestId() == null || !REQUEST_ID.matcher(request.clientRequestId()).matches()) {
             throw ApiException.validation("clientRequestId", "Mã yêu cầu không hợp lệ.");
         }
+        if (!"CASH".equals(request.paymentMethod()) && !"TRANSFER".equals(request.paymentMethod())) {
+            throw ApiException.validation("paymentMethod", "Chọn tiền mặt hoặc chuyển khoản.");
+        }
         String note = request.note();
         if (note != null && note.codePointCount(0, note.length()) > 1000) {
             throw ApiException.validation("note", "Ghi chú tối đa 1.000 ký tự.");
         }
         return service.record(receivableId, new BigDecimal(request.amountVndExact()),
-                request.clientRequestId(), note, actor.id());
+                request.clientRequestId(), request.paymentMethod(), note, actor.id());
     }
 
-    record Request(String amountVndExact, String clientRequestId, String note) { }
+    @PostMapping(path = "/api/v1/payments/{paymentId}/void", consumes = MediaType.APPLICATION_JSON_VALUE)
+    PaymentWriteService.VoidedPayment voidPayment(@PathVariable long paymentId, @RequestBody VoidRequest request,
+            @AuthenticationPrincipal UserDto actor) {
+        String reason = request.reason();
+        if (reason == null || reason.isBlank() || reason.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 65535) {
+            throw ApiException.validation("reason", "Cần lý do hủy, tối đa 65.535 byte UTF-8.");
+        }
+        return service.voidPayment(paymentId, reason.strip(), actor.id());
+    }
+
+    record VoidRequest(String reason) { }
+    record Request(String amountVndExact, String clientRequestId, String paymentMethod, String note) { }
 }

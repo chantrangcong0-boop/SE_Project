@@ -113,7 +113,9 @@ class Scenario:
               f"remaining={STAGES[stage]['remaining']} receipts={stage}")
 
     def post(self, token, amount, key):
-        return request("POST", self.history, token=token, payload={"clientRequestId": key, "amountVndExact": amount})
+        return request("POST", self.history, token=token, payload={
+            "clientRequestId": key, "amountVndExact": amount, "paymentMethod": "CASH"
+        })
 
     def rejection(self, tc, token, amount, key, status, stage):
         before = self.ledger(stage)
@@ -132,6 +134,7 @@ class Scenario:
         self.verify(stage)
         row = self.ledger(stage)[-1]
         for field, value in {"paymentId": int(row[0]), "receiptCode": row[3], "paymentAmountVndExact": amount,
+                             "paymentMethod": "CASH",
                              "paidVndExact": STAGES[stage]["paid"], "remainingVndExact": STAGES[stage]["remaining"],
                              "receivableAmountVndExact": "490000", "paymentStatus": STAGES[stage]["status"]}.items():
             expect(data[field], value, "POST response " + field)
@@ -154,13 +157,15 @@ class Scenario:
                 expect(request("GET", path, token=session)[0], 404, "missing record")
         path = f"/receivables/{missing_receivable}/payments"
         expect(request("POST", path, token=token, payload={
-            "clientRequestId": str(uuid4()), "amountVndExact": "1"
+            "clientRequestId": str(uuid4()), "amountVndExact": "1", "paymentMethod": "CASH"
         })[0], 404, "unknown receivable")
         self.verify(0)
         print("PASS TC-S3-11 | missing records")
         for actor, status in ((None, 401), (revoked, 401), (self.sessions["BQL"], 403)):
             self.rejection("TC-S3-05", actor, "300000", str(uuid4()), status, 0)
-        expect(request("POST", self.history, token=token, payload={"clientRequestId": str(uuid4())})[0],
+        expect(request("POST", self.history, token=token, payload={
+            "clientRequestId": str(uuid4()), "paymentMethod": "CASH"
+        })[0],
                400, "TC-S3-06 missing amount")
         self.verify(0)
         for amount in ("", "0", "-1", "1.5", 1):
@@ -174,6 +179,34 @@ class Scenario:
         self.collect("190000", str(uuid4()), 2)
         print("PASS TC-S3-04/09 | settled, both roles read two distinct receipts")
         self.rejection("TC-S3-03", token, "1", str(uuid4()), 409, 2)
+
+        self.closed_period_flow()
+
+    def closed_period_flow(self):
+        accountant = self.sessions["ACCOUNTANT"]
+        bql = self.sessions["BQL"]
+        close = f"/billing/periods/{self.period}/close"
+        expect(request("POST", close, token=accountant)[0], 403, "close denied")
+        expect(request("POST", close, token=bql)[0], 200, "close")
+        expect(request("POST", close, token=bql)[0], 409, "duplicate close")
+        first = self.ledger(2)[0][0]
+        path = f"/payments/{first}/void"
+        reason = {"reason": "HT3.03 test"}
+        expect(request("POST", path, token=bql, payload=reason)[0], 403, "void denied")
+        status, data = request("POST", path, token=accountant, payload=reason)
+        expect(status, 200, "void after close")
+        expect(data["paidVndExact"], "190000", "keep second payment")
+        expect(data["remainingVndExact"], "300000", "restore first payment")
+        expect(request("POST", path, token=accountant, payload=reason)[0], 409, "duplicate void")
+        status, data = request("POST", self.history, token=accountant, payload={
+            "clientRequestId": str(uuid4()), "amountVndExact": "300000", "paymentMethod": "TRANSFER"
+        })
+        expect(status, 201, "recollect")
+        expect(data["remainingVndExact"], "0", "settled after void")
+        expect(sql("SELECT payment_method FROM receivable_payments ORDER BY id DESC LIMIT 1"),
+               [["TRANSFER"]], "persisted method")
+        expect(self.snapshot(), self.original, "issued snapshot unchanged")
+        print("PASS HT3.03 | close, void once, preserve second payment, recollect by transfer")
 
     def race(self):
         self.verify(0)
@@ -192,6 +225,22 @@ class Scenario:
             expect(sorted(pool.map(collect, tokens)), [201, 409], "concurrent statuses")
         self.verify(1)
         print("PASS TC-S3-08 | distinct sessions and keys, one payment")
+        payment_id = self.ledger(1)[0][0]
+        path = f"/payments/{payment_id}/void"
+
+        def cancel(token):
+            barrier.wait()
+            return request("POST", path, token=token, payload={"reason": "Concurrent void"})
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = dict(pool.map(cancel, tokens))
+        expect(sorted(results), [200, 409], "concurrent void statuses")
+        expect(results[409]["code"], "PAYMENT_ALREADY_VOIDED", "duplicate void")
+        expect(results[200]["remainingVndExact"], "490000", "balance restored once")
+        status, data = self.post(tokens[0], "300000", str(uuid4()))
+        expect(status, 201, "payment after concurrent void")
+        expect(data["remainingVndExact"], "190000", "balance after recollection")
+        print("PASS HT3.03 | concurrent void, balance restored once, recollection")
 
     def probe(self):
         ready = True

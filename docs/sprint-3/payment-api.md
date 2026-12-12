@@ -8,6 +8,43 @@ API đọc (`023a396`) và form (`9ae1b20`). Huy rà quy tắc, Dương và Thá
 rằng phạm vi demo đã được Hiển duyệt. Xác nhận này áp dụng cho ghi thu từng
 phần trên khoản đã phát hành và quyền demo.
 
+## HT3 · bổ sung
+
+Theo [quyết định Sprint 3](decision-log.md), HT3.03 cần migration 10 của HT3.02.
+Ví dụ ghi thu bên dưới đã bổ sung phương thức bắt buộc. Client cũ thiếu trường
+này nhận 400. Cả ba API trả 401 nếu thiếu phiên hợp lệ và 403 nếu sai vai trò.
+
+### Hủy lần thu
+
+Chỉ ACCOUNTANT gọi `POST /api/v1/payments/{paymentId}/void`.
+
+```json
+{"reason":"Ghi nhầm căn"}
+```
+
+HTTP 200 trả số dư hiện tại sau khi loại lần thu đã hủy.
+
+```json
+{"paymentId":1,"voided":true,"voidedAt":"2026-12-12T08:00:00Z","voidedBy":2,"paidVndExact":"0","remainingVndExact":"490000"}
+```
+
+Lý do thiếu, trống hoặc vượt 65.535 byte UTF-8 (cột TEXT) trả 400, không tìm thấy trả 404 `PAYMENT_NOT_FOUND`,
+hủy lại trả 409 `PAYMENT_ALREADY_VOIDED`. Giữ nguyên giao dịch gốc và mã yêu cầu.
+Ghi lại dùng `clientRequestId` mới. Lịch sử và biên nhận cần bản đọc HT3.04.
+
+### Đóng kỳ
+
+Chỉ BQL gọi `POST /api/v1/billing/periods/{periodId}/close` không cần body.
+HTTP 200 trả
+
+```json
+{"periodCode":"2026-10","status":"CLOSED"}
+```
+
+Không tìm thấy trả 404 `PERIOD_NOT_FOUND`. Đóng lại, xem trước, phát hành
+hoặc sửa phạm vi kỳ đã đóng trả 409 `PERIOD_CLOSED`. Vẫn cho ghi và hủy thu.
+Phí theo diện tích làm tròn HALF_UP đến đồng khi xem trước và phát hành.
+
 ## Ghi một lần thu
 
 `POST /api/v1/receivables/{receivableId}/payments` dùng Bearer token và JSON.
@@ -18,14 +55,16 @@ tra khoản. `receivableId` là ID dương của khoản đã phát hành.
 {
   "amountVndExact": "300000",
   "clientRequestId": "req-a101-01",
+  "paymentMethod": "CASH",
   "note": "Thu lần 1"
 }
 ```
 
-| Trường | Ràng buộc v0 |
+| Trường | Ràng buộc HT3 |
 | --- | --- |
 | `amountVndExact` | Bắt buộc, chuỗi khớp `[1-9][0-9]{0,17}`, theo `DECIMAL(18,0)` của migration 08. |
 | `clientRequestId` | Bắt buộc, chuỗi 1–128 ký tự theo mẫu `[A-Za-z0-9_-]{1,128}`. Phân biệt chữ hoa/thường. |
+| `paymentMethod` | Bắt buộc, chỉ nhận `CASH` hoặc `TRANSFER`. |
 | `note` | Tùy chọn, nhận chuỗi hoặc null. Tối đa 1.000 ký tự Unicode. |
 
 Form 3.1.3 đã đồng bộ giới hạn 18 chữ số với API và kiểm số dư bằng chuỗi
@@ -37,6 +76,7 @@ ID và mã biên nhận do server sinh, mã biên nhận được coi là chuỗ
 ```json
 {
   "paymentId": 1,
+  "paymentMethod": "CASH",
   "receiptCode": "PT-DEMO-01",
   "receivableAmountVndExact": "490000",
   "paymentAmountVndExact": "300000",
@@ -81,7 +121,7 @@ giữ mã cũ khi gửi lại cùng lần thu. Mã chỉ được lưu khi giao 
   ứng dụng khóa được hàng kỳ–phí bằng truy vấn JOIN khoản theo đúng ID trên
   MySQL 8.4.13. Khóa trực tiếp trên bảng snapshot bị từ chối. Đây là kiểm
   tra quyền SQL của migration, kiểm tra đồng thời qua HTTP vẫn chờ tích hợp.
-- Matcher POST chỉ dành cho Kế toán. Matcher GET cho hai vai trò khi ghép
+- POST ghi và hủy thu chỉ dành cho Kế toán. POST đóng kỳ chỉ dành cho BQL. Matcher GET cho hai vai trò khi ghép
   3.2.3 gồm `/api/v1/receivables/balances`,
   `/api/v1/receivables/*/payments` và `/api/v1/payments/*/receipt`.
 - Ca A101 từ 490.000 đ: thu 300.000 đ nhận 201 còn 190.000 đ, gửi lại cùng mã
@@ -103,11 +143,50 @@ tiếp các dòng giao dịch và toàn bộ snapshot khoản gốc sau từng y
 | Vượt nợ và thử lại | Sau lần thu 300.000 đ, gửi 200.000 đ với mã mới rồi gửi 190.000 đ với chính mã của yêu cầu bị từ chối. | Lần đầu 409, dữ liệu giữ nguyên. Lần sau 201, có đúng hai dòng. |
 | Rollback | Trong kiểm thử tích hợp, tiêm lỗi sau khi câu INSERT chạy thành công trong giao dịch, trước khi service trả về. Sau đó bỏ lỗi và gửi lại cùng mã. | Lần đầu trả lỗi máy chủ, không còn dòng thu hoặc mã đã dùng. Lần sau 201 và chỉ có một dòng thu. |
 
-API ghi thu cần migration 08 của 3.2.1 và quyền ứng dụng tương ứng khi chạy
-trên MySQL. Các matcher GET đã sẵn sàng để ghép controller đọc của 3.2.3.
-Phạm vi kiểm thử ghi thu dùng khoản A101 thuộc kỳ mở. Chính sách khi kỳ đã
-đóng tiếp tục được theo dõi trong Question Log 3.1.1. API ghi dựa trên khoản
-đã phát hành và chưa có quy trình đóng hoặc mở lại kỳ.
+## Kiểm thử HT3.03 ngày 12/12/2026
+
+Nhánh `feature/ht3-03-payments`, thay đổi cục bộ trên `5eb9010`, Windows,
+Java 25.0.5. Trong `backend`, `.\mvnw.cmd -B verify` đạt 96/96 ca.
+Trong `frontend`, `npm.cmd test` đạt 73/73 ca sau khi cài phụ thuộc từ cache.
+Bộ test frontend dùng transport giả lập, chưa xác nhận tích hợp giao diện.
+
+| Ca MockMvc/H2 | Kết quả |
+| --- | --- |
+| A101 kỳ đóng, thu 300.000 đ, hủy rồi thu lại với mã mới | Đạt, còn 490.000 đ sau hủy và 190.000 đ sau thu lại |
+| Hủy lần hai, thiếu quyền, lý do trống | Đạt, lần lượt 409, 403, 400 |
+| Đóng lại, xem trước, phát hành và sửa phạm vi kỳ đóng | Đạt, 409 PERIOD_CLOSED |
+| A102 diện tích 62,50 m², đơn giá 7.001 đ | Đạt, xem trước và phát hành cùng 437.563 đ |
+
+### Kiểm thử HTTP với MySQL
+
+Ngày 12/12/2026, chạy JAR từ lượt verify trên với hai MySQL Community
+26.10.0 độc lập trên loopback. Mỗi lượt dùng DB mới, các script 01, 02, 05,
+06, 07, 08, migration 10 lấy từ `7f35f8d`, tài khoản demo ngẫu nhiên và seed 09.
+Ứng dụng dùng quyền của chế độ payments trong `scripts/provision-docker-demo.sh`
+tại `7f35f8d`. Không nhập migration vào nhánh HT3.03.
+
+| Lệnh từ thư mục gốc trên môi trường thử riêng | Kết quả |
+| --- | --- |
+| `python -B tests/api/sprint3_payments.py flow` | Đạt. Sau hai lần thu 300.000 và 190.000 đ, đóng kỳ, hủy lần đầu còn nợ 300.000 đ, hủy lại trả 409. Thu lại bằng TRANSFER trả 201, còn 0 đ và DB lưu đúng phương thức. |
+| `python -B tests/api/sprint3_payments.py race` | Đạt. Hai phiên ghi đồng thời nhận 201 và 409. Hai yêu cầu hủy cùng lần thu trả 200 và 409. Còn nợ 490.000 đ, thu lại còn 190.000 đ. |
+
+Ghi và hủy cùng khóa dòng kỳ–phí bằng `FOR UPDATE OF pf` trước khi đọc
+tổng ở mức `READ COMMITTED`. Khác với hướng dẫn khóa trực tiếp dòng thanh toán,
+cách này giữ quyền SELECT và INSERT trên sổ thu, không cần cấp UPDATE.
+
+Build frontend với `VITE_APARTMENT_DATA_SOURCE=api` và `npm.cmd run build` đạt.
+Chưa chạy `bash scripts/smoke-image.sh ancu:ci payments-flow` trên Docker/MySQL 8.4
+vì Docker Engine trả HTTP 500. Ca A102 được kiểm bằng H2.
+
+### Phối hợp khi ghép
+
+- SecurityConfig đã có matcher BQL theo API cư dân tại `29917e9` và tài khoản
+  tại `8ba7285`. Theo hợp đồng HT3.04 tại `3ee5ffc`, cả hai vai trò được
+  GET báo cáo kỳ, CSV và công nợ căn. Công nợ căn dùng quyền GET căn hộ sẵn có.
+  Cần kiểm lại với các controller tương ứng khi ghép.
+- Client HT3.07 cần gửi `paymentMethod`. API đọc hiện chưa loại lần thu đã
+  hủy khỏi số dư, chờ HT3.04 theo bảng phân công. Chưa dùng bản này độc lập
+  để đối chiếu công nợ sau hủy.
 
 ## Kiểm thử cục bộ
 

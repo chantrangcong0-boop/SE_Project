@@ -1,6 +1,8 @@
 package com.example.backend.billing;
 
 import java.util.List;
+import com.example.backend.auth.UserDto;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.example.backend.billing.BillingConfigService.Fee;
 import com.example.backend.billing.BillingConfigService.FeeInput;
 import com.example.backend.billing.BillingConfigService.Period;
@@ -75,6 +77,11 @@ class BillingConfigController {
     @ResponseStatus(HttpStatus.CREATED)
     Period createPeriod(@RequestBody PeriodInput input) {
         return service.createPeriod(input);
+    }
+
+    @PostMapping("/periods/{periodId}/close")
+    BillingConfigService.ClosedPeriod closePeriod(@PathVariable long periodId, @AuthenticationPrincipal UserDto actor) {
+        return service.closePeriod(periodId, actor.id());
     }
 
     @PatchMapping("/periods/{periodId}/scope")
