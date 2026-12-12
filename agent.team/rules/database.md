@@ -18,9 +18,11 @@ configuration and the data designs of
 | `07_account_active.sql` | migration | Once; adds account status columns and deactivates the two legacy demo accounts |
 | `08_sprint3_payments.sql` | migration | After 05 and 07; adds payment history and preserves issued snapshots |
 | `09_seed_sprint3_demo.sql` | optional seed | Synthetic A101 receivable for an isolated Sprint 3 demo; after 02, 06 and account provisioning |
+| `10_ht3_completion.sql` | migration | After 08 on MySQL 8.4; re-runnable DDL for payment methods, voids, resident heads, close metadata and rounded snapshots |
+| `11_seed_ht3_20_apartments.sql` | optional seed | After 02 and 10; only on an isolated demo DB; includes apartment codes from optional seed 04 |
 
-A new environment needs 01, 05, 07 and 08; an existing Sprint 1 database needs 05, 07 and 08
-before the current backend starts. Accounts are provisioned separately. Rows in
+A new environment needs 01, 05, 07, 08 and 10. Apply missing migrations in order on
+an existing database. Accounts are provisioned separately. Rows in
 `roles` are inserted only by seed 02, and `app_users.role_code` references them: an
 environment that skips demo seeds must insert both roles before creating accounts.
 
@@ -32,6 +34,10 @@ environment that skips demo seeds must insert both roles before creating account
   `fk_billing_targets_apartment` to a specific error: renaming it changes behavior.
 - `receivables` is unique per period, fee and apartment and stores a calculation
   snapshot. Do not update or delete issued rows; see [billing](billing.md).
+- `payment_voids` has one append-only record per payment, with reason, actor and UTC
+  time. App users get `SELECT` and `INSERT` on that table.
+- A resident can keep the historical head flag after moving out. Only an active head
+  occupies the unique slot per apartment.
 - A101 / 70 m² / two residents is a fixture, not a rule for user data.
 
 ## Schema changes

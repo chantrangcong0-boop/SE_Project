@@ -2,8 +2,13 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-image=${1:?Usage: bash scripts/start-sprint3-demo.sh IMAGE [PORT]}
+image=${1:?Usage: bash scripts/start-sprint3-demo.sh IMAGE [PORT] [payments|ht3]}
 port=${2:-18080}
+mode=${3:-payments}
+case "$mode" in
+  payments|ht3) ;;
+  *) echo 'Choose payments or ht3.' >&2; exit 2 ;;
+esac
 if [[ ! "$port" =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 )); then
   echo 'Choose a local port from 1 to 65535.' >&2
   exit 2
@@ -44,7 +49,7 @@ for ((attempt = 1; attempt <= 40; attempt++)); do
   sleep 2
 done
 
-bash scripts/provision-docker-demo.sh "$image" "$db" payments
+bash scripts/provision-docker-demo.sh "$image" "$db" "$mode"
 url="http://127.0.0.1:$port"
 app=$(DB_PASSWORD="$ANCU_DB_APP_PASSWORD" APP_AUTH_ALLOWED_ORIGINS="$url" docker run -d \
   --network "$network" -p "127.0.0.1:$port:8080" \

@@ -1,7 +1,8 @@
 param(
     [string]$JavaHome,
     [string]$MySqlBin = 'C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe',
-    [string]$DbUser = 'an_cu_app'
+    [string]$DbUser = 'an_cu_app',
+    [switch]$Ht3DemoData
 )
 
 # Local runner owned by T8. Does not modify T6/T7 or system environment.
@@ -123,6 +124,7 @@ if ($activeColumn -eq '0') {
 }
 $null = Invoke-LocalSql (Read-DemoSql '05_sprint2_receivables.sql')
 $null = Invoke-LocalSql (Read-DemoSql '08_sprint3_payments.sql')
+$null = Invoke-LocalSql (Read-DemoSql '10_ht3_completion.sql')
 if ((Invoke-LocalSql "SELECT (SELECT COUNT(*) FROM $database.apartments) + (SELECT COUNT(*) FROM $database.roles);") -eq '0') {
     $seed = Get-Content -LiteralPath (Join-Path $projectRoot 'database\02_seed_demo.sql') -Raw -Encoding UTF8
     $null = Invoke-LocalSql ($seed.Replace('an_cu_sprint1', $database))
@@ -135,7 +137,11 @@ if ((Invoke-LocalSql "SELECT COUNT(*) FROM $database.app_users;") -eq '0') {
 if ((Invoke-LocalSql "SELECT (SELECT COUNT(*) FROM $database.fee_types) + (SELECT COUNT(*) FROM $database.billing_periods);") -eq '0') {
     $null = Invoke-LocalSql (Read-DemoSql '06_seed_sprint2_demo.sql')
 }
-Write-Output "DATABASE: initialized $database with billing, authentication and Sprint 3 payment schema."
+if ($Ht3DemoData) {
+    $null = Invoke-LocalSql (Read-DemoSql '09_seed_sprint3_demo.sql')
+    $null = Invoke-LocalSql (Read-DemoSql '11_seed_ht3_20_apartments.sql')
+}
+Write-Output "DATABASE: initialized $database with billing, authentication and HT3 payment schema."
 
 # Least-privilege application identity. Root credentials are never persisted.
 $secretDirectory = Join-Path $env:LOCALAPPDATA 'AnCuLocal'
@@ -172,6 +178,7 @@ GRANT INSERT, UPDATE, DELETE ON $database.billing_period_fees TO $grant;
 GRANT INSERT, DELETE ON $database.billing_targets TO $grant;
 GRANT INSERT ON $database.receivables TO $grant;
 GRANT INSERT ON $database.receivable_payments TO $grant;
+GRANT INSERT ON $database.payment_voids TO $grant;
 "@
 $credential = $applicationCredential
 $null = Invoke-LocalSql "SELECT COUNT(*) FROM $database.apartments;"
