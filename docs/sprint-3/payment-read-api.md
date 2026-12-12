@@ -2,14 +2,14 @@
 
 **3.2.3 · Trần Thái Minh · Người rà Trang Công Chấn**
 
-Hợp đồng đọc v0 để Chấn, Dương và Huấn đối chiếu với 3.1.2/3.2.2. Quyền demo và hợp đồng cuối đang chờ nhóm xác nhận theo [PR #18](https://github.com/chantrangcong0-boop/SE_Project/pull/18). Controller và truy vấn dùng [schema 3.2.1](data-design.md) trên [PR #19](https://github.com/chantrangcong0-boop/SE_Project/pull/19). Việc gắn matcher vào cấu hình dùng chung thuộc Chấn theo tracker 3.2.3.
+Các route đọc 3.2.3 đã ghép vào main qua [PR #29](https://github.com/chantrangcong0-boop/SE_Project/pull/29). HT3.04 bổ sung dữ liệu phương thức/hủy theo [quyết định Q-S3-03](decision-log.md#q-s3-03) và sử dụng [migration 10](../../database/10_ht3_completion.sql).
 
 ## Route và trường chung
 
 | GET dưới `/api/v1` | 200 | 404 khi có phiên hợp lệ |
 | --- | --- | --- |
-| `/receivables/balances?periodId={id}` | Mảng số dư từng khoản thuộc kỳ. Xếp theo mã căn, mã phí và ID khoản. Kỳ chưa phát hành trả `[]`. | `PERIOD_NOT_FOUND` |
-| `/receivables/{receivableId}/payments` | Mảng lịch sử đúng một khoản, xếp tăng dần theo `recordedAt` rồi `paymentId`. Khoản chưa thu trả `[]`. | `RECEIVABLE_NOT_FOUND` |
+| `/receivables/balances?periodId={id}` | Mảng số dư từng khoản thuộc kỳ. Xếp theo mã căn, mã phí và ID khoản. Kỳ chưa phát hành khoản nào trả `[]`. | `PERIOD_NOT_FOUND` |
+| `/receivables/{receivableId}/payments` | Mảng lịch sử đúng một khoản, xếp tăng dần theo `recordedAt` rồi `paymentId`. Khoản chưa từng ghi thu trả `[]`. | `RECEIVABLE_NOT_FOUND` |
 | `/payments/{paymentId}/receipt` | Một đối tượng biên nhận đúng giao dịch. `note` có thể là `null`. | `PAYMENT_NOT_FOUND` |
 
 ID là số nguyên dương. ID sai kiểu, không dương hoặc thiếu `periodId` trả `400 VALIDATION_ERROR`. Thời điểm dùng ISO 8601 UTC. Tiền VNĐ dùng chuỗi số nguyên. `recordedBy` là ID tài khoản ghi thu. `recordedByUsername` là tên tài khoản đọc từ `app_users` tại lúc gọi. `paymentStatus` là trạng thái thanh toán suy ra từ tổng giao dịch. Gốc là `receivables.amount_vnd`. API và snapshot Sprint 2 tiếp tục dùng hợp đồng riêng.
@@ -84,7 +84,7 @@ ID dưới đây là dữ liệu minh họa. UI lấy ID thật từ response. S
 
 ### Lịch sử và biên nhận
 
-Khoản chưa thu có lịch sử `[]`. Sau lần thu thứ nhất, mảng chỉ có phần tử đầu. Sau hai lần thu, lịch sử có hai phần tử.
+Khoản chưa từng ghi thu có lịch sử `[]`. Sau lần thu thứ nhất, mảng chỉ có phần tử đầu. Sau hai lần thu, lịch sử có hai phần tử.
 
 ```json
 [
@@ -97,7 +97,12 @@ Khoản chưa thu có lịch sử `[]`. Sau lần thu thứ nhất, mảng chỉ
     "remainingAfterVndExact": "190000",
     "recordedAt": "2026-10-20T03:00:00Z",
     "recordedBy": 2,
-    "recordedByUsername": "demo_ketoan"
+    "recordedByUsername": "demo_ketoan",
+    "paymentMethod": "CASH",
+    "voided": false,
+    "voidedAt": null,
+    "voidedBy": null,
+    "voidReason": null
   },
   {
     "paymentId": 22,
@@ -108,7 +113,12 @@ Khoản chưa thu có lịch sử `[]`. Sau lần thu thứ nhất, mảng chỉ
     "remainingAfterVndExact": "0",
     "recordedAt": "2026-10-20T03:10:00Z",
     "recordedBy": 2,
-    "recordedByUsername": "demo_ketoan"
+    "recordedByUsername": "demo_ketoan",
+    "paymentMethod": "CASH",
+    "voided": false,
+    "voidedAt": null,
+    "voidedBy": null,
+    "voidReason": null
   }
 ]
 ```
@@ -133,7 +143,12 @@ Biên nhận của giao dịch **21** khi mở sau cả hai lần thu:
   "recordedAt": "2026-10-20T03:00:00Z",
   "recordedBy": 2,
   "recordedByUsername": "demo_ketoan",
-  "note": "Thu lần 1"
+  "note": "Thu lần 1",
+  "paymentMethod": "CASH",
+  "voided": false,
+  "voidedAt": null,
+  "voidedBy": null,
+  "voidReason": null
 }
 ```
 
@@ -160,18 +175,25 @@ Giao dịch không tồn tại trả `404`.
 }
 ```
 
-## Bàn giao và kiểm thử
+<a id="ht304-voided-payments"></a>
+## HT3.04 · Phương thức và lần thu đã hủy
 
-Chấn thêm matcher chỉ cho ba route GET trước `.anyRequest().denyAll()` sau khi chốt quyền demo. Đoạn cấu hình dưới đây dùng chung cơ chế xác thực hiện tại.
+Cả lịch sử và biên nhận trả thêm năm trường. `paymentMethod` là `CASH` hoặc `TRANSFER`, migration 10 đặt mặc định `CASH` cho dữ liệu cũ. `voided` là boolean. Khi chưa hủy, `voidedAt`, `voidedBy` và `voidReason` là `null`. Khi đã hủy, đây lần lượt là thời điểm UTC, ID tài khoản hủy và lý do hủy.
 
-```java
-.requestMatchers(HttpMethod.GET,
-        "/api/v1/receivables/balances",
-        "/api/v1/receivables/*/payments",
-        "/api/v1/payments/*/receipt")
-    .hasAnyRole("BQL", "ACCOUNTANT")
+```json
+{
+  "paymentMethod": "CASH",
+  "voided": true,
+  "voidedAt": "2026-10-20T03:15:00.123456Z",
+  "voidedBy": 2,
+  "voidReason": "Ghi nhầm căn"
+}
 ```
 
-Bản 3.2.3 hiện đi qua deny-by-default của cấu hình chung. Bộ [PaymentReadApiTest](../../backend/src/test/java/com/example/backend/billing/PaymentReadApiTest.java) kiểm hợp đồng MVC và JDBC/H2, đường từ chối truy cập qua cấu hình thật, số tiền theo từng lần thu và hồi quy API Sprint 2. Sau khi gắn matcher, chạy lại kiểm thử HTTP với phiên thật của cả BQL và Kế toán trên bản ghép. Dương và Huấn có thể dùng mẫu JSON phía trên để nối UI. Các yêu cầu truy vết tham chiếu dự thảo `US-S3-02`, `US-S3-03` và `US-S3-04` trong PR #18.
+Sau khi hủy lần thu 300.000đ của A101, số đã thu hiện tại trở về 0 và còn nợ 490.000đ. Lịch sử vẫn có một dòng, biên nhận lần đó vẫn giữ snapshot 300.000đ đã thu và 190.000đ còn nợ lúc ghi. UI dùng cờ `voided` để hiển thị **ĐÃ HỦY**. Các lần thu còn hiệu lực được tính vào số dư hiện tại của [báo cáo, CSV và công nợ theo căn](report-api.md).
+
+## Bàn giao và kiểm thử
+
+Các route đọc 3.2.3 dùng matcher cho hai vai trò BQL và Kế toán. Bộ [PaymentReadApiTest](../../backend/src/test/java/com/example/backend/billing/PaymentReadApiTest.java) kiểm hợp đồng, số dư sau hủy, biên nhận lịch sử và hồi quy snapshot Sprint 2.
 
 [Sequence Mermaid](uml/sequence.mmd) · [Sequence SVG](uml/sequence.svg) · [Class Mermaid](uml/class.mmd) · [Class SVG](uml/class.svg) · [Kết quả kiểm thử 3.2.3](verification-3.2.3.md)
