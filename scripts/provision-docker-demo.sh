@@ -39,14 +39,15 @@ account_sql=$(docker run --rm --network none --entrypoint java \
   cat database/01_schema.sql database/02_seed_demo.sql \
     database/05_sprint2_receivables.sql database/06_seed_sprint2_demo.sql database/07_account_active.sql
   if [[ "$mode" != upgrade-check ]]; then
-    cat database/08_sprint3_payments.sql database/10_ht3_completion.sql
+    cat database/08_sprint3_payments.sql database/10_ht3_completion.sql \
+      database/12_ht3_bluemoon_tables.sql database/13_ht3_bluemoon_alter.sql
   fi
   printf '%s\n' "$account_sql"
   if [[ "$mode" == payments || "$mode" == ht3 ]]; then
     cat database/09_seed_sprint3_demo.sql
   fi
   if [[ "$mode" == ht3 ]]; then
-    cat database/11_seed_ht3_20_apartments.sql
+    cat database/11_seed_ht3_20_apartments.sql database/14_seed_ht3_bluemoon_demo.sql
   fi
   cat <<SQL
 CREATE USER 'ancu_ci'@'%' IDENTIFIED BY '$ANCU_DB_APP_PASSWORD';
@@ -65,6 +66,12 @@ SQL
     cat <<SQL
 GRANT INSERT ON an_cu_sprint1.receivable_payments TO 'ancu_ci'@'%';
 GRANT INSERT ON an_cu_sprint1.payment_voids TO 'ancu_ci'@'%';
+GRANT INSERT, UPDATE ON an_cu_sprint1.resident_registrations TO 'ancu_ci'@'%';
+GRANT INSERT ON an_cu_sprint1.resident_events TO 'ancu_ci'@'%';
+GRANT INSERT, UPDATE ON an_cu_sprint1.vehicles TO 'ancu_ci'@'%';
+GRANT INSERT, UPDATE ON an_cu_sprint1.donation_campaigns TO 'ancu_ci'@'%';
+GRANT INSERT ON an_cu_sprint1.donations TO 'ancu_ci'@'%';
+GRANT INSERT, UPDATE ON an_cu_sprint1.utility_readings TO 'ancu_ci'@'%';
 SQL
   fi
 } | root_mysql
