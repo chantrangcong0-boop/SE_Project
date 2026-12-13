@@ -14,6 +14,11 @@ const resident = {
   isHead: false,
   status: 'ACTIVE',
   movedOutOn: null,
+  gender: null,
+  dateOfBirth: null,
+  idNumber: null,
+  relationship: null,
+  movedInOn: null,
 }
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
 
@@ -206,8 +211,20 @@ test('HT3.05: resident reads preserve household and movement fields', async () =
   )
 })
 
+test('HT3.13: resident profile fields are kept and missing fields read as null', async () => {
+  const profiled = { ...resident, gender: 'FEMALE', dateOfBirth: '1990-05-20', idNumber: '001090000001',
+    relationship: 'Con', movedInOn: '2026-12-01' }
+  const { gender, dateOfBirth, idNumber, relationship, movedInOn, ...legacy } = resident
+  void gender; void dateOfBirth; void idNumber; void relationship; void movedInOn
+  const adapter = createApartmentApiAdapter(async () => [profiled, legacy])
+  assert.deepEqual(await adapter.getResidentsByApartmentId(101), [profiled, resident])
+})
+
 test('HT3.05: rejects invalid resident responses', async () => {
   for (const body of [
+    { ...resident, gender: 'M' },
+    { ...resident, idNumber: '123' },
+    { ...resident, dateOfBirth: '20-05-1990' },
     { ...resident, status: 'UNKNOWN' },
     { ...resident, isHead: 'true' },
     { ...resident, apartmentId: 102 },

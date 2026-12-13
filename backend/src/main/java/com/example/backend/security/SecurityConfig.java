@@ -109,6 +109,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/apartments/*/residents",
                         "/api/v1/residents/*/move-out").hasRole("BQL")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/residents/*").hasRole("BQL")
+                // HT3.13: tạm trú, tạm vắng. Đọc qua /api/v1/apartments/** ở trên.
+                .requestMatchers(HttpMethod.POST, "/api/v1/residents/*/registrations",
+                        "/api/v1/registrations/*/end").hasRole("BQL")
                 .anyRequest().denyAll();
             })
             .addFilterBefore(new BearerTokenFilter(tokens, users), UsernamePasswordAuthenticationFilter.class);

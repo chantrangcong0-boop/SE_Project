@@ -23,6 +23,27 @@ function apartmentDto(value) {
   }
 }
 
+const isoDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+const optional = (value, valid) => value === undefined || value === null || valid(value)
+
+// HT3.13: các trường nhân khẩu có thể vắng ở dữ liệu mẫu cũ; khi có phải đúng kiểu.
+function residentProfile(value) {
+  if (!optional(value.gender, (item) => ['MALE', 'FEMALE', 'OTHER'].includes(item)) ||
+      !optional(value.dateOfBirth, isoDay) ||
+      !optional(value.idNumber, (item) => typeof item === 'string' && /^\d{12}$/.test(item)) ||
+      !optional(value.relationship, (item) => typeof item === 'string') ||
+      !optional(value.movedInOn, isoDay)) {
+    throw invalidResponse()
+  }
+  return {
+    gender: value.gender ?? null,
+    dateOfBirth: value.dateOfBirth ?? null,
+    idNumber: value.idNumber ?? null,
+    relationship: value.relationship ?? null,
+    movedInOn: value.movedInOn ?? null,
+  }
+}
+
 function residentDto(value) {
   if (!value ||
       !Number.isSafeInteger(value.id) || value.id <= 0 ||
@@ -48,6 +69,7 @@ function residentDto(value) {
     isHead: value.isHead,
     status: value.status,
     movedOutOn: value.movedOutOn,
+    ...residentProfile(value),
   }
 }
 

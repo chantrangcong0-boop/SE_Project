@@ -29,6 +29,17 @@ public interface ResidentRepository
     long countActiveHeads(
             @Param("apartmentId") long apartmentId);
 
+    @Query("""
+        SELECT COUNT(r)
+        FROM Resident r
+        WHERE r.idNumber = :idNumber
+          AND r.status = 'ACTIVE'
+          AND r.id <> :excludedId
+        """)
+    long countActiveByIdNumber(
+            @Param("idNumber") String idNumber,
+            @Param("excludedId") long excludedId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(
             name = "jakarta.persistence.cache.storeMode",

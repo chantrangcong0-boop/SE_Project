@@ -37,6 +37,21 @@ public class Resident {
     @Column(name = "moved_out_on")
     private LocalDate movedOutOn;
 
+    @Column(name = "gender", length = 8)
+    private String gender;
+
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+
+    @Column(name = "id_number", length = 12)
+    private String idNumber;
+
+    @Column(name = "relationship", length = 40)
+    private String relationship;
+
+    @Column(name = "moved_in_on")
+    private LocalDate movedInOn;
+
     protected Resident() { }
 
     public Resident(Long apartmentId, String fullName,
@@ -54,6 +69,11 @@ public class Resident {
     public boolean isHead() { return isHead; }
     public String getStatus() { return status; }
     public LocalDate getMovedOutOn() { return movedOutOn; }
+    public String getGender() { return gender; }
+    public LocalDate getDateOfBirth() { return dateOfBirth; }
+    public String getIdNumber() { return idNumber; }
+    public String getRelationship() { return relationship; }
+    public LocalDate getMovedInOn() { return movedInOn; }
 
     public boolean isActive() {
         return "ACTIVE".equals(status);
@@ -69,6 +89,18 @@ public class Resident {
 
     public void setHead(boolean head) {
         this.isHead = head;
+    }
+
+    public void setProfile(String gender, LocalDate dateOfBirth,
+                           String idNumber, String relationship) {
+        this.gender = gender;
+        this.dateOfBirth = dateOfBirth;
+        this.idNumber = idNumber;
+        this.relationship = relationship;
+    }
+
+    public void setMovedInOn(LocalDate movedInOn) {
+        this.movedInOn = movedInOn;
     }
 
     public void moveOut(LocalDate movedOutOn) {

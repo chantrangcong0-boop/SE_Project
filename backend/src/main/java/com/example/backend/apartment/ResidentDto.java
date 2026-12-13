@@ -9,7 +9,12 @@ public record ResidentDto(
         String phone,
         boolean isHead,
         String status,
-        LocalDate movedOutOn
+        LocalDate movedOutOn,
+        String gender,
+        LocalDate dateOfBirth,
+        String idNumber,
+        String relationship,
+        LocalDate movedInOn
 ) {
     static ResidentDto from(Resident resident) {
         return new ResidentDto(
@@ -19,7 +24,12 @@ public record ResidentDto(
                 resident.getPhone(),
                 resident.isHead(),
                 resident.getStatus(),
-                resident.getMovedOutOn()
+                resident.getMovedOutOn(),
+                resident.getGender(),
+                resident.getDateOfBirth(),
+                resident.getIdNumber(),
+                resident.getRelationship(),
+                resident.getMovedInOn()
         );
     }
 }

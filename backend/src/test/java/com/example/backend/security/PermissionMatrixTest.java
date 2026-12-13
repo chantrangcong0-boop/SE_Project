@@ -42,7 +42,8 @@ class PermissionMatrixTest {
     record Route(String id, String method, String path, String body, int bql, int accountant) {
         @Override public String toString() { return id; }
     }
-    private static final List<String> TABLES = List.of("payment_voids", "receivable_payments", "receivables", "billing_targets",
+    private static final List<String> TABLES = List.of("resident_registrations", "resident_events",
+            "payment_voids", "receivable_payments", "receivables", "billing_targets",
             "billing_period_fees", "billing_periods", "fee_rates", "fee_types", "residents", "apartments", "app_users");
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
@@ -53,7 +54,8 @@ class PermissionMatrixTest {
 
     @BeforeAll
     void migrateIsolatedH2() {
-        new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")))
+        new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
+                new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")))
                 .execute(dataSource);
         // H2 shape of migrations 08 and 10; this does not claim MySQL grants/locking coverage.
         jdbc.execute("ALTER TABLE billing_periods ADD closed_at_utc DATETIME(6)");
@@ -92,6 +94,10 @@ class PermissionMatrixTest {
                 """);
         jdbc.update("INSERT INTO apartments(id,code,area_m2) VALUES (101,'A101',70),(102,'A102',62.50)");
         jdbc.update("INSERT INTO residents(id,apartment_id,full_name) VALUES (1001,101,'Synthetic resident')");
+        jdbc.update("""
+                INSERT INTO resident_registrations(id,resident_id,kind,starts_on,reason,created_by,created_at_utc)
+                VALUES (31,1001,'TEMP_RESIDENCE','2026-11-01','Synthetic',1,'2026-11-01 08:00:00')
+                """);
         jdbc.update("INSERT INTO fee_types(id,code,name,calculation_method) VALUES (1,'DEMO-AREA','Area','per_m2')");
         jdbc.update("INSERT INTO fee_rates(id,fee_type_id,unit_price_vnd,effective_from) VALUES (1,1,7000,'2000-01-01')");
         jdbc.update("""
@@ -183,6 +189,20 @@ class PermissionMatrixTest {
             new Route("RESIDENT-CREATE", "POST", "/api/v1/apartments/101/residents", "{\"fullName\":\"Synthetic resident 2\",\"phone\":null,\"isHead\":false}", 201, 403),
             new Route("RESIDENT-UPDATE", "PATCH", "/api/v1/residents/1001", "{\"fullName\":\"Synthetic updated\",\"isHead\":false}", 200, 403),
             new Route("RESIDENT-MOVE-OUT", "POST", "/api/v1/residents/1001/move-out", "{\"movedOutOn\":\"2026-12-15\"}", 200, 403)
+        ));
+    }
+
+    @ParameterizedTest(name = "{0} / {1}")
+    @MethodSource("residentRecords")
+    void residentRegistrationsAndHistory(Route route, Actor actor) throws Exception { execute(route, actor); }
+
+    static Stream<Arguments> residentRecords() {
+        return cross(List.of(
+            new Route("REGISTRATION-LIST", "GET", "/api/v1/apartments/101/registrations", null, 200, 200),
+            new Route("RESIDENT-HISTORY", "GET", "/api/v1/apartments/101/resident-events", null, 200, 200),
+            new Route("REGISTRATION-CREATE", "POST", "/api/v1/residents/1001/registrations",
+                    "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"Synthetic\"}", 201, 403),
+            new Route("REGISTRATION-END", "POST", "/api/v1/registrations/31/end", "{\"endedOn\":\"2026-12-05\"}", 200, 403)
         ));
     }
 

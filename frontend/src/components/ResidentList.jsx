@@ -7,6 +7,31 @@ const emptyForm = {
   phone: '',
   isHead: false,
   movedOutOn: '',
+  gender: '',
+  dateOfBirth: '',
+  idNumber: '',
+  relationship: '',
+  movedInOn: '',
+}
+
+// HT3.13: hồ sơ nhân khẩu.
+const genderLabels = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' }
+
+function profilePayload(form) {
+  return {
+    gender: form.gender || null,
+    dateOfBirth: form.dateOfBirth || null,
+    idNumber: form.idNumber.trim() || null,
+    relationship: form.relationship.trim() || null,
+  }
+}
+
+function dayLabel(value) {
+  return value ? value.split('-').reverse().join('/') : ''
+}
+
+function maskedIdNumber(value) {
+  return value ? '•'.repeat(8) + value.slice(-4) : ''
 }
 
 export function ResidentList({
@@ -44,6 +69,11 @@ export function ResidentList({
       phone: resident?.phone ?? '',
       isHead: resident?.isHead ?? false,
       movedOutOn: '',
+      gender: resident?.gender ?? '',
+      dateOfBirth: resident?.dateOfBirth ?? '',
+      idNumber: resident?.idNumber ?? '',
+      relationship: resident?.relationship ?? '',
+      movedInOn: '',
     })
     setEditor({ mode, resident })
   }
@@ -75,6 +105,12 @@ export function ResidentList({
       return
     }
 
+    if ((mode === 'create' || mode === 'edit') &&
+        form.idNumber.trim() && !/^\d{12}$/.test(form.idNumber.trim())) {
+      setError('Số CCCD gồm đúng 12 chữ số.')
+      return
+    }
+
     if (mode === 'move-out' && !form.movedOutOn) {
       setError('Vui lòng chọn ngày chuyển đi.')
       return
@@ -96,6 +132,8 @@ export function ResidentList({
             fullName: form.fullName.trim(),
             phone: form.phone.trim() || null,
             isHead: form.isHead,
+            ...profilePayload(form),
+            movedInOn: form.movedInOn || null,
           },
           options,
         )
@@ -106,6 +144,7 @@ export function ResidentList({
             fullName: form.fullName.trim(),
             phone: form.phone.trim() || null,
             isHead: form.isHead,
+            ...profilePayload(form),
           },
           options,
         )
@@ -135,6 +174,8 @@ export function ResidentList({
         setError(
           'Căn hộ đã có chủ hộ đang ở. Hãy bỏ chủ hộ cũ trước.',
         )
+      } else if (caught.code === 'ID_NUMBER_EXISTS') {
+        setError('Số CCCD đã thuộc một cư dân đang ở.')
       } else if (
         caught.code === 'RESIDENT_ALREADY_MOVED_OUT'
       ) {
@@ -191,6 +232,26 @@ export function ResidentList({
 
               {resident.phone && (
                 <p>SĐT: {resident.phone}</p>
+              )}
+
+              {(resident.gender || resident.dateOfBirth ||
+                resident.relationship) && (
+                <p>
+                  {[
+                    genderLabels[resident.gender],
+                    resident.dateOfBirth &&
+                      'Sinh ' + dayLabel(resident.dateOfBirth),
+                    resident.relationship,
+                  ].filter(Boolean).join(' · ')}
+                </p>
+              )}
+
+              {resident.idNumber && (
+                <p>CCCD: {maskedIdNumber(resident.idNumber)}</p>
+              )}
+
+              {resident.movedInOn && (
+                <p>Ngày chuyển đến: {dayLabel(resident.movedInOn)}</p>
               )}
 
               {movedOut && (
@@ -309,6 +370,78 @@ export function ResidentList({
                   }
                 />
               </label>
+
+              <label>
+                Giới tính
+                <select
+                  value={form.gender}
+                  disabled={saving}
+                  onChange={(event) =>
+                    changeField('gender', event.target.value)
+                  }
+                >
+                  <option value="">Chưa khai</option>
+                  {Object.entries(genderLabels).map(
+                    ([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </label>
+
+              <label>
+                Ngày sinh
+                <input
+                  type="date"
+                  value={form.dateOfBirth}
+                  disabled={saving}
+                  onChange={(event) =>
+                    changeField('dateOfBirth', event.target.value)
+                  }
+                />
+              </label>
+
+              <label>
+                Số CCCD (12 chữ số)
+                <input
+                  inputMode="numeric"
+                  value={form.idNumber}
+                  maxLength={12}
+                  disabled={saving}
+                  onChange={(event) =>
+                    changeField('idNumber', event.target.value)
+                  }
+                />
+              </label>
+
+              <label>
+                Quan hệ với chủ hộ
+                <input
+                  value={form.relationship}
+                  maxLength={40}
+                  placeholder="Ví dụ: Vợ, Con, Bố"
+                  disabled={saving}
+                  onChange={(event) =>
+                    changeField('relationship', event.target.value)
+                  }
+                />
+              </label>
+
+              {editor.mode === 'create' && (
+                <label>
+                  Ngày chuyển đến (mặc định hôm nay)
+                  <input
+                    type="date"
+                    value={form.movedInOn}
+                    disabled={saving}
+                    onChange={(event) =>
+                      changeField('movedInOn', event.target.value)
+                    }
+                  />
+                </label>
+              )}
             </>
           )}
 
