@@ -9,6 +9,7 @@ import { ApartmentListPage } from './pages/ApartmentListPage.jsx'
 import { BillingConfigPage } from './pages/BillingConfigPage.jsx'
 import { BillingPeriodsPage } from './pages/BillingPeriodsPage.jsx'
 import { DonationsPage } from './pages/DonationsPage.jsx'
+import { StatisticsPage } from './pages/StatisticsPage.jsx'
 import { OverviewPage } from './pages/OverviewPage.jsx'
 import { ReceivablesPage } from './pages/ReceivablesPage.jsx'
 import { ReportsPage } from './pages/ReportsPage.jsx'
@@ -26,12 +27,14 @@ const navigation = [
   { key: 'receivables', name: 'Khoản phải thu', icon: 'receipt', Page: ReceivablesPage },
   { key: 'reports', name: 'Báo cáo kỳ thu', icon: 'chart', Page: ReportsPage },
   { key: 'donations', name: 'Quỹ đóng góp', icon: 'users', Page: DonationsPage },
+  { key: 'statistics', name: 'Thống kê', icon: 'database', Page: StatisticsPage },
   { key: 'accounts', name: 'Tài khoản', icon: 'user', Page: AccountsPage, adminOnly: true },
 ]
 const navigationGroups = [
   { name: 'Không gian làm việc', items: navigation.slice(0, 1) },
   { name: 'Hồ sơ', items: navigation.slice(1, 2) },
   { name: 'Thu phí', items: navigation.slice(2, 7), billing: true },
+  { name: 'Báo cáo', items: navigation.slice(7, 8), billing: true },
   { name: 'Quản trị', items: navigation.filter((item) => item.adminOnly), adminOnly: true },
 ]
 
@@ -78,7 +81,7 @@ function Dashboard({ user, dark, toggleTheme }) {
   const current = navigation.find((item) => item.key === section)
   const Page = current.Page
   const navItems = user ? navigation.filter(item => !item.adminOnly || user.role === 'BQL') : navigation.slice(0, 2)
-  const groupName = section === 'accounts' ? 'Quản trị' : Page ? 'Thu phí' : section === 'apartments' ? 'Hồ sơ' : 'Không gian làm việc'
+  const groupName = navigationGroups.find((group) => group.items.includes(current)).name
 
   useEffect(() => {
     if (previous.current.section !== section || previous.current.apartmentId !== apartmentId) {
