@@ -36,7 +36,7 @@ Quyền ghi thu do backend kiểm, không dựa vào nút bị ẩn trên giao d
 | Nhập rỗng, `0`, `-1`, `1,5` | Form báo lỗi và không gửi. Nếu gửi thẳng lên API: 400 `VALIDATION_ERROR`, không có lần thu mới, không tự làm tròn | Form: 3.1.3.a và 3.1.3.c. API: TC-S3-06 (Tiến Nam) |
 | Bấm gửi lại cùng một lần thu | Sau lỗi mạng hoặc lỗi 5xx, gửi lại đúng số tiền thì form dùng lại cùng mã yêu cầu. Nếu lần trước đã ghi, API trả 409 `DUPLICATE_PAYMENT_REQUEST`; form khóa ô nhập, báo "đã được ghi trước đó" và chỉ cho đóng | Đã kiểm trên backend local ở 3.1.3.c. API: TC-S3-07 (Tiến Nam) |
 | Hai yêu cầu 300.000 đ khác mã gửi đồng thời | Một 201, một 409 `PAYMENT_EXCEEDS_BALANCE`, đã thu 300.000 đ | TC-S3-08 (Tiến Nam, MySQL thật) |
-| Hủy hoặc sửa lần thu đã ghi | **Pending**, chưa có hành vi hay API ([Q-S3-01](https://github.com/chantrangcong0-boop/SE_Project/pull/18)). Không đưa vào demo | Chờ quyết định |
+| Hủy lần thu đã ghi | Đã chốt ở [Q-S3-01](decision-log.md#q-s3-01): Kế toán bấm **Hủy lần thu** trong lịch sử, nhập lý do; lịch sử hiện "Đã hủy", số đã thu giảm. Xem bước B7 ở phần bổ sung | TC-BM-14 (Tiến Nam) |
 
 Các ca TC-S3 là của Tiến Nam, xem [sổ kết quả tích hợp ngày 09/12](https://github.com/chantrangcong0-boop/SE_Project/blob/fc9e899/docs/sprint-3/integration-results.md); tôi không chạy lại các ca đó. Phần tôi đã kiểm nằm ở [verification-3.1.3.md](verification-3.1.3.md).
 
@@ -60,3 +60,21 @@ Mỗi lần thu ghi vào cơ sở dữ liệu, nên một DB chỉ chạy đư�
 - [ ] Chạy toàn bộ kịch bản trên URL của Công Minh, ghi vào [handover](handover.md).
 - [x] Chụp 7 ảnh trên bản local (10/12). Chụp lại khi có SHA ứng viên.
 - [ ] Tiến Nam rà theo checklist 3.3.4.a.
+
+## Phần bổ sung · HT3.18
+
+**Phụ trách Tạ Đức Hiển · Soạn 12/12/2026.** Chạy sau kịch bản chính, trên DB dựng với dữ liệu demo `ht3` (`scripts/start-local.ps1 -Ht3DemoData` hoặc chế độ `ht3` của `provision-docker-demo.sh`). Quyết định ở [QĐ-03 đến QĐ-09](decision-log.md#qd-03), API ở [bluemoon-api.md](bluemoon-api.md), ca kiểm ở [bluemoon-test-cases.md](bluemoon-test-cases.md). Cột "Kết quả cần thấy" là mong đợi; chỉ ghi đã chạy sau khi diễn tập thật.
+
+| Bước | Vai trò | Thao tác | Kết quả cần thấy |
+| --- | --- | --- | --- |
+| B1 | BQL | **Căn hộ** → A101. Thêm cư dân, nhập giới tính, ngày sinh, CCCD 12 số, quan hệ "Con". | Thẻ cư dân hiện thông tin, CCCD chỉ hiện 4 số cuối. Mục **Lịch sử biến động nhân khẩu** có dòng "Chuyển đến". |
+| B2 | BQL | Ở A101, mục **Tạm trú, tạm vắng** → **Khai báo mới**, loại Tạm vắng, lý do "Công tác". | Bảng hiện khai báo "Đang hiệu lực"; lịch sử có dòng "Đăng ký tạm vắng". |
+| B3 | BQL | Mục **Phương tiện** → **Đăng ký xe**, xe máy biển `29X1-55555`. | Số xe đang gửi của A101 tăng 1. |
+| B4 | BQL | **Kỳ thu** → tạo kỳ mới với phí GUI-XE-MAY và DIEN cho vài căn có xe. | Kỳ hiện đủ hai phí. |
+| B5 | Kế toán | **Khoản phải thu** → chọn kỳ vừa tạo, phí GUI-XE-MAY → **Xem trước** → phát hành. | Mỗi căn = số xe máy × 70.000 đ; căn không có xe nằm trong mục "không phát sinh tiền". |
+| B6 | Kế toán | Chọn phí DIEN, nhập chỉ số từng căn → **Lưu chỉ số** → **Xem trước** → phát hành. | Tiền = chỉ số × 3.500 đ, làm tròn đồng. Sau khi phát hành, ô chỉ số không sửa được. |
+| B7 | Kế toán | Ghi thu một khoản, mở **Lịch sử** → **Hủy lần thu**, lý do "Ghi nhầm". Mở biên nhận → **In phiếu thu**. | Lịch sử hiện "Đã hủy", số đã thu giảm, biên nhận ghi **ĐÃ HỦY**. Bản in chỉ có nội dung biên nhận. |
+| B8 | BQL rồi Kế toán | **Quỹ đóng góp**: BQL mở đợt mới; Kế toán ghi nhận 2 khoản; BQL **Kết thúc đợt**. | Tổng và số căn tăng đúng; sau khi kết thúc không còn form ghi nhận. |
+| B9 | BQL | **Kỳ thu** → **Đóng kỳ** ở kỳ vừa dùng, xác nhận trong hộp thoại. | Kỳ chuyển "Đã đóng", không còn nút sửa phạm vi. |
+| B10 | Cả hai | **Báo cáo** → **Thống kê**, bấm **Tải lại**. | Số nhân khẩu, tạm vắng, xe, tỷ lệ đã thu và tổng đóng góp khớp các bước trên. |
+| B11 | Kế toán | Menu tài khoản ở góc trên → **Đổi mật khẩu**, nhập mật khẩu hiện tại, mật khẩu mới và nhập lại. | Báo đã đổi, phải đăng nhập lại bằng mật khẩu mới. Làm bước này cuối cùng và chỉ trên DB diễn tập. |
