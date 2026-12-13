@@ -1,0 +1,66 @@
+import { useEffect, useState } from 'react'
+import { billingActionsApi } from '../api/billingActionsApi.js'
+import { BillingNotice } from './BillingFields.jsx'
+
+// HT3.16: nhập chỉ số (điện, nước...) cho loại phí per_unit trước khi xem trước và phát hành.
+export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, api = billingActionsApi }) {
+  const [state, setState] = useState({ loading: true, rows: [], error: null })
+  const [values, setValues] = useState({})
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [notice, setNotice] = useState('')
+  const [revision, setRevision] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api.readings(periodId, feeTypeId, controller.signal).then((rows) => {
+      if (controller.signal.aborted) return
+      setState({ loading: false, rows, error: null })
+      setValues(Object.fromEntries(rows.map((row) => [row.apartmentId, row.quantity ?? ''])))
+    }, (failure) => {
+      if (!controller.signal.aborted) setState({ loading: false, rows: [], error: failure })
+    })
+    return () => controller.abort()
+  }, [periodId, feeTypeId, revision, api])
+
+  async function save(event) {
+    event.preventDefault()
+    setBusy(true)
+    setError(null)
+    setNotice('')
+    try {
+      await api.saveReadings(periodId, feeTypeId,
+        state.rows.map((row) => ({ apartmentId: row.apartmentId, quantity: values[row.apartmentId] ?? '' })))
+      setNotice('Đã lưu chỉ số. Hãy xem trước lại trước khi phát hành.')
+      setRevision((value) => value + 1)
+      onSaved?.()
+    } catch (failure) {
+      setError(failure)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const missing = state.rows.filter((row) => row.quantity === null).length
+  return (
+    <section className="content-card" aria-labelledby="readings-title">
+      <div className="card-header"><div><h2 id="readings-title">Chỉ số tiêu thụ trong kỳ</h2>
+        <p>{missing ? `Còn ${missing} căn chưa có chỉ số.` : 'Đã đủ chỉ số cho các căn trong phạm vi.'}</p></div></div>
+      {notice && <BillingNotice>{notice}</BillingNotice>}
+      {state.error ? <BillingNotice error={state.error} onRetry={() => setRevision((value) => value + 1)} />
+        : state.loading ? <BillingNotice>Đang tải…</BillingNotice>
+        : <form className="readings-form" onSubmit={save}><div className="table-scroll"><table className="data-table billing-table">
+          <thead><tr><th scope="col">Căn hộ</th><th scope="col">Chỉ số tiêu thụ</th></tr></thead>
+          <tbody>{state.rows.map((row) => <tr key={row.apartmentId}><th scope="row">{row.apartmentCode}</th>
+            <td>{editable ? <input aria-label={`Chỉ số ${row.apartmentCode}`} inputMode="decimal"
+              value={values[row.apartmentId] ?? ''} disabled={busy}
+              onChange={(event) => setValues({ ...values, [row.apartmentId]: event.target.value })} />
+              : row.quantity ?? '—'}</td></tr>)}</tbody>
+        </table></div>
+        {error && <BillingNotice error={error} />}
+        {editable && <div className="billing-actions">
+          <button className="button button--primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu chỉ số'}</button>
+        </div>}</form>}
+    </section>
+  )
+}

@@ -61,7 +61,7 @@ export function ReceiptModal({
   return (
     <dialog
       ref={dialog}
-      className="billing-dialog"
+      className="billing-dialog receipt-dialog"
       aria-labelledby={titleId}
       onCancel={event => {
         event.preventDefault()
@@ -142,7 +142,12 @@ export function ReceiptModal({
         </dl>
       )}
 
-      <div className="billing-actions">
+      <div className="billing-actions receipt-actions">
+        {receipt && (
+          <button type="button" className="button button--primary" onClick={() => window.print()}>
+            In phiếu thu
+          </button>
+        )}
         <button
           type="button"
           className="button button--secondary"

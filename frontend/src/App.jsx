@@ -8,6 +8,7 @@ import { ApartmentDetailPage } from './pages/ApartmentDetailPage.jsx'
 import { ApartmentListPage } from './pages/ApartmentListPage.jsx'
 import { BillingConfigPage } from './pages/BillingConfigPage.jsx'
 import { BillingPeriodsPage } from './pages/BillingPeriodsPage.jsx'
+import { DonationsPage } from './pages/DonationsPage.jsx'
 import { OverviewPage } from './pages/OverviewPage.jsx'
 import { ReceivablesPage } from './pages/ReceivablesPage.jsx'
 import { ReportsPage } from './pages/ReportsPage.jsx'
@@ -24,13 +25,14 @@ const navigation = [
   { key: 'periods', name: 'Kỳ thu', icon: 'calendar', Page: BillingPeriodsPage },
   { key: 'receivables', name: 'Khoản phải thu', icon: 'receipt', Page: ReceivablesPage },
   { key: 'reports', name: 'Báo cáo kỳ thu', icon: 'chart', Page: ReportsPage },
+  { key: 'donations', name: 'Quỹ đóng góp', icon: 'users', Page: DonationsPage },
   { key: 'accounts', name: 'Tài khoản', icon: 'user', Page: AccountsPage, adminOnly: true },
 ]
 const navigationGroups = [
   { name: 'Không gian làm việc', items: navigation.slice(0, 1) },
   { name: 'Hồ sơ', items: navigation.slice(1, 2) },
-  { name: 'Thu phí', items: navigation.slice(2, 6), billing: true },
-  { name: 'Quản trị', items: navigation.slice(6), adminOnly: true },
+  { name: 'Thu phí', items: navigation.slice(2, 7), billing: true },
+  { name: 'Quản trị', items: navigation.filter((item) => item.adminOnly), adminOnly: true },
 ]
 
 function positiveId(value) {

@@ -7,6 +7,7 @@ import {
 import { Icon } from '../components/Icon.jsx'
 import { PaymentFormDialog } from '../components/payment/PaymentFormDialog.jsx'
 import { PaymentHistoryPanel } from '../components/payment/PaymentHistoryPanel.jsx'
+import { UtilityReadingsPanel } from '../components/UtilityReadingsPanel.jsx'
 import { isAlreadyRecorded, isOverBalance, isUnresolvedFailure } from '../components/payment/paymentAmount.js'
 import {
   canRecordPayment, indexBalances, paymentReceivable, paymentStatusText, paymentSuccessMessage,
@@ -284,6 +285,8 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
           {error ? <BillingNotice error={error} /> : <BillingNotice>{notice}</BillingNotice>}
         </div>}
       </section>
+      {fee?.calculationMethod === 'per_unit' && period && <UtilityReadingsPanel key={`${period.id}-${fee.id}`}
+        periodId={period.id} feeTypeId={fee.id} editable={eligible} onSaved={() => setPreview(null)} />}
       {preview && <Preview data={preview} pending={pending}
         onIssue={eligible ? () => dialog.current.showModal() : null} />}
       {period && <ReceivablesList key={period.id} resource={rows} balances={balances} code={period.periodCode} role={role} />}

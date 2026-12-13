@@ -1,0 +1,95 @@
+import { ApiError } from './auth.js'
+import { authSession } from '../auth/authSession.js'
+
+// HT3.16: đợt đóng góp tự nguyện (docs/sprint-3/bluemoon-api.md).
+const id = (value) => Number.isSafeInteger(value) && value > 0
+const count = (value) => Number.isSafeInteger(value) && value >= 0
+const text = (value) => typeof value === 'string' && value.length > 0
+const optional = (value) => value === null || typeof value === 'string'
+const money = (value) => typeof value === 'string' && /^\d{1,30}$/.test(value)
+const day = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+
+function invalid() {
+  return new ApiError(502, { code: 'INVALID_RESPONSE' })
+}
+
+export function parseCampaign(row) {
+  if (!row || !id(row.id) || !text(row.code) || !text(row.name) || !optional(row.description) || !day(row.startsOn)
+    || !(row.endsOn === null || day(row.endsOn)) || !['OPEN', 'CLOSED'].includes(row.status)
+    || !count(row.donationCount) || !count(row.apartmentCount) || !money(row.totalVndExact)) throw invalid()
+  return row
+}
+
+export function parseDonation(row) {
+  if (!row || !id(row.id) || !id(row.campaignId) || !id(row.apartmentId) || !text(row.apartmentCode)
+    || !money(row.amountVndExact) || !['CASH', 'TRANSFER'].includes(row.paymentMethod)
+    || !optional(row.contributorName) || !optional(row.note)
+    || typeof row.recordedAt !== 'string' || !Number.isFinite(Date.parse(row.recordedAt))) throw invalid()
+  return row
+}
+
+const list = (value, parse) => {
+  if (!Array.isArray(value)) throw invalid()
+  return value.map(parse)
+}
+
+// 409 DUPLICATE_REQUEST: an earlier send with this request id was already saved.
+export const isDonationRecorded = (error) => error?.status === 409 && error?.code === 'DUPLICATE_REQUEST'
+
+// Only a 4xx proves nothing new was written; after a network error or a 5xx the donation may exist.
+export const isDonationOutcomeUnknown = (error) => !(error?.status >= 400 && error?.status < 500)
+
+export function createDonationApi(request = (...args) => authSession.request(...args),
+  newRequestId = () => crypto.randomUUID()) {
+  const post = (path, body) => request(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  })
+  const root = '/api/v1/donations/campaigns'
+  // The send whose outcome is still unknown. Sending the same donation again reuses its id, so the server
+  // can refuse the repeat; a donation cannot be voided.
+  let unresolved = null
+  return {
+    async campaigns(signal) {
+      return list(await request(root, { signal }), parseCampaign)
+    },
+    async createCampaign({ code, name, description, startsOn, endsOn }) {
+      return parseCampaign(await post(root, {
+        code: code?.trim(), name: name?.trim(), description: description?.trim() || null, startsOn,
+        endsOn: endsOn || null,
+      }))
+    },
+    async closeCampaign(campaignId) {
+      const row = parseCampaign(await post(`${root}/${campaignId}/close`, {}))
+      if (row.status !== 'CLOSED') throw invalid()
+      return row
+    },
+    async donations(campaignId, signal) {
+      const rows = list(await request(`${root}/${campaignId}/donations`, { signal }), parseDonation)
+      if (rows.some((row) => row.campaignId !== campaignId)) throw invalid()
+      return rows
+    },
+    async record(campaignId, { apartmentId, amountVndExact, paymentMethod, contributorName, note }) {
+      const amount = String(amountVndExact ?? '').replace(/[.\s]/g, '')
+      if (!/^[1-9]\d{0,17}$/.test(amount)) {
+        throw new ApiError(400, { code: 'VALIDATION_ERROR', field: 'amountVndExact',
+          message: 'Số tiền là số nguyên dương, tối đa 18 chữ số.' })
+      }
+      const body = {
+        apartmentId: Number(apartmentId), amountVndExact: amount, paymentMethod,
+        contributorName: contributorName?.trim() || null, note: note?.trim() || null,
+      }
+      const key = JSON.stringify([campaignId, body])
+      const clientRequestId = unresolved?.key === key ? unresolved.clientRequestId : newRequestId()
+      try {
+        const saved = parseDonation(await post(`${root}/${campaignId}/donations`, { ...body, clientRequestId }))
+        unresolved = null
+        return saved
+      } catch (error) {
+        unresolved = isDonationOutcomeUnknown(error) ? { key, clientRequestId } : null
+        throw error
+      }
+    },
+  }
+}
+
+export const donationApi = createDonationApi()
