@@ -22,6 +22,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -47,8 +48,8 @@ class PaymentWriteApiTest {
 
     @BeforeAll
     void migrate() {
-        new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")))
-                .execute(dataSource);
+        new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
+                new ClassPathResource("h2/ht3-billing-alter.sql")).execute(dataSource);
         jdbc.execute("ALTER TABLE billing_periods ADD closed_at_utc DATETIME(6)");
         jdbc.execute("ALTER TABLE billing_periods ADD closed_by BIGINT REFERENCES app_users(id)");
         // H2 test shape of migration 08. MySQL collation and grants are verified separately.

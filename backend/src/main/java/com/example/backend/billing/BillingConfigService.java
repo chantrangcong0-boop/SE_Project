@@ -70,8 +70,9 @@ class BillingConfigService {
         }
         String name = requiredText("name", input.name(), 120);
         String method = input.calculationMethod();
-        if (!"fixed".equals(method) && !"per_m2".equals(method)) {
-            throw ApiException.validation("calculationMethod", "Chọn cách tính cố định hoặc theo diện tích.");
+        if (!Set.of("fixed", "per_m2", "per_unit", "per_motor", "per_car").contains(method)) {
+            throw ApiException.validation("calculationMethod",
+                    "Chọn cách tính: cố định, theo diện tích, theo chỉ số, theo số xe máy hoặc theo số ô tô.");
         }
         if (input.active() == null) {
             throw ApiException.validation("active", "Chọn trạng thái loại phí.");
@@ -232,12 +233,29 @@ class BillingConfigService {
         }
         List<PeriodFeeInput> assignments = input.fees();
         lockActiveFees(validateAssignments(assignments));
+        // HT3.12: giữ lại chỉ số đã nhập cho các căn vẫn còn trong phạm vi mới.
+        List<Object[]> readings = jdbc.query(
+                "SELECT fee_type_id, apartment_id, quantity, recorded_by, recorded_at_utc FROM utility_readings"
+                        + " WHERE billing_period_id=?",
+                (rs, row) -> new Object[] {id, rs.getLong("fee_type_id"), rs.getLong("apartment_id"),
+                        rs.getBigDecimal("quantity"), rs.getLong("recorded_by"),
+                        rs.getObject("recorded_at_utc", LocalDateTime.class)}, id);
+        jdbc.update("DELETE FROM utility_readings WHERE billing_period_id=?", id);
         jdbc.update("DELETE FROM billing_targets WHERE billing_period_id=?", id);
         jdbc.update("DELETE FROM billing_period_fees WHERE billing_period_id=?", id);
         try {
             insertAssignments(id, assignments);
         } catch (DataIntegrityViolationException ex) {
             throw ApiException.validation("fees", "Có căn hộ trong phạm vi tính phí không còn tồn tại.");
+        }
+        Set<String> kept = assignments.stream().flatMap(assignment -> assignment.apartmentIds().stream()
+                .map(apartmentId -> assignment.feeTypeId() + ":" + apartmentId)).collect(Collectors.toSet());
+        List<Object[]> restored = readings.stream().filter(row -> kept.contains(row[1] + ":" + row[2])).toList();
+        if (!restored.isEmpty()) {
+            jdbc.batchUpdate("""
+                    INSERT INTO utility_readings(billing_period_id,fee_type_id,apartment_id,quantity,recorded_by,
+                        recorded_at_utc) VALUES (?,?,?,?,?,?)
+                    """, restored);
         }
         return period(id);
     }

@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
@@ -61,7 +62,8 @@ class PaymentReadApiTest {
         String payments = Files.readString(database.resolve("08_sprint3_payments.sql"))
                 .replace(" COLLATE utf8mb4_0900_bin", "");
         new ResourceDatabasePopulator(new FileSystemResource(database.resolve("05_sprint2_receivables.sql")),
-                new ByteArrayResource(payments.getBytes(StandardCharsets.UTF_8), "Sprint 3 DDL for H2"))
+                new ByteArrayResource(payments.getBytes(StandardCharsets.UTF_8), "Sprint 3 DDL for H2"),
+                new ClassPathResource("h2/ht3-billing-alter.sql"))
                 .execute(dataSource);
         // H2 equivalents of the migration 10 columns and table used by the read APIs.
         jdbc.execute("ALTER TABLE receivable_payments ADD payment_method VARCHAR(16) NOT NULL DEFAULT 'CASH'");

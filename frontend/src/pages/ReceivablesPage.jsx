@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { billingRequest, billingRoutes, recordPayment, useBillingData } from '../api/billingApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
-import { area, dateLabel, issuedTime, methodLabel, money, totalReceivables } from '../components/billingPresentation.js'
+import {
+  area, dateLabel, issuedTime, methodLabel, money, perUnit, quantityLabel, totalReceivables, usesQuantity,
+} from '../components/billingPresentation.js'
 import { Icon } from '../components/Icon.jsx'
 import { PaymentFormDialog } from '../components/payment/PaymentFormDialog.jsx'
 import { PaymentHistoryPanel } from '../components/payment/PaymentHistoryPanel.jsx'
@@ -111,8 +113,9 @@ function ReceivablesList({ resource, balances, code, role }) {
               </div></td>
               <td><details><summary>Chi tiết {row.apartmentCode} · {row.feeCode}</summary><dl className="billing-detail">
                 <dt>Cách tính</dt><dd>{methodLabel(row.calculationMethod)}</dd>
-                <dt>Diện tích</dt><dd>{area(row.areaM2)}</dd>
-                <dt>Đơn giá</dt><dd>{money(row.unitPriceVnd)}{row.calculationMethod === 'per_m2' ? '/m²' : '/căn'}</dd>
+                {usesQuantity(row.calculationMethod) ? <><dt>Số lượng</dt><dd>{quantityLabel(row.quantity)}</dd></>
+                  : <><dt>Diện tích</dt><dd>{area(row.areaM2)}</dd></>}
+                <dt>Đơn giá</dt><dd>{money(row.unitPriceVnd)}{perUnit(row.calculationMethod)}</dd>
                 <dt>Phát hành lúc</dt><dd>{issuedTime(row.issuedAt)}</dd>
                 <dt>Người phát hành</dt><dd>Tài khoản #{row.issuedBy}</dd>
               </dl></details></td>
@@ -142,7 +145,7 @@ function Preview({ data, onIssue, pending }) {
     <section className="content-card" aria-labelledby="receivable-preview">
       <div className="card-header"><div><h2 id="receivable-preview" ref={title} tabIndex={-1}
         aria-describedby="receivable-rate-date">Bản tính trước</h2>
-        <p>{data.periodCode} · {data.feeCode} · {money(data.unitPriceVnd)}{data.calculationMethod === 'per_m2' ? '/m²' : '/căn'}</p>
+        <p>{data.periodCode} · {data.feeCode} · {money(data.unitPriceVnd)}{perUnit(data.calculationMethod)}</p>
         <p id="receivable-rate-date">Ngày áp giá {dateLabel(data.rateDate)} · Theo ngày thực hiện, giờ Việt Nam</p>
       </div></div>
       <dl className="billing-summary">
@@ -155,10 +158,17 @@ function Preview({ data, onIssue, pending }) {
         </ul></div>
       </div>}
       {!!data.items.length && <div className="table-scroll" role="region" aria-label="Bảng tính trước" tabIndex={0}><table className="data-table billing-table">
-        <thead><tr><th scope="col">Căn hộ</th><th scope="col">Diện tích tính phí</th><th scope="col">Số phải thu</th></tr></thead>
+        <thead><tr><th scope="col">Căn hộ</th>
+          <th scope="col">{usesQuantity(data.calculationMethod) ? 'Số lượng tính phí' : 'Diện tích tính phí'}</th>
+          <th scope="col">Số phải thu</th></tr></thead>
         <tbody>{data.items.map((item) => <tr key={item.apartmentId}><th scope="row">{item.apartmentCode}</th>
-          <td>{area(item.areaM2)}</td><td>{money(item.amountVndExact)}</td></tr>)}</tbody>
+          <td>{usesQuantity(data.calculationMethod) ? quantityLabel(item.quantity) : area(item.areaM2)}</td>
+          <td>{money(item.amountVndExact)}</td></tr>)}</tbody>
       </table></div>}
+      {!!data.skipped?.length && <details className="billing-skipped"><summary>
+        {data.skipped.length} căn không phát sinh tiền</summary><ul className="billing-list">
+        {data.skipped.map((skip) => <li key={skip.apartmentId}>{skip.apartmentCode} · {skip.reason}</li>)}
+      </ul></details>}
       {onIssue && !data.issues.length && <div className="billing-actions billing-preview-actions">
         <button type="button" className="button button--primary" disabled={!!pending}
           onClick={onIssue}>Phát hành khoản phải thu<Icon name="arrowRight" size={17} /></button>

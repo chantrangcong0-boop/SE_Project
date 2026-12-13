@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { billingRequest, billingRoutes, useBillingData, useBillingSave } from '../api/billingApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
-import { amountLabel, dateLabel, methodLabel, unit } from '../components/billingPresentation.js'
+import { amountLabel, dateLabel, methodLabel, methodOptions, unit } from '../components/billingPresentation.js'
 
 function useEditorFocus(editor, loading) {
   const trigger = useRef(null)
@@ -43,8 +43,7 @@ function FeeForm({ fee, onSaved, onCancel }) {
           <input {...props} ref={fee ? firstField : undefined} defaultValue={fee?.name} maxLength={120} required />}</Field>
         <Field label="Cách tính" name="calculationMethod" error={error}>{(props) =>
           <select {...props} defaultValue={fee?.calculationMethod || 'fixed'}>
-            <option value="fixed">Cố định · đ/căn</option>
-            <option value="per_m2">Theo diện tích · đ/m²</option>
+            {methodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>}</Field>
         <Field label="Trạng thái loại phí" name="active" error={error}>{(props) =>
           <select {...props} defaultValue={String(fee?.active ?? true)}>

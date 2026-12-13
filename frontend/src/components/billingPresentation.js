@@ -15,8 +15,18 @@ export const money = (value) => {
 }
 export const totalReceivables = (rows) => rows.reduce((sum, { amountVndExact }) => sum + BigInt(amountVndExact), 0n)
 export const area = (value) => value == null ? '—' : number.format(value) + ' m²'
-export const unit = (method) => method === 'per_m2' ? 'đ/m²' : 'đ/căn'
-export const methodLabel = (method) => method === 'per_m2' ? 'Theo diện tích' : 'Cố định'
+// HT3.12: các cách tính theo số lượng (chỉ số điện nước, số xe đang gửi).
+const units = { fixed: 'đ/căn', per_m2: 'đ/m²', per_unit: 'đ/đơn vị', per_motor: 'đ/xe máy', per_car: 'đ/ô tô' }
+const methods = {
+  fixed: 'Cố định', per_m2: 'Theo diện tích', per_unit: 'Theo chỉ số', per_motor: 'Theo số xe máy',
+  per_car: 'Theo số ô tô',
+}
+export const methodOptions = Object.entries(methods).map(([value, label]) => ({ value, label: `${label} · ${units[value]}` }))
+export const unit = (method) => units[method] ?? 'đ/căn'
+export const methodLabel = (method) => methods[method] ?? 'Cố định'
+export const perUnit = (method) => '/' + unit(method).slice(2)
+export const usesQuantity = (method) => ['per_unit', 'per_motor', 'per_car'].includes(method)
+export const quantityLabel = (value) => value == null ? '—' : number.format(value)
 export const dateLabel = (value) => value == null ? 'Không giới hạn'
   : typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split('-').reverse().join('/') : '—'
 export const issuedTime = (value) => typeof value === 'string' && Number.isFinite(Date.parse(value))
