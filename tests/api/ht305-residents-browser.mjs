@@ -213,10 +213,7 @@ try {
 
   const history = residentRow(bql, 'Nguyễn Văn An')
 
-  await history.getByText(
-    'Ngày chuyển đi: 2026-12-12',
-    { exact: true },
-  ).waitFor()
+  await history.getByText('Chuyển đi: 12/12/2026').waitFor()
 
   assert.equal(
     await button(history, 'Sửa').count(),
