@@ -438,3 +438,19 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
 .resident-history li {
   line-height: 1.5;
 }
+
+.readings-form input { width: min(220px, 100%); min-height: 40px; padding: 0 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; }
+.readings-form .billing-actions { padding: var(--space-4) var(--space-6) var(--space-5); }
+
+/* HT3.16: in phiếu thu, chỉ in nội dung hộp thoại biên nhận. Phần còn lại bỏ hẳn khỏi trang in để không
+   sinh trang trắng, và in chữ đen trên nền trắng kể cả khi đang dùng giao diện tối. */
+@media print {
+  html:has(dialog[open].receipt-dialog),
+  body:has(dialog[open].receipt-dialog) { min-height: 0; margin: 0; background: #fff; }
+  body:has(dialog[open].receipt-dialog) :not(:has(dialog[open].receipt-dialog), dialog[open].receipt-dialog, dialog[open].receipt-dialog *) { display: none !important; }
+  body:has(dialog[open].receipt-dialog) :has(dialog[open].receipt-dialog) { display: contents !important; }
+  dialog[open].receipt-dialog { position: absolute; inset: 0 0 auto; max-height: none; overflow: visible; margin: 0 auto; border: 0; box-shadow: none; }
+  dialog[open].receipt-dialog, dialog[open].receipt-dialog * { color: #000 !important; background: #fff !important; }
+  dialog[open].receipt-dialog::backdrop { background: none; }
+  dialog[open].receipt-dialog .receipt-actions { display: none; }
+}

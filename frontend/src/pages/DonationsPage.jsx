@@ -1,0 +1,189 @@
+import { useEffect, useRef, useState } from 'react'
+import { donationApi, isDonationOutcomeUnknown, isDonationRecorded } from '../api/donationApi.js'
+import { billingRoutes, useBillingData } from '../api/billingApi.js'
+import { BillingNotice, Field } from '../components/BillingFields.jsx'
+import { dateLabel, money, utcTime } from '../components/billingPresentation.js'
+
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
+
+function useLoad(load, key) {
+  const [state, setState] = useState({ loading: true, data: null, error: null })
+  const [revision, setRevision] = useState(0)
+  const loader = useRef(load)
+  useEffect(() => { loader.current = load })
+  useEffect(() => {
+    const controller = new AbortController()
+    loader.current(controller.signal).then((data) => {
+      if (!controller.signal.aborted) setState({ loading: false, data, error: null })
+    }, (error) => {
+      if (!controller.signal.aborted) setState((previous) => ({ loading: false, data: previous.data, error }))
+    })
+    return () => controller.abort()
+  }, [key, revision])
+  return { ...state, reload: () => setRevision((value) => value + 1) }
+}
+
+function CampaignForm({ api, onSaved, onCancel }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  return (
+    <form className="billing-form" aria-label="Tạo đợt đóng góp" onSubmit={async (event) => {
+      event.preventDefault()
+      setBusy(true)
+      setError(null)
+      try {
+        onSaved(await api.createCampaign(Object.fromEntries(new FormData(event.currentTarget))))
+      } catch (failure) {
+        setError(failure)
+      } finally {
+        setBusy(false)
+      }
+    }}>
+      <fieldset className="billing-grid" disabled={busy}>
+        <Field label="Mã đợt" name="code" error={error}>{(props) => <input {...props} required maxLength={32} />}</Field>
+        <Field label="Tên đợt" name="name" error={error}>{(props) => <input {...props} required maxLength={120} />}</Field>
+        <Field label="Bắt đầu" name="startsOn" error={error}>{(props) =>
+          <input {...props} type="date" required defaultValue={today()} />}</Field>
+        <Field label="Kết thúc (không bắt buộc)" name="endsOn" error={error}>{(props) => <input {...props} type="date" />}</Field>
+        <Field label="Mô tả" name="description" error={error}>{(props) => <input {...props} maxLength={1000} />}</Field>
+      </fieldset>
+      {error && <BillingNotice error={error} />}
+      <div className="billing-actions">
+        <button className="button button--primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Tạo đợt'}</button>
+        <button className="button button--secondary" type="button" disabled={busy} onClick={onCancel}>Hủy</button>
+      </div>
+    </form>
+  )
+}
+
+function DonationForm({ api, campaignId, apartments, onSaved }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [notice, setNotice] = useState('')
+  return (
+    <form className="billing-form" aria-label="Ghi nhận đóng góp" onSubmit={async (event) => {
+      event.preventDefault()
+      const form = event.currentTarget
+      const values = Object.fromEntries(new FormData(form))
+      setBusy(true)
+      setError(null)
+      setNotice('')
+      try {
+        await api.record(campaignId, values)
+        form.reset()
+        onSaved()
+      } catch (failure) {
+        if (isDonationRecorded(failure)) {
+          form.reset()
+          setNotice('Khoản này đã được ghi nhận ở lần gửi trước, không ghi thêm.')
+          onSaved()
+        } else {
+          setError(failure)
+          if (isDonationOutcomeUnknown(failure)) {
+            setNotice('Chưa rõ đã ghi được chưa. Xem danh sách bên dưới; bấm lại với đúng nội dung này sẽ không bị ghi trùng.')
+            onSaved()
+          }
+        }
+      } finally {
+        setBusy(false)
+      }
+    }}>
+      <fieldset className="billing-grid" disabled={busy}>
+        <Field label="Căn hộ" name="apartmentId" error={error}>{(props) => <select {...props} required>
+          {apartments.map((row) => <option key={row.id} value={row.id}>{row.code}</option>)}</select>}</Field>
+        <Field label="Số tiền (đồng)" name="amountVndExact" error={error}>{(props) =>
+          <input {...props} required inputMode="numeric" placeholder="500000" />}</Field>
+        <Field label="Hình thức" name="paymentMethod" error={error}>{(props) => <select {...props} defaultValue="CASH">
+          <option value="CASH">Tiền mặt</option><option value="TRANSFER">Chuyển khoản</option></select>}</Field>
+        <Field label="Người đóng (không bắt buộc)" name="contributorName" error={error}>{(props) =>
+          <input {...props} maxLength={120} />}</Field>
+        <Field label="Ghi chú" name="note" error={error}>{(props) => <input {...props} maxLength={1000} />}</Field>
+      </fieldset>
+      {error && <BillingNotice error={error} />}
+      {notice && <BillingNotice>{notice}</BillingNotice>}
+      <div className="billing-actions">
+        <button className="button button--primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Ghi nhận'}</button>
+      </div>
+    </form>
+  )
+}
+
+function CampaignDetail({ api, campaign, role, onChanged }) {
+  const donations = useLoad((signal) => api.donations(campaign.id, signal), campaign.id)
+  const apartments = useBillingData(billingRoutes.apartments)
+  const [error, setError] = useState(null)
+  return (
+    <section className="content-card" aria-labelledby="campaign-detail-title">
+      <div className="card-header"><div>
+        <h2 id="campaign-detail-title">{campaign.code} · {campaign.name}</h2>
+        <p>{dateLabel(campaign.startsOn)} → {campaign.endsOn ? dateLabel(campaign.endsOn) : 'chưa định'} ·
+          {' '}{campaign.donationCount} khoản · {campaign.apartmentCount} căn · {money(campaign.totalVndExact)}</p>
+      </div>
+      {role === 'BQL' && campaign.status === 'OPEN' && <button className="button button--secondary" type="button"
+        onClick={async () => {
+          if (!window.confirm(`Kết thúc đợt ${campaign.code}? Sau đó không ghi nhận thêm được.`)) return
+          try {
+            await api.closeCampaign(campaign.id)
+            donations.reload()
+            onChanged()
+          } catch (failure) {
+            setError(failure)
+          }
+        }}>Kết thúc đợt</button>}</div>
+      {error && <BillingNotice error={error} />}
+      {role === 'ACCOUNTANT' && campaign.status === 'OPEN' && apartments.data &&
+        <DonationForm api={api} campaignId={campaign.id} apartments={apartments.data}
+          onSaved={() => { donations.reload(); onChanged() }} />}
+      {donations.error ? <BillingNotice error={donations.error} onRetry={donations.reload} />
+        : donations.loading ? <BillingNotice>Đang tải…</BillingNotice>
+        : donations.data.length === 0 ? <BillingNotice>Chưa có khoản đóng góp.</BillingNotice>
+        : <div className="table-scroll"><table className="data-table billing-table">
+          <thead><tr><th scope="col">Căn hộ</th><th scope="col">Số tiền</th><th scope="col">Hình thức</th>
+            <th scope="col">Người đóng</th><th scope="col">Thời điểm (UTC)</th></tr></thead>
+          <tbody>{donations.data.map((row) => <tr key={row.id}><th scope="row">{row.apartmentCode}</th>
+            <td className="billing-money">{money(row.amountVndExact)}</td>
+            <td>{row.paymentMethod === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản'}</td>
+            <td>{row.contributorName ?? ''}</td><td>{utcTime(row.recordedAt)}</td></tr>)}</tbody>
+        </table></div>}
+    </section>
+  )
+}
+
+// HT3.16: đợt đóng góp tự nguyện. BQL mở và kết thúc đợt, kế toán ghi nhận khoản đóng góp.
+export function DonationsPage({ role, api = donationApi }) {
+  const campaigns = useLoad((signal) => api.campaigns(signal), api)
+  const [creating, setCreating] = useState(false)
+  const [selectedId, setSelectedId] = useState(null)
+  const selected = campaigns.data?.find((row) => row.id === selectedId)
+  return (
+    <div className="page-container billing-page">
+      <header className="page-heading"><div><h1>Quỹ đóng góp</h1>
+        <p className="page-description">Các đợt đóng góp tự nguyện, không bắt buộc như phí dịch vụ.</p></div></header>
+      <section className="content-card">
+        <div className="card-header"><h2>Danh sách đợt</h2>
+          {role === 'BQL' && !creating && <button className="button button--primary" type="button"
+            onClick={() => setCreating(true)}>Tạo đợt</button>}</div>
+        {creating && <CampaignForm api={api} onCancel={() => setCreating(false)} onSaved={(row) => {
+          setCreating(false)
+          setSelectedId(row.id)
+          campaigns.reload()
+        }} />}
+        {campaigns.error ? <BillingNotice error={campaigns.error} onRetry={campaigns.reload} />
+          : campaigns.loading ? <BillingNotice>Đang tải…</BillingNotice>
+          : campaigns.data.length === 0 ? <BillingNotice>Chưa có đợt đóng góp.</BillingNotice>
+          : <div className="table-scroll"><table className="data-table billing-table">
+            <thead><tr><th scope="col">Mã</th><th scope="col">Tên</th><th scope="col">Trạng thái</th>
+              <th scope="col">Đã thu</th><th scope="col">Thao tác</th></tr></thead>
+            <tbody>{campaigns.data.map((row) => <tr key={row.id}><th scope="row">{row.code}</th><td>{row.name}</td>
+              <td><span className={`billing-status billing-status--${row.status === 'OPEN' ? 'active' : 'closed'}`}>
+                {row.status === 'OPEN' ? 'Đang mở' : 'Đã kết thúc'}</span></td>
+              <td className="billing-money">{money(row.totalVndExact)}</td>
+              <td><button className="button button--secondary" type="button" aria-pressed={row.id === selectedId}
+                onClick={() => setSelectedId(row.id)}>Xem chi tiết</button></td></tr>)}</tbody>
+          </table></div>}
+      </section>
+      {selected && <CampaignDetail key={selected.id} api={api} campaign={selected} role={role}
+        onChanged={campaigns.reload} />}
+    </div>
+  )
+}
