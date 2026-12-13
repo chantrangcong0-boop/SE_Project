@@ -125,6 +125,8 @@ if ($activeColumn -eq '0') {
 $null = Invoke-LocalSql (Read-DemoSql '05_sprint2_receivables.sql')
 $null = Invoke-LocalSql (Read-DemoSql '08_sprint3_payments.sql')
 $null = Invoke-LocalSql (Read-DemoSql '10_ht3_completion.sql')
+$null = Invoke-LocalSql (Read-DemoSql '12_ht3_bluemoon_tables.sql')
+$null = Invoke-LocalSql (Read-DemoSql '13_ht3_bluemoon_alter.sql')
 if ((Invoke-LocalSql "SELECT (SELECT COUNT(*) FROM $database.apartments) + (SELECT COUNT(*) FROM $database.roles);") -eq '0') {
     $seed = Get-Content -LiteralPath (Join-Path $projectRoot 'database\02_seed_demo.sql') -Raw -Encoding UTF8
     $null = Invoke-LocalSql ($seed.Replace('an_cu_sprint1', $database))
@@ -140,6 +142,7 @@ if ((Invoke-LocalSql "SELECT (SELECT COUNT(*) FROM $database.fee_types) + (SELEC
 if ($Ht3DemoData) {
     $null = Invoke-LocalSql (Read-DemoSql '09_seed_sprint3_demo.sql')
     $null = Invoke-LocalSql (Read-DemoSql '11_seed_ht3_20_apartments.sql')
+    $null = Invoke-LocalSql (Read-DemoSql '14_seed_ht3_bluemoon_demo.sql')
 }
 Write-Output "DATABASE: initialized $database with billing, authentication and HT3 payment schema."
 
@@ -180,6 +183,12 @@ GRANT INSERT ON $database.receivables TO $grant;
 GRANT INSERT, UPDATE ON $database.app_users TO $grant;
 GRANT INSERT ON $database.receivable_payments TO $grant;
 GRANT INSERT ON $database.payment_voids TO $grant;
+GRANT INSERT, UPDATE ON $database.resident_registrations TO $grant;
+GRANT INSERT ON $database.resident_events TO $grant;
+GRANT INSERT, UPDATE ON $database.vehicles TO $grant;
+GRANT INSERT, UPDATE ON $database.donation_campaigns TO $grant;
+GRANT INSERT ON $database.donations TO $grant;
+GRANT INSERT, UPDATE ON $database.utility_readings TO $grant;
 "@
 $credential = $applicationCredential
 $null = Invoke-LocalSql "SELECT COUNT(*) FROM $database.apartments;"

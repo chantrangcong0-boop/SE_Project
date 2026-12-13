@@ -1,0 +1,89 @@
+-- Chỉ cho DB demo tách biệt, sau 11_seed_ht3_20_apartments.sql và 13_ht3_bluemoon_alter.sql.
+-- Dữ liệu giả lập: tên, CCCD, biển số đều không thuộc người thật. Chạy lại không tạo bản trùng.
+
+START TRANSACTION;
+
+SET @ht3_actor = (SELECT MIN(id) FROM app_users WHERE role_code = 'BQL');
+SET @ht3_accountant = (SELECT MIN(id) FROM app_users WHERE role_code = 'ACCOUNTANT');
+
+-- Hồ sơ nhân khẩu cho cư dân mẫu còn trống thông tin.
+UPDATE residents
+SET gender = IF(MOD(id, 2) = 0, 'FEMALE', 'MALE'),
+    date_of_birth = DATE_SUB('1990-06-15', INTERVAL MOD(id * 7, 40) YEAR),
+    id_number = CONCAT('000000', LPAD(id, 6, '0')),
+    relationship = IF(is_head, 'Chủ hộ', 'Thành viên'),
+    moved_in_on = '2023-01-01'
+WHERE status = 'ACTIVE' AND id_number IS NULL;
+
+-- Lịch sử chuyển đến cho cư dân chưa có sự kiện nào.
+INSERT INTO resident_events (resident_id, apartment_id, event_type, occurred_on, detail, actor_id, recorded_at_utc)
+SELECT r.id, r.apartment_id, 'MOVED_IN', COALESCE(r.moved_in_on, '2023-01-01'), 'Dữ liệu mẫu', @ht3_actor, UTC_TIMESTAMP(6)
+FROM residents r
+WHERE @ht3_actor IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM resident_events e WHERE e.resident_id = r.id);
+
+-- Một trường hợp tạm vắng (A102) để minh họa.
+INSERT INTO resident_registrations (resident_id, kind, starts_on, ends_on, address, reason, created_by, created_at_utc)
+SELECT r.id, 'TEMP_ABSENCE', '2026-11-01', '2027-02-28', 'TP. Hồ Chí Minh', 'Công tác dài ngày', @ht3_actor, UTC_TIMESTAMP(6)
+FROM residents r JOIN apartments a ON a.id = r.apartment_id
+WHERE a.code = 'A102' AND r.status = 'ACTIVE' AND @ht3_actor IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM resident_registrations x WHERE x.resident_id = r.id)
+ORDER BY r.id LIMIT 1;
+
+-- Phương tiện: căn tầng 1 có một xe máy, căn chẵn tòa B có thêm ô tô.
+INSERT INTO vehicles (apartment_id, vehicle_type, plate_number, description, status, registered_on, created_by)
+SELECT a.id, 'MOTORBIKE', CONCAT('29X1-', LPAD(a.id, 5, '0')), 'Xe máy mẫu', 'ACTIVE', '2026-01-01', @ht3_actor
+FROM apartments a
+WHERE @ht3_actor IS NOT NULL AND a.code IN ('A101','A102','A103','A104','A105','A106','A107','A108','A109','A110')
+  AND NOT EXISTS (SELECT 1 FROM vehicles v WHERE v.apartment_id = a.id AND v.vehicle_type = 'MOTORBIKE');
+
+INSERT INTO vehicles (apartment_id, vehicle_type, plate_number, description, status, registered_on, created_by)
+SELECT a.id, 'CAR', CONCAT('30K-', LPAD(a.id, 5, '0')), 'Ô tô mẫu', 'ACTIVE', '2026-01-01', @ht3_actor
+FROM apartments a
+WHERE @ht3_actor IS NOT NULL AND a.code IN ('B202','B204','B206','B208','B210')
+  AND NOT EXISTS (SELECT 1 FROM vehicles v WHERE v.apartment_id = a.id AND v.vehicle_type = 'CAR');
+
+-- Loại phí mới: gửi xe máy, gửi ô tô (theo số xe), điện và nước (thu hộ theo chỉ số).
+INSERT INTO fee_types (code, name, calculation_method, active)
+SELECT fixture.code, fixture.name, fixture.method, TRUE
+FROM (
+    SELECT 'GUI-XE-MAY' AS code, 'Phí gửi xe máy' AS name, 'per_motor' AS method
+    UNION ALL SELECT 'GUI-OTO', 'Phí gửi ô tô', 'per_car'
+    UNION ALL SELECT 'DIEN', 'Tiền điện (thu hộ)', 'per_unit'
+    UNION ALL SELECT 'NUOC', 'Tiền nước (thu hộ)', 'per_unit'
+) fixture
+LEFT JOIN fee_types f ON f.code = fixture.code
+WHERE f.id IS NULL;
+
+INSERT INTO fee_rates (fee_type_id, unit_price_vnd, effective_from)
+SELECT f.id, fixture.price, '2026-01-01'
+FROM (
+    SELECT 'GUI-XE-MAY' AS code, 70000 AS price
+    UNION ALL SELECT 'GUI-OTO', 1200000
+    UNION ALL SELECT 'DIEN', 3500
+    UNION ALL SELECT 'NUOC', 15000
+) fixture
+JOIN fee_types f ON f.code = fixture.code
+WHERE NOT EXISTS (SELECT 1 FROM fee_rates r WHERE r.fee_type_id = f.id);
+
+-- Đợt đóng góp tự nguyện mẫu và vài lần đóng góp.
+INSERT INTO donation_campaigns (code, name, description, starts_on, status, created_by, created_at_utc)
+SELECT 'QUY-TU-THIEN-2026', 'Quỹ từ thiện cuối năm 2026', 'Ủng hộ các gia đình khó khăn trong khu vực.',
+       '2026-11-01', 'OPEN', @ht3_actor, UTC_TIMESTAMP(6)
+WHERE @ht3_actor IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM donation_campaigns WHERE code = 'QUY-TU-THIEN-2026');
+
+INSERT INTO donations (campaign_id, apartment_id, amount_vnd, payment_method, contributor_name,
+                       client_request_id, recorded_at_utc, recorded_by)
+SELECT c.id, a.id, fixture.amount, fixture.method, NULL, CONCAT('seed-', a.code), UTC_TIMESTAMP(6), @ht3_accountant
+FROM (
+    SELECT 'A101' AS code, 200000 AS amount, 'CASH' AS method
+    UNION ALL SELECT 'A103', 500000, 'TRANSFER'
+    UNION ALL SELECT 'B202', 300000, 'CASH'
+) fixture
+JOIN apartments a ON a.code = fixture.code
+JOIN donation_campaigns c ON c.code = 'QUY-TU-THIEN-2026'
+WHERE @ht3_accountant IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM donations d WHERE d.campaign_id = c.id AND d.apartment_id = a.id);
+
+COMMIT;
