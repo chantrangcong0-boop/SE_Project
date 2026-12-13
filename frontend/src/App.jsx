@@ -15,6 +15,7 @@ import { LoginPage } from './pages/LoginPage.jsx'
 import { AccountsPage } from './pages/AccountsPage.jsx'
 import { authSession, canReadApartments, roleLabels } from './auth/authSession.js'
 import { ErrorState } from './components/AsyncState.jsx'
+import { ChangePasswordPanel } from './components/ChangePasswordPanel.jsx'
 
 const navigation = [
   { key: 'overview', name: 'Tổng quan', icon: 'dashboard' },
@@ -68,6 +69,7 @@ function Brand({ onOpen }) {
 function Dashboard({ user, dark, toggleTheme }) {
   const [route, setRoute] = useState(readRoute)
   const [apartmentsRevision, setApartmentsRevision] = useState(0)
+  const [changingPassword, setChangingPassword] = useState(false)
   const mainRef = useRef(null)
   const previous = useRef(route)
   const { section, apartmentId, periodId } = route
@@ -143,6 +145,8 @@ function Dashboard({ user, dark, toggleTheme }) {
               </summary>
               <div className="workspace-account-menu">
                 <p><strong>{user.username}</strong><small>{roleLabels[user.role]}</small></p>
+                <button className="button button--secondary" type="button"
+                  onClick={(event) => { event.currentTarget.closest('details').open = false; setChangingPassword(true) }}>Đổi mật khẩu</button>
                 <button className="button button--secondary" type="button" onClick={authSession.logout}>Đăng xuất</button>
               </div>
             </details> : <span className="source-badge">Dữ liệu mẫu</span>}
@@ -170,6 +174,7 @@ function Dashboard({ user, dark, toggleTheme }) {
       </aside>
 
       <main className="main-content" id="main-content" tabIndex={-1} ref={mainRef}>
+        {changingPassword && <ChangePasswordPanel onClose={() => setChangingPassword(false)} />}
         {section === 'overview' && <OverviewPage dataSource={apartmentDataSource} revision={apartmentsRevision}
           billingEnabled={!!user} onNavigate={navigate} onOpenApartment={openApartment} />}
         {Page && <Page key={section} role={user.role} currentUserId={user.id} selectedPeriodId={periodId} selectedFeeId={route.feeTypeId}

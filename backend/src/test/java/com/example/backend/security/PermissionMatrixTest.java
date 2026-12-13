@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import javax.sql.DataSource;
 import com.example.backend.auth.AppUserRepository;
 import com.example.backend.auth.UserDto;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInstance;
@@ -42,7 +43,7 @@ class PermissionMatrixTest {
     record Route(String id, String method, String path, String body, int bql, int accountant) {
         @Override public String toString() { return id; }
     }
-    private static final List<String> TABLES = List.of("resident_registrations", "resident_events",
+    private static final List<String> TABLES = List.of("vehicles", "resident_registrations", "resident_events",
             "payment_voids", "receivable_payments", "receivables", "billing_targets",
             "billing_period_fees", "billing_periods", "fee_rates", "fee_types", "residents", "apartments", "app_users");
     @Autowired MockMvc mvc;
@@ -51,6 +52,7 @@ class PermissionMatrixTest {
     @Autowired AppUserRepository users;
     @Autowired TokenStore tokens;
     @Autowired JsonMapper mapper;
+    @Autowired PasswordEncoder passwords;
 
     @BeforeAll
     void migrateIsolatedH2() {
@@ -94,6 +96,10 @@ class PermissionMatrixTest {
                 """);
         jdbc.update("INSERT INTO apartments(id,code,area_m2) VALUES (101,'A101',70),(102,'A102',62.50)");
         jdbc.update("INSERT INTO residents(id,apartment_id,full_name) VALUES (1001,101,'Synthetic resident')");
+        jdbc.update("""
+                INSERT INTO vehicles(id,apartment_id,vehicle_type,plate_number,status,registered_on,created_by)
+                VALUES (41,101,'CAR','30K-00001','ACTIVE','2026-01-01',1)
+                """);
         jdbc.update("""
                 INSERT INTO resident_registrations(id,resident_id,kind,starts_on,reason,created_by,created_at_utc)
                 VALUES (31,1001,'TEMP_RESIDENCE','2026-11-01','Synthetic',1,'2026-11-01 08:00:00')
@@ -206,13 +212,32 @@ class PermissionMatrixTest {
         ));
     }
 
+    @ParameterizedTest(name = "{0} / {1}")
+    @MethodSource("vehiclesAndPassword")
+    void vehiclesAndOwnPassword(Route route, Actor actor) throws Exception { execute(route, actor); }
+
+    static Stream<Arguments> vehiclesAndPassword() {
+        return cross(List.of(
+            new Route("VEHICLE-LIST", "GET", "/api/v1/apartments/101/vehicles", null, 200, 200),
+            new Route("VEHICLE-CREATE", "POST", "/api/v1/apartments/101/vehicles",
+                    "{\"vehicleType\":\"MOTORBIKE\",\"plateNumber\":\"29X1-99999\"}", 201, 403),
+            new Route("VEHICLE-REMOVE", "POST", "/api/v1/vehicles/41/remove", "{\"removedOn\":\"2026-12-05\"}", 200, 403),
+            new Route("OWN-PASSWORD", "POST", "/api/v1/auth/password", null, 204, 204)
+        ));
+    }
+
     private static Stream<Arguments> cross(List<Route> routes) {
         return routes.stream().flatMap(route -> Stream.of(Actor.values()).map(actor -> Arguments.of(route, actor)));
     }
 
     private void execute(Route route, Actor actor) throws Exception {
         String body = route.body();
-        if (route.id().equals("USER-CREATE")) {
+        if (route.id().equals("OWN-PASSWORD")) {
+            String currentPassword = UUID.randomUUID().toString();
+            long userId = actor == Actor.BQL ? 1 : 2;
+            jdbc.update("UPDATE app_users SET password_hash = ? WHERE id = ?", passwords.encode(currentPassword), userId);
+            body = mapper.writeValueAsString(Map.of("currentPassword", currentPassword, "newPassword", UUID.randomUUID().toString()));
+        } else if (route.id().equals("USER-CREATE")) {
             body = mapper.writeValueAsString(Map.of("username", "matrix_new", "role", "ACCOUNTANT", "password", UUID.randomUUID().toString()));
         } else if (route.id().equals("USER-PASSWORD")) {
             body = mapper.writeValueAsString(Map.of("password", UUID.randomUUID().toString()));

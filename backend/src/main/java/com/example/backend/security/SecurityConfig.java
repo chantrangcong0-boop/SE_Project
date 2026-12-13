@@ -73,6 +73,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/password").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/v1/users").hasRole("BQL")
                 .requestMatchers(HttpMethod.POST, "/api/v1/users", "/api/v1/users/*/password").hasRole("BQL")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/users/*").hasRole("BQL")
@@ -112,6 +113,9 @@ public class SecurityConfig {
                 // HT3.13: tạm trú, tạm vắng. Đọc qua /api/v1/apartments/** ở trên.
                 .requestMatchers(HttpMethod.POST, "/api/v1/residents/*/registrations",
                         "/api/v1/registrations/*/end").hasRole("BQL")
+                // HT3.14: phương tiện. Đọc qua /api/v1/apartments/** ở trên.
+                .requestMatchers(HttpMethod.POST, "/api/v1/apartments/*/vehicles",
+                        "/api/v1/vehicles/*/remove").hasRole("BQL")
                 .anyRequest().denyAll();
             })
             .addFilterBefore(new BearerTokenFilter(tokens, users), UsernamePasswordAuthenticationFilter.class);
