@@ -23,6 +23,20 @@ Cột **Việc triển khai** dùng mã trong tab *Hoàn thiện Sprint 3* của
 | <a id="qd-01"></a>QĐ-01 | Báo cáo kỳ và CSV gồm gì? | Báo cáo kỳ có tổng phải thu, tổng đã thu, tổng còn nợ, số khoản theo 3 trạng thái; lọc theo căn, loại phí, trạng thái. CSV dùng đúng bộ lọc đang chọn, UTF-8 có BOM, cột `Kỳ, Căn hộ, Loại phí, Phải thu, Đã thu, Còn nợ, Trạng thái`. Tổng trên CSV phải khớp màn hình. | [BR-S3-12](business-rules.md#br-s3-12) | HT3.04 API, HT3.08 giao diện. |
 | <a id="qd-02"></a>QĐ-02 | Quản lý tài khoản làm đến đâu? | BQL tạo tài khoản (vai trò BQL hoặc Kế toán), đặt lại mật khẩu, khóa và mở khóa. Không xóa tài khoản, không tự khóa chính mình. Khóa tài khoản thì phiên đang mở bị thu hồi ngay. | [BR-S3-11](business-rules.md#br-s3-11) | HT3.06. |
 
+## Quyết định bổ sung · HT3.10
+
+Chốt ngày **12/12/2026** sau khi so bản demo với yêu cầu nghiệp vụ quản lý chung cư (thu phí, nhân khẩu, phương tiện, đóng góp). Hợp đồng API ở [bluemoon-api.md](bluemoon-api.md).
+
+| ID | Câu hỏi | Quyết định | Việc triển khai |
+| --- | --- | --- | --- |
+| <a id="qd-03"></a>QĐ-03 | Hồ sơ nhân khẩu cần những gì? | Thêm giới tính (`MALE`, `FEMALE`, `OTHER`), ngày sinh (từ 1900 đến hôm nay), số CCCD đúng 12 chữ số, quan hệ với chủ hộ (tối đa 40 ký tự) và ngày chuyển đến (mặc định hôm nay). Các trường đều không bắt buộc. CCCD là duy nhất trong số cư dân đang ở; trùng trả 409 `ID_NUMBER_EXISTS`. Giao diện chỉ hiện 4 số cuối CCCD. | HT3.11 cột DB, HT3.13 API và giao diện. |
+| <a id="qd-04"></a>QĐ-04 | Lịch sử biến động nhân khẩu ghi gì? | Hệ thống tự ghi khi chuyển đến, chuyển đi, đặt hoặc bỏ chủ hộ, sửa hồ sơ, khai báo và kết thúc tạm trú/tạm vắng. Chỉ thêm, không sửa, không xóa. Xem theo căn hộ, mới nhất trước. | HT3.11, HT3.13. |
+| <a id="qd-05"></a>QĐ-05 | Tạm trú, tạm vắng xử lý thế nào? | Chỉ BQL khai báo cho cư dân đang ở. Bắt buộc loại, ngày bắt đầu và lý do; ngày kết thúc có thể để trống. Hai khai báo cùng loại của một người không được trùng thời gian (409 `REGISTRATION_OVERLAP`). Kết thúc bằng cách ghi ngày kết thúc, không xóa. | HT3.11, HT3.13. |
+| <a id="qd-06"></a>QĐ-06 | Phương tiện và phí gửi xe? | BQL đăng ký xe máy, ô tô, xe đạp theo căn hộ. Biển số chuẩn hóa chữ hoa và duy nhất trong số xe đang gửi (409 `PLATE_EXISTS`); xe đạp không cần biển. Thôi gửi ghi ngày, không xóa. Cách tính `per_motor` và `per_car`: số xe đang gửi tại **ngày phát hành** × đơn giá. Căn không có xe không phát sinh khoản, được liệt kê ở mục bỏ qua của bản xem trước. | HT3.11, HT3.12, HT3.14. |
+| <a id="qd-07"></a>QĐ-07 | Phí thu hộ điện, nước? | Cách tính `per_unit`: chỉ số tiêu thụ trong kỳ × đơn giá, làm tròn HALF_UP về đồng. BQL hoặc Kế toán nhập chỉ số (không âm, tối đa 2 chữ số thập phân) cho từng căn trong phạm vi trước khi phát hành. Thiếu chỉ số thì không phát hành; chỉ số 0 thì bỏ qua căn đó. Sau khi phát hành, chỉ số bị khóa. Khoản phải thu lưu lại số lượng đã dùng. | HT3.11, HT3.12, HT3.16. |
+| <a id="qd-08"></a>QĐ-08 | Khoản đóng góp tự nguyện? | Tách khỏi phí bắt buộc. BQL mở và kết thúc đợt; Kế toán ghi nhận khoản đóng góp theo căn, có mã yêu cầu để gửi lại không bị ghi hai lần (409 `DUPLICATE_REQUEST`). Đợt đã kết thúc không ghi thêm. Không hủy khoản đóng góp trong bản nộp này. | HT3.11, HT3.12, HT3.16. |
+| <a id="qd-09"></a>QĐ-09 | Thống kê và đổi mật khẩu? | Trang thống kê cho cả hai vai trò: nhân khẩu theo giới tính và nhóm tuổi, tạm trú/tạm vắng đang hiệu lực, xe đang gửi, tỷ lệ đã thu theo kỳ (bỏ qua phiếu đã hủy), tổng đóng góp theo đợt. Người dùng tự đổi mật khẩu khi biết mật khẩu hiện tại; đổi xong mọi phiên bị thu hồi và phải đăng nhập lại. | HT3.14, HT3.15, HT3.17. |
+
 ## Ngoài phạm vi bản nộp
 
-Ghi rõ để người chấm không coi là thiếu sót: cổng cho cư dân, thanh toán online, hoàn tiền cho cư dân, mở lại kỳ đã đóng, bảng hộ gia đình tách khỏi căn hộ, nhiều tòa nhà, gửi email nhắc phí. Các mục này nằm trong phần "Ngoài MVP" của đề xuất ban đầu.
+Ghi rõ để người chấm không coi là thiếu sót: cổng cho cư dân, thanh toán online, hoàn tiền cho cư dân, mở lại kỳ đã đóng, bảng hộ gia đình tách khỏi căn hộ, nhiều tòa nhà, gửi email nhắc phí, xuất Excel (XLSX) và nhập dữ liệu từ Excel, nhật ký thao tác chung cho mọi màn hình, quản lý tầng. Các mục này nằm trong phần "Ngoài MVP" của đề xuất ban đầu.

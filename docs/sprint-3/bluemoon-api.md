@@ -1,0 +1,48 @@
+# Hợp đồng API nhóm chức năng bổ sung · HT3.10
+
+Áp dụng từ migration 12–13. Mọi API cần phiên đăng nhập (`Authorization: Bearer …`), thiếu hoặc hết phiên trả **401**, sai vai trò trả **403**. Thân yêu cầu là JSON; trường lạ bị từ chối với 400. Lỗi theo dạng chung `{ "code", "message", "field" }`. Ngày theo dạng `YYYY-MM-DD`, giờ Việt Nam; thời điểm theo UTC. Tiền là chuỗi số nguyên đồng ở các trường `…VndExact`. Quyết định nghiệp vụ ở [Decision Log](decision-log.md#qd-03).
+
+## Nhân khẩu (HT3.13)
+
+| Phương thức, đường dẫn | Vai trò | Ghi chú |
+| --- | --- | --- |
+| `POST /api/v1/apartments/{id}/residents` | BQL | Thêm các trường không bắt buộc `gender`, `dateOfBirth`, `idNumber`, `relationship`, `movedInOn`. |
+| `PATCH /api/v1/residents/{id}` | BQL | Sửa được `gender`, `dateOfBirth`, `idNumber`, `relationship`. |
+| `GET /api/v1/apartments/{id}/residents` | Cả hai | Mỗi cư dân trả thêm 5 trường trên (null khi chưa khai). |
+| `GET /api/v1/apartments/{id}/resident-events` | Cả hai | Lịch sử biến động: `id, residentId, residentName, eventType, occurredOn, detail, recordedAt`. |
+| `GET /api/v1/apartments/{id}/registrations` | Cả hai | Danh sách tạm trú/tạm vắng của căn. |
+| `POST /api/v1/residents/{id}/registrations` | BQL | `{ kind, startsOn, endsOn?, address?, reason }` → 201. `kind` là `TEMP_RESIDENCE` hoặc `TEMP_ABSENCE`. |
+| `POST /api/v1/registrations/{id}/end` | BQL | `{ endedOn }` → 200. |
+
+Mã lỗi: 400 sai dữ liệu; 404 `RESIDENT_NOT_FOUND`, `REGISTRATION_NOT_FOUND`; 409 `ID_NUMBER_EXISTS`, `RESIDENT_ALREADY_MOVED_OUT`, `REGISTRATION_OVERLAP`, `REGISTRATION_ALREADY_ENDED`.
+
+## Phương tiện và mật khẩu (HT3.14)
+
+| Phương thức, đường dẫn | Vai trò | Ghi chú |
+| --- | --- | --- |
+| `GET /api/v1/apartments/{id}/vehicles` | Cả hai | `id, apartmentId, vehicleType, plateNumber, description, status, registeredOn, removedOn`. |
+| `POST /api/v1/apartments/{id}/vehicles` | BQL | `{ vehicleType, plateNumber?, description?, registeredOn? }` → 201. Xe đạp không cần biển. |
+| `POST /api/v1/vehicles/{id}/remove` | BQL | `{ removedOn }` → 200, trạng thái `REMOVED`. |
+| `POST /api/v1/auth/password` | Mọi người đã đăng nhập | `{ currentPassword, newPassword }` → 204. Mật khẩu mới 12–72 byte. Thành công thì mọi phiên bị thu hồi. |
+
+Mã lỗi: 400 sai dữ liệu hoặc sai mật khẩu hiện tại (`field: currentPassword`); 404 `APARTMENT_NOT_FOUND`, `VEHICLE_NOT_FOUND`; 409 `PLATE_EXISTS`, `VEHICLE_ALREADY_REMOVED`.
+
+## Phí theo số lượng và quỹ đóng góp (HT3.12)
+
+Loại phí nhận thêm `calculationMethod` = `per_unit`, `per_motor`, `per_car`. Bản xem trước (`POST /api/v1/receivables/preview`) có thêm `items[].quantity` và danh sách `skipped[]` gồm `apartmentId, apartmentCode, reason` cho căn không phát sinh tiền. Phát hành khi không căn nào phát sinh tiền trả 409 `NOTHING_TO_ISSUE`. Khoản phải thu trả thêm `quantity`.
+
+| Phương thức, đường dẫn | Vai trò | Ghi chú |
+| --- | --- | --- |
+| `GET /api/v1/billing/periods/{p}/fees/{f}/readings` | Cả hai | Mỗi căn trong phạm vi: `apartmentId, apartmentCode, quantity` (chuỗi số hoặc null). |
+| `POST /api/v1/billing/periods/{p}/fees/{f}/readings` | Cả hai | `{ readings: [{ apartmentId, quantity }] }`, `quantity` là chuỗi số không âm, tối đa 2 chữ số thập phân. Trả lại danh sách đã lưu. |
+| `GET /api/v1/donations/campaigns` | Cả hai | `id, code, name, description, startsOn, endsOn, status, donationCount, apartmentCount, totalVndExact`. |
+| `POST /api/v1/donations/campaigns` | BQL | `{ code, name, description?, startsOn, endsOn? }` → 201. |
+| `POST /api/v1/donations/campaigns/{id}/close` | BQL | → 200, trạng thái `CLOSED`. |
+| `GET /api/v1/donations/campaigns/{id}/donations` | Cả hai | `id, campaignId, apartmentId, apartmentCode, amountVndExact, paymentMethod, contributorName, note, recordedAt`. |
+| `POST /api/v1/donations/campaigns/{id}/donations` | Kế toán | `{ apartmentId, amountVndExact, paymentMethod, contributorName?, note?, clientRequestId }` → 201. |
+
+Mã lỗi: 404 `PERIOD_FEE_NOT_FOUND`, `CAMPAIGN_NOT_FOUND`, `APARTMENT_NOT_FOUND`; 409 `NOT_METERED_FEE`, `ALREADY_ISSUED`, `PERIOD_CLOSED`, `CAMPAIGN_CODE_EXISTS`, `CAMPAIGN_CLOSED`, `DUPLICATE_REQUEST`.
+
+## Thống kê (HT3.15)
+
+`GET /api/v1/statistics/overview`, cả hai vai trò. Trả `asOf, apartmentCount, occupiedApartmentCount, residentCount`, các bảng đếm `residentsByGender` (`MALE, FEMALE, OTHER, UNKNOWN`), `residentsByAge` (`UNDER_18, FROM_18_TO_59, FROM_60, UNKNOWN`), `activeRegistrations`, `activeVehicles`, danh sách `collection[]` (`periodId, periodCode, status, receivableCount, dueVndExact, paidVndExact`, không tính phiếu đã hủy) và `donations[]` (`campaignId, code, name, status, donationCount, totalVndExact`).
