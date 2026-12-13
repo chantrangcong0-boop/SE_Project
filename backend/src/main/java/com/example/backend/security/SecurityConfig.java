@@ -108,6 +108,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/donations/campaigns", "/api/v1/donations/campaigns/*/close")
                     .hasRole("BQL")
                 .requestMatchers(HttpMethod.POST, "/api/v1/donations/campaigns/*/donations").hasRole("ACCOUNTANT")
+                // HT3.15: thống kê tổng hợp.
+                .requestMatchers(HttpMethod.GET, "/api/v1/statistics/overview").hasAnyRole("BQL", "ACCOUNTANT")
                 .requestMatchers(HttpMethod.GET, "/api/v1/reports/periods/*",
                         "/api/v1/reports/periods/*/export.csv")
                     .hasAnyRole("BQL", "ACCOUNTANT")
