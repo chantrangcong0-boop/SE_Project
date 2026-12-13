@@ -2,6 +2,7 @@ package com.example.backend.apartment;
 
 import java.time.LocalDate;
 import java.sql.SQLException;
+import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -16,19 +17,30 @@ import tools.jackson.databind.JsonNode;
 @Service
 public class ResidentService {
 
+    private static final Set<String> PROFILE_FIELDS = Set.of(
+            "gender", "dateOfBirth", "idNumber", "relationship");
+    private static final Set<String> GENDERS = Set.of(
+            "MALE", "FEMALE", "OTHER");
+
     private final ApartmentRepository apartments;
     private final ResidentRepository residents;
+    private final ResidentEventLog events;
 
     public ResidentService(
             ApartmentRepository apartments,
-            ResidentRepository residents) {
+            ResidentRepository residents,
+            ResidentEventLog events) {
         this.apartments = apartments;
         this.residents = residents;
+        this.events = events;
     }
 
     @Transactional
-    public ResidentDto create(long apartmentId, JsonNode body) {
-        validateBody(body, Set.of("fullName", "phone", "isHead"));
+    public ResidentDto create(long apartmentId, JsonNode body,
+                              long actorId) {
+        validateBody(body, Set.of("fullName", "phone", "isHead",
+                "gender", "dateOfBirth", "idNumber", "relationship",
+                "movedInOn"));
 
         lockApartment(apartmentId);
 
@@ -42,15 +54,34 @@ public class ResidentService {
             throw headConflict();
         }
 
+        Profile profile = readProfile(body, null);
+        LocalDate movedInOn = body.has("movedInOn")
+                && !body.get("movedInOn").isNull()
+                ? readDate(body.get("movedInOn"), "movedInOn",
+                        "Ngày chuyển đến")
+                : events.today();
+        requireUniqueIdNumber(profile.idNumber(), null);
+
         Resident resident = new Resident(
                 apartmentId, fullName, phone, head);
+        resident.setProfile(profile.gender(), profile.dateOfBirth(),
+                profile.idNumber(), profile.relationship());
+        resident.setMovedInOn(movedInOn);
 
-        return save(resident);
+        ResidentDto saved = save(resident);
+        events.record(resident, "MOVED_IN", movedInOn, null, actorId);
+        if (head) {
+            events.record(resident, "HEAD_ASSIGNED", events.today(),
+                    null, actorId);
+        }
+        return saved;
     }
 
     @Transactional
-    public ResidentDto update(long residentId, JsonNode body) {
-        validateBody(body, Set.of("fullName", "phone", "isHead"));
+    public ResidentDto update(long residentId, JsonNode body,
+                              long actorId) {
+        validateBody(body, Set.of("fullName", "phone", "isHead",
+                "gender", "dateOfBirth", "idNumber", "relationship"));
 
         if (body.isEmpty()) {
             throw ApiException.validation(
@@ -86,15 +117,39 @@ public class ResidentService {
             throw headConflict();
         }
 
+        Profile profile = readProfile(body, resident);
+        requireUniqueIdNumber(profile.idNumber(), resident.getId());
+
+        boolean profileChanged = !Objects.equals(fullName,
+                resident.getFullName())
+                || !Objects.equals(phone, resident.getPhone())
+                || !profile.equals(new Profile(resident.getGender(),
+                        resident.getDateOfBirth(), resident.getIdNumber(),
+                        resident.getRelationship()));
+        boolean headChanged = head != resident.isHead();
+
         resident.setFullName(fullName);
         resident.setPhone(phone);
         resident.setHead(head);
+        resident.setProfile(profile.gender(), profile.dateOfBirth(),
+                profile.idNumber(), profile.relationship());
 
-        return save(resident);
+        ResidentDto saved = save(resident);
+        if (profileChanged) {
+            events.record(resident, "PROFILE_UPDATED", events.today(),
+                    null, actorId);
+        }
+        if (headChanged) {
+            events.record(resident,
+                    head ? "HEAD_ASSIGNED" : "HEAD_REMOVED",
+                    events.today(), null, actorId);
+        }
+        return saved;
     }
 
     @Transactional
-    public ResidentDto moveOut(long residentId, JsonNode body) {
+    public ResidentDto moveOut(long residentId, JsonNode body,
+                               long actorId) {
         validateBody(body, Set.of("movedOutOn"));
 
         JsonNode value = body.get("movedOutOn");
@@ -129,7 +184,9 @@ public class ResidentService {
 
         resident.moveOut(movedOutOn);
 
-        return save(resident);
+        ResidentDto saved = save(resident);
+        events.record(resident, "MOVED_OUT", movedOutOn, null, actorId);
+        return saved;
     }
 
     private void lockApartment(long apartmentId) {
@@ -159,6 +216,15 @@ public class ResidentService {
                                 java.util.Locale.ROOT)
                             .contains("uq_residents_active_head")) {
                     throw headConflict();
+                }
+                if (sql.getMessage() != null
+                        && sql.getMessage().toLowerCase(
+                                java.util.Locale.ROOT)
+                            .contains("uq_residents_active_id_number")) {
+                    throw new ApiException(HttpStatus.CONFLICT,
+                            "ID_NUMBER_EXISTS",
+                            "Số CCCD đã thuộc một cư dân đang ở.",
+                            "idNumber");
                 }
             }
             throw ex;
@@ -217,6 +283,95 @@ public class ResidentService {
 
         return phone.isEmpty() ? null : phone;
     }
+
+    private Profile readProfile(JsonNode body, Resident current) {
+        String gender = current == null ? null : current.getGender();
+        LocalDate dateOfBirth = current == null
+                ? null : current.getDateOfBirth();
+        String idNumber = current == null ? null : current.getIdNumber();
+        String relationship = current == null
+                ? null : current.getRelationship();
+
+        if (body.has("gender")) {
+            JsonNode value = body.get("gender");
+            if (value.isNull()) {
+                gender = null;
+            } else if (!value.isString()
+                    || !GENDERS.contains(value.asString())) {
+                throw ApiException.validation("gender",
+                        "Giới tính phải là MALE, FEMALE hoặc OTHER.");
+            } else {
+                gender = value.asString();
+            }
+        }
+        if (body.has("dateOfBirth")) {
+            JsonNode value = body.get("dateOfBirth");
+            dateOfBirth = value.isNull() ? null
+                    : readDate(value, "dateOfBirth", "Ngày sinh");
+            if (dateOfBirth != null && (dateOfBirth.isAfter(events.today())
+                    || dateOfBirth.getYear() < 1900)) {
+                throw ApiException.validation("dateOfBirth",
+                        "Ngày sinh phải từ năm 1900 đến hôm nay.");
+            }
+        }
+        if (body.has("idNumber")) {
+            JsonNode value = body.get("idNumber");
+            if (value.isNull()
+                    || (value.isString() && value.asString().isBlank())) {
+                idNumber = null;
+            } else if (!value.isString()
+                    || !value.asString().strip().matches("[0-9]{12}")) {
+                throw ApiException.validation("idNumber",
+                        "Số CCCD gồm đúng 12 chữ số.");
+            } else {
+                idNumber = value.asString().strip();
+            }
+        }
+        if (body.has("relationship")) {
+            JsonNode value = body.get("relationship");
+            if (value.isNull()) {
+                relationship = null;
+            } else if (!value.isString()
+                    || value.asString().strip().length() > 40) {
+                throw ApiException.validation("relationship",
+                        "Quan hệ với chủ hộ tối đa 40 ký tự.");
+            } else {
+                String text = value.asString().strip();
+                relationship = text.isEmpty() ? null : text;
+            }
+        }
+        return new Profile(gender, dateOfBirth, idNumber, relationship);
+    }
+
+    static LocalDate readDate(JsonNode value, String field, String label) {
+        String message = label + " phải có định dạng YYYY-MM-DD.";
+        if (value == null || !value.isString()) {
+            throw ApiException.validation(field, message);
+        }
+        try {
+            LocalDate date = LocalDate.parse(value.asString());
+            if (!date.toString().equals(value.asString())
+                    || date.getYear() < 1000 || date.getYear() > 9999) {
+                throw ApiException.validation(field, message);
+            }
+            return date;
+        } catch (java.time.format.DateTimeParseException ex) {
+            throw ApiException.validation(field, message);
+        }
+    }
+
+    private void requireUniqueIdNumber(String idNumber, Long residentId) {
+        if (idNumber != null
+                && residents.countActiveByIdNumber(idNumber,
+                        residentId == null ? -1L : residentId) > 0) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "ID_NUMBER_EXISTS",
+                    "Số CCCD đã thuộc một cư dân đang ở.", "idNumber");
+        }
+    }
+
+    private record Profile(String gender, LocalDate dateOfBirth,
+                           String idNumber, String relationship) { }
 
     private boolean readBoolean(JsonNode value) {
         if (value == null || !value.isBoolean()) {

@@ -7,23 +7,31 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.nio.file.Path;
 import java.util.Map;
+import javax.sql.DataSource;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest
+// HT3.13: DB riêng có bảng của migration 12 (lịch sử biến động, tạm trú/tạm vắng).
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:ht313-residents;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ResidentApiTest {
 
     private static final String PASSWORD =
@@ -36,9 +44,20 @@ class ResidentApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder passwords;
     @Autowired JsonMapper mapper;
+    @Autowired DataSource dataSource;
+
+    @BeforeAll
+    void migrate() {
+        new ResourceDatabasePopulator(
+                new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
+                new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")))
+                .execute(dataSource);
+    }
 
     @BeforeEach
     void seed() {
+        jdbc.update("DELETE FROM resident_registrations");
+        jdbc.update("DELETE FROM resident_events");
         jdbc.update("DELETE FROM residents");
         jdbc.update("DELETE FROM apartments");
         jdbc.update("DELETE FROM app_users");

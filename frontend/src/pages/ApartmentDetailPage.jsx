@@ -5,6 +5,8 @@ import { ApartmentDebt } from '../components/ApartmentDebt.jsx'
 import { DetailSkeleton, EmptyState, ErrorState } from '../components/AsyncState.jsx'
 import { Icon } from '../components/Icon.jsx'
 import { ResidentList } from '../components/ResidentList.jsx'
+import { ResidentRecords } from '../components/ResidentRecords.jsx'
+import { dataSourceInfo } from '../data/apartmentDataSource.js'
 
 const areaFormatter = new Intl.NumberFormat('vi-VN', {
   minimumFractionDigits: 0,
@@ -209,6 +211,11 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
 />
           </section>
           {billingEnabled && <ApartmentDebt apartmentId={apartmentId} />}
+
+          {dataSourceInfo.mode === 'api' && (
+            <ResidentRecords apartmentId={apartmentId} residents={state.residents}
+              canManage={canManage} revision={reloadKey} />
+          )}
         </>
       )}
     </div>

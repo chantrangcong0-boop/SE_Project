@@ -1,0 +1,167 @@
+package com.example.backend.apartment;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.file.Path;
+import javax.sql.DataSource;
+import com.example.backend.auth.AppUserRepository;
+import com.example.backend.auth.UserDto;
+import com.example.backend.security.TokenStore;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.json.JsonMapper;
+
+/** HT3.13: hồ sơ nhân khẩu, tạm trú/tạm vắng, lịch sử biến động. */
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:ht313-residents;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class ResidentRecordsApiTest {
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired DataSource dataSource;
+    @Autowired AppUserRepository users;
+    @Autowired TokenStore tokens;
+    @Autowired JsonMapper mapper;
+
+    @BeforeAll
+    void migrate() {
+        new ResourceDatabasePopulator(
+                new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
+                new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")))
+                .execute(dataSource);
+    }
+
+    @BeforeEach
+    void seed() {
+        jdbc.update("DELETE FROM resident_registrations");
+        jdbc.update("DELETE FROM resident_events");
+        jdbc.update("DELETE FROM residents");
+        jdbc.update("DELETE FROM apartments");
+        jdbc.update("DELETE FROM app_users");
+        jdbc.update("INSERT INTO app_users(id,username,password_hash,role_code) VALUES "
+                + "(1,'records_bql','unused','BQL'),(2,'records_kt','unused','ACCOUNTANT')");
+        jdbc.update("INSERT INTO apartments(id,code,area_m2) VALUES (101,'A101',70),(102,'A102',60)");
+        jdbc.update("INSERT INTO residents(id,apartment_id,full_name,is_head,status) VALUES "
+                + "(1001,101,'Resident A',TRUE,'ACTIVE')");
+    }
+
+    @Test
+    void createStoresProfileAndMovedInEvent() throws Exception {
+        String body = """
+                {"fullName":"Nguyễn Văn B","phone":null,"isHead":false,"gender":"MALE",
+                 "dateOfBirth":"1990-05-20","idNumber":"001090000001","relationship":"Con",
+                 "movedInOn":"2026-12-01"}
+                """;
+        long id = idOf(write(post("/api/v1/apartments/101/residents"), body, 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.gender").value("MALE"))
+                .andExpect(jsonPath("$.dateOfBirth").value("1990-05-20"))
+                .andExpect(jsonPath("$.idNumber").value("001090000001"))
+                .andExpect(jsonPath("$.relationship").value("Con"))
+                .andExpect(jsonPath("$.movedInOn").value("2026-12-01")));
+        mvc.perform(get("/api/v1/apartments/101/resident-events").header("Authorization", bearer(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].residentId").value(id))
+                .andExpect(jsonPath("$[0].eventType").value("MOVED_IN"))
+                .andExpect(jsonPath("$[0].occurredOn").value("2026-12-01"));
+    }
+
+    @Test
+    void validatesProfileFieldsAndUniqueIdNumber() throws Exception {
+        String base = "{\"fullName\":\"X\",\"isHead\":false,";
+        write(post("/api/v1/apartments/101/residents"), base + "\"gender\":\"M\"}", 1)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("gender"));
+        write(post("/api/v1/apartments/101/residents"), base + "\"idNumber\":\"12345\"}", 1)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("idNumber"));
+        write(post("/api/v1/apartments/101/residents"), base + "\"dateOfBirth\":\"2999-01-01\"}", 1)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("dateOfBirth"));
+        write(post("/api/v1/apartments/101/residents"), base + "\"idNumber\":\"001090000009\"}", 1)
+                .andExpect(status().isCreated());
+        write(post("/api/v1/apartments/102/residents"), base + "\"idNumber\":\"001090000009\"}", 1)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ID_NUMBER_EXISTS"));
+    }
+
+    @Test
+    void headChangeProfileUpdateAndMoveOutAreRecorded() throws Exception {
+        write(patch("/api/v1/residents/1001"), "{\"isHead\":false}", 1).andExpect(status().isOk());
+        write(patch("/api/v1/residents/1001"), "{\"relationship\":\"Chủ hộ cũ\"}", 1).andExpect(status().isOk());
+        write(post("/api/v1/residents/1001/move-out"), "{\"movedOutOn\":\"2026-12-10\"}", 1)
+                .andExpect(status().isOk());
+        assertEquals(java.util.List.of("HEAD_REMOVED", "MOVED_OUT", "PROFILE_UPDATED"), jdbc.queryForList(
+                "SELECT event_type FROM resident_events WHERE resident_id=1001 ORDER BY event_type", String.class));
+    }
+
+    @Test
+    void temporaryAbsenceLifecycle() throws Exception {
+        String body = """
+                {"kind":"TEMP_ABSENCE","startsOn":"2026-12-01","endsOn":"2027-01-31",
+                 "address":"Đà Nẵng","reason":"Công tác"}
+                """;
+        long id = idOf(write(post("/api/v1/residents/1001/registrations"), body, 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kind").value("TEMP_ABSENCE"))
+                .andExpect(jsonPath("$.residentName").value("Resident A")));
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2027-01-15\",\"reason\":\"Trùng\"}", 1)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REGISTRATION_OVERLAP"));
+        write(post("/api/v1/registrations/" + id + "/end"), "{\"endedOn\":\"2026-11-01\"}", 1)
+                .andExpect(status().isBadRequest());
+        write(post("/api/v1/registrations/" + id + "/end"), "{\"endedOn\":\"2026-12-20\"}", 1)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.endsOn").value("2026-12-20"));
+        write(post("/api/v1/registrations/" + id + "/end"), "{\"endedOn\":\"2026-12-25\"}", 1)
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/apartments/101/registrations").header("Authorization", bearer(2)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void registrationRequiresReasonKindAndBqlRole() throws Exception {
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"OTHER\",\"startsOn\":\"2026-12-01\",\"reason\":\"x\"}", 1)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("kind"));
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-01\"}", 1)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("reason"));
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"x\"}", 2)
+                .andExpect(status().isForbidden());
+        write(post("/api/v1/residents/9999/registrations"),
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"x\"}", 1)
+                .andExpect(status().isNotFound());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM resident_registrations", Integer.class));
+    }
+
+    private ResultActions write(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
+            String body, long userId) throws Exception {
+        return mvc.perform(request.header("Authorization", bearer(userId))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private long idOf(ResultActions result) throws Exception {
+        return mapper.readTree(result.andReturn().getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    private String bearer(long id) {
+        var user = users.findById(id).orElseThrow();
+        return "Bearer " + tokens.issue(new UserDto(id, user.getUsername(), user.getRoleCode()),
+                user.getSessionChangedAt()).value();
+    }
+}
