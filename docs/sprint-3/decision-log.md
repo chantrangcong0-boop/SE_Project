@@ -25,7 +25,7 @@ Cột **Việc triển khai** dùng mã trong tab *Hoàn thiện Sprint 3* của
 
 ## Quyết định bổ sung · HT3.10
 
-Chốt ngày **12/12/2026** sau khi so bản demo với yêu cầu nghiệp vụ quản lý chung cư (thu phí, nhân khẩu, phương tiện, đóng góp). Hợp đồng API ở [bluemoon-api.md](bluemoon-api.md).
+Chốt ngày **12/12/2026** sau khi so bản demo với yêu cầu nghiệp vụ quản lý chung cư (thu phí, nhân khẩu, phương tiện, đóng góp). Hợp đồng API ở [bluemoon-api.md](bluemoon-api.md), ca kiểm ở [bluemoon-test-cases.md](bluemoon-test-cases.md).
 
 | ID | Câu hỏi | Quyết định | Việc triển khai |
 | --- | --- | --- | --- |
