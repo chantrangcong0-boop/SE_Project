@@ -4,7 +4,9 @@ const id = (value) => Number.isSafeInteger(value) && value > 0
 const number = (value) => Number.isFinite(value) && value >= 0
 const text = (value) => typeof value === 'string' && value.length > 0
 const list = (value, matches) => Array.isArray(value) && value.every(matches)
-const method = (value) => value === 'fixed' || value === 'per_m2'
+// HT3.12: thêm per_unit (theo chỉ số), per_motor và per_car (theo số xe đang gửi).
+const method = (value) => ['fixed', 'per_m2', 'per_unit', 'per_motor', 'per_car'].includes(value)
+const quantity = (value) => value == null || (Number.isFinite(value) && value > 0)
 const exactMoney = (value) => typeof value === 'string' && /^\d{1,30}$/.test(value)
 const day = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
@@ -20,7 +22,7 @@ const period = (row) => id(row?.id) && text(row.periodCode) && day(row.startsOn)
   && ['OPEN', 'CLOSED'].includes(row.status) && text(row.scopeVersion)
   && list(row.fees, (item) => fee(item) && typeof item.issued === 'boolean' && list(item.targets, apartment))
 const item = (row) => id(row?.apartmentId) && text(row.apartmentCode)
-  && area(row.areaM2) && exactMoney(row.amountVndExact)
+  && area(row.areaM2) && quantity(row.quantity) && exactMoney(row.amountVndExact)
 const selection = (row) => id(row?.periodId) && text(row.periodCode) && id(row.feeTypeId)
   && text(row.feeCode) && method(row.calculationMethod) && id(row.rateId) && number(row.unitPriceVnd)
 const received = (row) => id(row?.id) && selection(row) && item(row)
@@ -28,6 +30,8 @@ const received = (row) => id(row?.id) && selection(row) && item(row)
 const preview = (row) => selection(row) && day(row.rateDate) && exactMoney(row.totalVndExact)
   && text(row.previewKey) && list(row.items, item)
   && list(row.issues, (issue) => id(issue?.apartmentId) && text(issue.apartmentCode) && text(issue.message))
+  && (row.skipped === undefined
+    || list(row.skipped, (skip) => id(skip?.apartmentId) && text(skip.apartmentCode) && text(skip.reason)))
 // Payment balances and the record-payment reply (docs/sprint-3/payment-api.md, payment-read-api.md; v0).
 // Money is shown from these strings, so a reply whose numbers contradict each other is rejected instead of rendered.
 const paidStatus = (paid, remaining) => paid === 0n ? 'UNPAID' : remaining === 0n ? 'PAID' : 'PARTIALLY_PAID'

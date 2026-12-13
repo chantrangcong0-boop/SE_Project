@@ -101,6 +101,13 @@ public class SecurityConfig {
                     .hasRole("ACCOUNTANT")
                 .requestMatchers(HttpMethod.POST, "/api/v1/receivables/preview", "/api/v1/receivables/issue")
                     .hasAnyRole("BQL", "ACCOUNTANT")
+                // HT3.12: chỉ số thu hộ (cả hai vai trò nhập), đợt đóng góp (BQL mở/đóng, kế toán ghi nhận).
+                .requestMatchers("/api/v1/billing/periods/*/fees/*/readings").hasAnyRole("BQL", "ACCOUNTANT")
+                .requestMatchers(HttpMethod.GET, "/api/v1/donations/campaigns", "/api/v1/donations/campaigns/*/donations")
+                    .hasAnyRole("BQL", "ACCOUNTANT")
+                .requestMatchers(HttpMethod.POST, "/api/v1/donations/campaigns", "/api/v1/donations/campaigns/*/close")
+                    .hasRole("BQL")
+                .requestMatchers(HttpMethod.POST, "/api/v1/donations/campaigns/*/donations").hasRole("ACCOUNTANT")
                 .requestMatchers(HttpMethod.GET, "/api/v1/reports/periods/*",
                         "/api/v1/reports/periods/*/export.csv")
                     .hasAnyRole("BQL", "ACCOUNTANT")

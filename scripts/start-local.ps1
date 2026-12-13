@@ -188,7 +188,7 @@ GRANT INSERT ON $database.resident_events TO $grant;
 GRANT INSERT, UPDATE ON $database.vehicles TO $grant;
 GRANT INSERT, UPDATE ON $database.donation_campaigns TO $grant;
 GRANT INSERT ON $database.donations TO $grant;
-GRANT INSERT, UPDATE ON $database.utility_readings TO $grant;
+GRANT INSERT, UPDATE, DELETE ON $database.utility_readings TO $grant;
 "@
 $credential = $applicationCredential
 $null = Invoke-LocalSql "SELECT COUNT(*) FROM $database.apartments;"

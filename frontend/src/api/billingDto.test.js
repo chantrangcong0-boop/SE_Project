@@ -111,3 +111,18 @@ test('closing a period accepts only a CLOSED reply to a POST', () => {
   }
   assert.throws(() => parseBillingResponse(path, reply, 'GET'), { code: 'INVALID_RESPONSE' })
 })
+
+test('HT3.12: chấp nhận cách tính theo số lượng, cột quantity và danh sách skipped', () => {
+  const preview = {
+    periodId: 1, periodCode: '2026-12', feeTypeId: 3, feeCode: 'GUI-XE-MAY', calculationMethod: 'per_motor',
+    rateId: 3, unitPriceVnd: 70000, rateDate: '2026-12-12', totalVndExact: '140000', previewKey: 'a'.repeat(64),
+    items: [{ apartmentId: 101, apartmentCode: 'A101', areaM2: null, quantity: 2, amountVndExact: '140000' }],
+    issues: [], skipped: [{ apartmentId: 102, apartmentCode: 'A102', reason: 'Không có xe đang gửi.' }],
+  }
+  assert.deepEqual(parseBillingResponse('/api/v1/receivables/preview', preview, 'POST'), preview)
+  for (const value of [{ ...preview, calculationMethod: 'per_truck' },
+    { ...preview, items: [{ ...preview.items[0], quantity: 0 }] },
+    { ...preview, skipped: [{ apartmentId: 102 }] }]) {
+    assert.throws(() => parseBillingResponse('/api/v1/receivables/preview', value, 'POST'), { code: 'INVALID_RESPONSE' })
+  }
+})

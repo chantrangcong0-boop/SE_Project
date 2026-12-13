@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -43,7 +44,8 @@ class PermissionMatrixTest {
     record Route(String id, String method, String path, String body, int bql, int accountant) {
         @Override public String toString() { return id; }
     }
-    private static final List<String> TABLES = List.of("vehicles", "resident_registrations", "resident_events",
+    private static final List<String> TABLES = List.of("donations", "donation_campaigns", "utility_readings",
+            "vehicles", "resident_registrations", "resident_events",
             "payment_voids", "receivable_payments", "receivables", "billing_targets",
             "billing_period_fees", "billing_periods", "fee_rates", "fee_types", "residents", "apartments", "app_users");
     @Autowired MockMvc mvc;
@@ -57,7 +59,8 @@ class PermissionMatrixTest {
     @BeforeAll
     void migrateIsolatedH2() {
         new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
-                new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")))
+                new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
+                new ClassPathResource("h2/ht3-billing-alter.sql"))
                 .execute(dataSource);
         // H2 shape of migrations 08 and 10; this does not claim MySQL grants/locking coverage.
         jdbc.execute("ALTER TABLE billing_periods ADD closed_at_utc DATETIME(6)");
@@ -110,8 +113,19 @@ class PermissionMatrixTest {
                 INSERT INTO billing_periods(id,period_code,starts_on,ends_before,status)
                 VALUES (1,'2026-10','2026-10-01','2026-11-01','OPEN'),(2,'2026-11','2026-11-01','2026-12-01','OPEN')
                 """);
-        jdbc.update("INSERT INTO billing_period_fees VALUES (1,1),(2,1)");
-        jdbc.update("INSERT INTO billing_targets VALUES (1,1,101),(2,1,101)");
+        // HT3.12: kỳ 3 có phí điện tính theo chỉ số; đợt đóng góp 51 đang mở.
+        jdbc.update("INSERT INTO fee_types(id,code,name,calculation_method) VALUES (2,'DIEN','Điện','per_unit')");
+        jdbc.update("INSERT INTO fee_rates(id,fee_type_id,unit_price_vnd,effective_from) VALUES (2,2,3500,'2000-01-01')");
+        jdbc.update("""
+                INSERT INTO billing_periods(id,period_code,starts_on,ends_before,status)
+                VALUES (3,'2026-12','2026-12-01','2027-01-01','OPEN')
+                """);
+        jdbc.update("INSERT INTO billing_period_fees VALUES (1,1),(2,1),(3,2)");
+        jdbc.update("INSERT INTO billing_targets VALUES (1,1,101),(2,1,101),(3,2,101)");
+        jdbc.update("""
+                INSERT INTO donation_campaigns(id,code,name,starts_on,status,created_by,created_at_utc)
+                VALUES (51,'MATRIX-QUY','Synthetic campaign','2026-12-01','OPEN',1,'2026-12-01 08:00:00')
+                """);
         jdbc.update("""
                 INSERT INTO receivables(id,billing_period_id,fee_type_id,apartment_id,fee_rate_id,
                     calculation_method,area_m2,unit_price_vnd,amount_vnd,issued_at_utc,issued_by,status)
@@ -216,6 +230,26 @@ class PermissionMatrixTest {
     @MethodSource("vehiclesAndPassword")
     void vehiclesAndOwnPassword(Route route, Actor actor) throws Exception { execute(route, actor); }
 
+    @ParameterizedTest(name = "{0} / {1}")
+    @MethodSource("readingsAndDonations")
+    void utilityReadingsAndDonations(Route route, Actor actor) throws Exception { execute(route, actor); }
+
+    static Stream<Arguments> readingsAndDonations() {
+        return cross(List.of(
+            new Route("READING-LIST", "GET", "/api/v1/billing/periods/3/fees/2/readings", null, 200, 200),
+            new Route("READING-SAVE", "POST", "/api/v1/billing/periods/3/fees/2/readings",
+                    "{\"readings\":[{\"apartmentId\":101,\"quantity\":\"120.5\"}]}", 200, 200),
+            new Route("CAMPAIGN-LIST", "GET", "/api/v1/donations/campaigns", null, 200, 200),
+            new Route("CAMPAIGN-CREATE", "POST", "/api/v1/donations/campaigns",
+                    "{\"code\":\"MATRIX-NEW\",\"name\":\"Synthetic\",\"startsOn\":\"2026-12-01\"}", 201, 403),
+            new Route("CAMPAIGN-CLOSE", "POST", "/api/v1/donations/campaigns/51/close", null, 200, 403),
+            new Route("DONATION-LIST", "GET", "/api/v1/donations/campaigns/51/donations", null, 200, 200),
+            new Route("DONATION-CREATE", "POST", "/api/v1/donations/campaigns/51/donations",
+                    "{\"apartmentId\":101,\"amountVndExact\":\"200000\",\"paymentMethod\":\"CASH\",\"clientRequestId\":\"matrix-don-1\"}",
+                    403, 201)
+        ));
+    }
+
     static Stream<Arguments> vehiclesAndPassword() {
         return cross(List.of(
             new Route("VEHICLE-LIST", "GET", "/api/v1/apartments/101/vehicles", null, 200, 200),
@@ -264,7 +298,8 @@ class PermissionMatrixTest {
     private Map<String, List<Map<String, Object>>> snapshot() {
         Map<String, List<Map<String, Object>>> result = new LinkedHashMap<>();
         for (String table : TABLES) {
-            String order = table.equals("billing_targets") ? "billing_period_id,fee_type_id,apartment_id"
+            String order = table.equals("billing_targets") || table.equals("utility_readings")
+                    ? "billing_period_id,fee_type_id,apartment_id"
                     : table.equals("billing_period_fees") ? "billing_period_id,fee_type_id"
                     : table.equals("payment_voids") ? "payment_id" : "id";
             result.put(table, jdbc.queryForList("SELECT * FROM " + table + " ORDER BY " + order));

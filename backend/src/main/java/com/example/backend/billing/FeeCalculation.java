@@ -17,6 +17,25 @@ final class FeeCalculation {
 
     private FeeCalculation() { }
 
+    /** HT3.12: per_unit (thu hộ theo chỉ số), per_motor và per_car (số xe đang gửi). */
+    static boolean usesQuantity(String method) {
+        return "per_unit".equals(method) || "per_motor".equals(method) || "per_car".equals(method);
+    }
+
+    static BigDecimal quantityAmount(BigDecimal unitPrice, BigDecimal quantity) {
+        if (unitPrice == null || unitPrice.signum() <= 0) {
+            throw ApiException.validation("unitPriceVnd", "Đơn giá phải lớn hơn 0.");
+        }
+        if (quantity == null || quantity.signum() <= 0) {
+            throw ApiException.validation("quantity", "Số lượng tính phí phải lớn hơn 0.");
+        }
+        BigDecimal rounded = quantity.multiply(unitPrice).setScale(0, RoundingMode.HALF_UP);
+        if (rounded.signum() == 0) {
+            throw ApiException.validation("amountVnd", "Số tiền sau làm tròn phải lớn hơn 0.");
+        }
+        return rounded;
+    }
+
     static BigDecimal amount(String method, BigDecimal unitPrice, BigDecimal area) {
         if (unitPrice == null || unitPrice.signum() <= 0) {
             throw ApiException.validation("unitPriceVnd", "Đơn giá phải lớn hơn 0.");

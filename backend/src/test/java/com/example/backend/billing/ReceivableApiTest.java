@@ -28,6 +28,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.MediaType;
@@ -55,16 +56,9 @@ class ReceivableApiTest {
     @BeforeAll
     void migrate() {
         var migration = new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql"));
-        new ResourceDatabasePopulator(migration).execute(dataSource);
-        // H2 equivalent of the HT3.02 snapshot constraint.
-        jdbc.execute("ALTER TABLE receivables DROP CONSTRAINT ck_receivables_snapshot");
-        jdbc.execute("""
-                ALTER TABLE receivables ADD CONSTRAINT ck_receivables_snapshot CHECK (
-                    unit_price_vnd > 0 AND amount_vnd > 0 AND (
-                        (calculation_method = 'fixed' AND area_m2 IS NULL AND amount_vnd = unit_price_vnd)
-                        OR (calculation_method = 'per_m2' AND area_m2 IS NOT NULL AND area_m2 > 0
-                            AND amount_vnd = ROUND(area_m2 * unit_price_vnd, 0))))
-                """);
+        // Ràng buộc snapshot bản H2 (HT3.02) và phần thu phí của migration 13 (HT3.12).
+        new ResourceDatabasePopulator(migration, new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
+                new ClassPathResource("h2/ht3-billing-alter.sql")).execute(dataSource);
     }
 
     @BeforeEach
