@@ -195,7 +195,7 @@ export function ResidentList({
   function renderResidents(items, movedOut = false) {
     if (items.length === 0) {
       return (
-        <p>
+        <p className="card-empty">
           {movedOut
             ? 'Chưa có cư dân chuyển đi.'
             : 'Không có cư dân đang ở.'}
@@ -205,8 +205,29 @@ export function ResidentList({
 
     return (
       <ul className="resident-list" role="list">
-        {items.map((resident) => (
-          <li className="resident-row" key={resident.id}>
+        {items.map((resident) => {
+          const profile = [
+            genderLabels[resident.gender],
+            resident.dateOfBirth &&
+              'Sinh ' + dayLabel(resident.dateOfBirth),
+            resident.relationship,
+            resident.phone && 'SĐT: ' + resident.phone,
+          ].filter(Boolean).join(' · ')
+
+          const timeline = [
+            resident.idNumber &&
+              'CCCD: ' + maskedIdNumber(resident.idNumber),
+            resident.movedInOn &&
+              'Chuyển đến: ' + dayLabel(resident.movedInOn),
+            movedOut && resident.movedOutOn &&
+              'Chuyển đi: ' + dayLabel(resident.movedOutOn),
+          ].filter(Boolean).join(' · ')
+
+          return (
+          <li
+            className={'resident-row' + (movedOut ? ' resident-row--moved-out' : '')}
+            key={resident.id}
+          >
             <span
               className="resident-avatar"
               aria-hidden="true"
@@ -215,57 +236,36 @@ export function ResidentList({
                 .charAt(0).toUpperCase()}
             </span>
 
-            <div>
-              <strong className="resident-name">
-                {resident.fullName}
-              </strong>
+            <div className="resident-main">
+              <div className="resident-title">
+                <strong className="resident-name">
+                  {resident.fullName}
+                </strong>
 
-              {resident.isHead && (
-                <p>
-                  <strong>
+                {resident.isHead && (
+                  <span className="resident-badge">
                     {movedOut
                       ? 'Chủ hộ trước đây'
                       : 'Chủ hộ'}
-                  </strong>
-                </p>
+                  </span>
+                )}
+
+                <span className="resident-id">
+                  #{resident.id}
+                </span>
+              </div>
+
+              {profile && (
+                <p className="resident-meta">{profile}</p>
               )}
 
-              {resident.phone && (
-                <p>SĐT: {resident.phone}</p>
+              {timeline && (
+                <p className="resident-meta">{timeline}</p>
               )}
-
-              {(resident.gender || resident.dateOfBirth ||
-                resident.relationship) && (
-                <p>
-                  {[
-                    genderLabels[resident.gender],
-                    resident.dateOfBirth &&
-                      'Sinh ' + dayLabel(resident.dateOfBirth),
-                    resident.relationship,
-                  ].filter(Boolean).join(' · ')}
-                </p>
-              )}
-
-              {resident.idNumber && (
-                <p>CCCD: {maskedIdNumber(resident.idNumber)}</p>
-              )}
-
-              {resident.movedInOn && (
-                <p>Ngày chuyển đến: {dayLabel(resident.movedInOn)}</p>
-              )}
-
-              {movedOut && (
-                <p>
-                  Ngày chuyển đi: {resident.movedOutOn}
-                </p>
-              )}
-
-              <span className="resident-id">
-                #{resident.id}
-              </span>
+            </div>
 
               {writable && !movedOut && (
-                <div className="apartment-actions">
+                <div className="apartment-actions resident-actions">
                   <button
                     className="button button--secondary"
                     type="button"
@@ -302,29 +302,33 @@ export function ResidentList({
                   </button>
                 </div>
               )}
-            </div>
           </li>
-        ))}
+          )
+        })}
       </ul>
     )
   }
 
   return (
     <>
-      {writable && (
-        <button
-          type="button"
-          className="button button--primary"
-          disabled={saving || Boolean(editor)}
-          onClick={() => openEditor('create')}
-        >
-          + Thêm cư dân
-        </button>
-      )}
+      <div className="card-header section-heading">
+        <span className="section-icon"><Icon name="users" size={19} /></span>
+        <h2 id="residents-title">Danh sách cư dân</h2>
+        {writable && (
+          <button
+            type="button"
+            className="button button--primary"
+            disabled={saving || Boolean(editor)}
+            onClick={() => openEditor('create')}
+          >
+            + Thêm cư dân
+          </button>
+        )}
+      </div>
 
       {editor && writable && (
         <form
-          className="content-card apartment-editor"
+          className="resident-form"
           onSubmit={saveResident}
         >
           <h3>
@@ -338,7 +342,7 @@ export function ResidentList({
 
           {(editor.mode === 'create' ||
             editor.mode === 'edit') && (
-            <>
+            <div className="resident-form-grid">
               <label>
                 Họ và tên
                 <input
@@ -442,11 +446,11 @@ export function ResidentList({
                   />
                 </label>
               )}
-            </>
+            </div>
           )}
 
           {editor.mode !== 'move-out' && (
-            <label>
+            <label className="resident-checkbox">
               <input
                 type="checkbox"
                 checked={form.isHead}
@@ -464,9 +468,9 @@ export function ResidentList({
 
           {editor.mode === 'move-out' && (
             <>
-              <p>{editor.resident.fullName}</p>
+              <p className="resident-form-subject">{editor.resident.fullName}</p>
 
-              <label>
+              <label className="resident-form-field">
                 Ngày chuyển đi
                 <input
                   type="date"
@@ -525,10 +529,10 @@ export function ResidentList({
         </div>
       ) : (
         <>
-          <h3>Đang ở ({activeResidents.length})</h3>
+          <h3 className="residents-group-title">Đang ở ({activeResidents.length})</h3>
           {renderResidents(activeResidents)}
 
-          <h3>Đã chuyển đi ({movedOutResidents.length})</h3>
+          <h3 className="residents-group-title">Đã chuyển đi ({movedOutResidents.length})</h3>
           {renderResidents(movedOutResidents, true)}
         </>
       )}
