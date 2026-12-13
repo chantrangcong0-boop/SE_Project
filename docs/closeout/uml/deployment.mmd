@@ -40,7 +40,7 @@ flowchart TB
     subgraph VERCEL["Demo Sprint 3 · Vercel và Railway"]
         direction LR
         PREVIEW_BROWSER["Trình duyệt"] -->|"HTTPS · UI và API cùng origin"| VITE_PREVIEW["Vercel · ancu.vercel.app"]
-        VITE_PREVIEW -->|"Rewrite /api/v1/* qua HTTPS"| PREVIEW_API["Railway api · Spring Boot 5eb9010"]
+        VITE_PREVIEW -->|"Rewrite /api/v1/* qua HTTPS"| PREVIEW_API["Railway api · Spring Boot từ image CI"]
         PREVIEW_API -->|"JDBC · mạng riêng Railway"| PREVIEW_DB[("Railway mysql · MySQL 8.4<br/>Schema HT3 · 20 căn và fixture A101")]
     end
 

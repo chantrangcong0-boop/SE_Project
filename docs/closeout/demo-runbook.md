@@ -145,7 +145,7 @@ Khi bàn giao, ghi SHA và ngày/người kiểm cạnh mỗi ảnh hoặc log. 
 
 ## 6. Sprint 3 · Môi trường demo 3.3.5
 
-**Đầu mối Đoàn Công Minh.** [Demo Sprint 3](https://ancu.vercel.app) chạy ứng dụng từ `5eb9010` với schema HT3 có 20 căn. Huấn kiểm độc lập qua URL từ máy khác, sau đó Hiển đối chiếu kết quả theo SHA. [Lịch sử triển khai](../sprint-3/vercel-deployment.md)
+**Đầu mối Đoàn Công Minh.** Bản demo dùng schema HT3 có 20 căn. Huấn kiểm độc lập qua URL từ máy khác, sau đó Hiển đối chiếu kết quả theo SHA ghi trong hồ sơ triển khai. [Demo Sprint 3](https://ancu.vercel.app) · [SHA và kết quả kiểm thử](../sprint-3/vercel-deployment.md)
 
 ### Chọn và ghi lại image
 

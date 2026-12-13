@@ -1,13 +1,25 @@
 # Sprint 3 · Triển khai An Cư lên Vercel
 
-**Đầu mối Đoàn Công Minh.** URL bàn giao hiện chạy ứng dụng từ `main` tại `5eb9010cfd3026a036de384191334e3c481207f8`. [Demo An Cư](https://ancu.vercel.app) · [CI](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/48829800330)
+**Đầu mối Đoàn Công Minh.** Bản bàn giao ngày 13/12/2026 chạy ứng dụng từ `main` tại `8808b60cf673f12cd2f52433e943ed4d3d66fd7d`. [Demo An Cư](https://ancu.vercel.app) · [Commit triển khai](https://github.com/chantrangcong0-boop/SE_Project/commit/8808b60cf673f12cd2f52433e943ed4d3d66fd7d)
+
+## Bản triển khai ngày 13/12/2026
+
+- Vercel build từ `frontend/` của SHA `8808b60`. Spring Boot trên Railway dùng JAR lấy từ image CI cùng SHA, ID `sha256:3135931fe6e0276670201adb05a8783254d7d302774952bd32fa6d5b7cebede2`. Verify và Publish image đều đạt. [CI](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/49123191675) · [Vercel Production](https://vercel.com/an-cu-project/ancu-s3/9DmqFJQqdpkFp51moCfXY61hfffm) · [Railway API](https://railway.com/project/0693d48f-33d1-45eb-952b-9d7d2911f3d3/service/0643ca9d-7b05-4b76-a3d8-bdd2ae782485?id=55d6a975-0f11-434f-92fb-88eea75c4863)
+- MySQL 8.4 dùng schema demo `an_cu_ht3_demo`. Đã áp các migration 12–13 và quyền ứng dụng theo script dựng DB, rồi nạp seed 14. A101 giữ khoản phải thu 490.000 đ và 0 lần thu. [Migration 12](../../database/12_ht3_bluemoon_tables.sql) · [Migration 13](../../database/13_ht3_bluemoon_alter.sql) · [Seed 14](../../database/14_seed_ht3_bluemoon_demo.sql)
+
+| Kiểm tra | Kết quả ngày 13/12/2026 |
+| --- | --- |
+| MySQL trên bản sao DB demo | Chạy migration và seed hai lần thành công. Vẫn đủ 20 căn. Seed có 15 xe đang đăng ký, 4 loại phí mới và 3 khoản đóng góp tổng cộng 1.000.000 đ. |
+| HTTPS và API trên URL bàn giao | Trang trả 200, API thống kê trả 401 ở phiên khách. BQL và Kế toán đều đăng nhập được và đọc được 20 căn, dữ liệu thống kê, quỹ mẫu và xe của A101. |
+| Chromium trên URL bàn giao | Cả hai vai trò đăng nhập trong hai phiên riêng, mở được trang **Thống kê** và thấy mục tổng đóng góp theo đợt. Các lượt kiểm online chỉ đọc dữ liệu sau đăng nhập. |
+| Tên miền chính | Vercel xác nhận `ancu.vercel.app` trỏ tới deployment của `8808b60`. Tên miền `ancu-s3.vercel.app` trả 308 về tên miền chính. |
 
 ## Cập nhật HT3.02 ngày 12/12/2026
 
 - Khoảng 10:50–10:51 giờ Việt Nam, cập nhật Spring Boot từ JAR của image CI và build frontend từ `frontend/` của cùng SHA `5eb9010`. Verify và Publish image của SHA này đều đạt. Image CI có ID `sha256:dc12d1e0d4c485d05b7826875b3a459ae94658062621e056f122385cb24f9063`. [Deployment Spring Boot](https://railway.com/project/0693d48f-33d1-45eb-952b-9d7d2911f3d3/service/0643ca9d-7b05-4b76-a3d8-bdd2ae782485?id=94170ba7-7c0e-4c34-854a-b06a5090a25e) · [Deployment Vercel Production](https://vercel.com/an-cu-project/ancu-s3/2U1dgynBGTJmKYR576h6JWMbw7wJ)
 - MySQL 8.4.13 dùng schema riêng `an_cu_ht3_demo` với migration 10, fixture 09 và seed 11. Spring Boot kết nối qua mạng riêng Railway. Giữ schema `an_cu_sprint1` của lượt trước để đối chiếu và phục hồi. Hai tài khoản demo dùng tiếp mật khẩu đã cấp riêng.
 - Kiểm HTTPS trên URL bàn giao sau khi promote. API khách trả 401. BQL và Kế toán đăng nhập được trong hai phiên Chromium riêng. Cả hai vai trò đọc được 20 căn, A102 diện tích 62,50 m² và A101 **490.000 đ, chưa thu, lịch sử trống**. Tên miền cũ trả 308 về URL bàn giao. [Minh chứng HT3.02](verification-ht3-02.md)
-- SHA `5eb9010` xác định mã ứng dụng đang chạy. Migration 10 và seed 11 được áp riêng từ worktree HT3.02. Các chức năng ứng dụng HT3 tiếp theo cần mã đã tích hợp để xuất hiện trên demo.
+- Lượt triển khai này chạy mã ứng dụng `5eb9010`. Migration 10 và seed 11 được áp riêng từ worktree HT3.02.
 
 ## Lịch sử triển khai 10/12/2026
 
