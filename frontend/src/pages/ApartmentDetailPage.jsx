@@ -6,6 +6,7 @@ import { DetailSkeleton, EmptyState, ErrorState } from '../components/AsyncState
 import { Icon } from '../components/Icon.jsx'
 import { ResidentList } from '../components/ResidentList.jsx'
 import { ResidentRecords } from '../components/ResidentRecords.jsx'
+import { VehicleList } from '../components/VehicleList.jsx'
 import { dataSourceInfo } from '../data/apartmentDataSource.js'
 
 const areaFormatter = new Intl.NumberFormat('vi-VN', {
@@ -215,6 +216,10 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
           {dataSourceInfo.mode === 'api' && (
             <ResidentRecords apartmentId={apartmentId} residents={state.residents}
               canManage={canManage} revision={reloadKey} />
+          )}
+
+          {dataSourceInfo.mode === 'api' && (
+            <VehicleList key={apartmentId} apartmentId={apartmentId} canManage={canManage} />
           )}
         </>
       )}

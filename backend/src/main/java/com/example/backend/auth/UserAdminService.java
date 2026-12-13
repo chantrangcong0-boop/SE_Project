@@ -88,6 +88,32 @@ public class UserAdminService {
         return AccountDto.from(user);
     }
 
+    /** HT3.14: người dùng tự đổi mật khẩu; mọi phiên cũ, kể cả phiên hiện tại, bị thu hồi. */
+    @Transactional
+    public void changeOwnPassword(UserDto actor, String currentPassword, String newPassword) {
+        if (actor == null) throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Vui lòng đăng nhập.", null);
+        if (currentPassword == null || currentPassword.isEmpty()) {
+            throw ApiException.validation("currentPassword", "Vui lòng nhập mật khẩu hiện tại.");
+        }
+        validatePassword(newPassword);
+        AppUser user = requireLockedUser(actor.id());
+        boolean matches;
+        try {
+            matches = passwords.matches(currentPassword, user.getPasswordHash());
+        } catch (IllegalArgumentException ex) {
+            matches = false;
+        }
+        if (!matches) {
+            throw ApiException.validation("currentPassword", "Mật khẩu hiện tại không đúng.");
+        }
+        if (passwords.matches(newPassword, user.getPasswordHash())) {
+            throw ApiException.validation("newPassword", "Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+        user.resetPassword(passwords.encode(newPassword), nextVersion(user));
+        users.flush();
+        auth.revokeUserSessionsAfterCommit(actor.id());
+    }
+
     private AppUser requireLockedUser(long id) {
         return users.findOneByIdForUpdate(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
                 "USER_NOT_FOUND", "Không tìm thấy tài khoản.", "userId"));

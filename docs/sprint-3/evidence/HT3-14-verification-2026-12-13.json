@@ -1,0 +1,151 @@
+{
+  "task": "HT3.14",
+  "dateLocal": "2026-12-13",
+  "timezone": "Asia/Bangkok",
+  "sourceBase": "d75d703800838cd210a6f2522dd14959ba0b7f00",
+  "bundleCommit": "b3a3121ef913160c53aae53b3b472ea5e1076be9",
+  "scope": "working tree HT3.14; source hashes in MySQL/browser report",
+  "backend": {
+    "command": ".\\mvnw.cmd -B verify",
+    "workingDirectory": "backend",
+    "java": "25.0.5.0.3",
+    "status": "PASS",
+    "tests": 278,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "com.example.backend.apartment.ApartmentApiTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.apartment.ResidentApiTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.apartment.ResidentRecordsApiTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.apartment.VehicleAndPasswordApiTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.auth.AuthFlowTest",
+        "tests": 49,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.auth.LoginAttemptLimiterTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.auth.UserAdminApiTest",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.BackendApplicationTests",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.billing.FeeCalculationTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.billing.PaymentReadApiTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.billing.PaymentWriteApiTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.billing.ReceivableApiTest",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.security.PermissionMatrixTest",
+        "tests": 132,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.example.backend.security.TokenStoreTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "frontend": {
+    "node": "24.11.1",
+    "mode": "api",
+    "tests": 103,
+    "failures": 0,
+    "skipped": 0,
+    "checks": [
+      {
+        "command": "npm.cmd ci",
+        "status": "PASS"
+      },
+      {
+        "command": "npm.cmd test",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "command": "npm.cmd run lint -- --deny-warnings",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "command": "npm.cmd run build",
+        "exitCode": 0,
+        "status": "PASS"
+      }
+    ]
+  },
+  "limits": [
+    "H2 alone does not prove MySQL; isolated MySQL report is separate.",
+    "UI load-error case intercepts one 503; all business writes use real API.",
+    "No shared DB, user services, deployment, migration files or other members features changed."
+  ]
+}

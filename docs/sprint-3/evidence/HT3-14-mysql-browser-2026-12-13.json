@@ -1,0 +1,249 @@
+{
+  "task": "HT3.14",
+  "sourceBase": "d75d703800838cd210a6f2522dd14959ba0b7f00",
+  "scope": "working tree HT3.14; source hashes identify tested code",
+  "startedAtUtc": "2026-12-13T09:31:35.232876+00:00",
+  "environment": {
+    "java": "25.0.5.0.3",
+    "mysql": "8.4.13",
+    "database": "an_cu_ht314",
+    "mysqlPort": 13321,
+    "httpPort": 18088,
+    "runtimeUser": "ht314_app",
+    "isolated": true
+  },
+  "checks": [
+    {
+      "id": "SQL01-least-privilege-user",
+      "status": "PASS",
+      "grants": [
+        "GRANT USAGE ON *.* TO `ht314_app`@`127.0.0.1`",
+        "GRANT SELECT ON `an_cu_ht314`.* TO `ht314_app`@`127.0.0.1`",
+        "GRANT UPDATE ON `an_cu_ht314`.`apartments` TO `ht314_app`@`127.0.0.1`",
+        "GRANT UPDATE ON `an_cu_ht314`.`app_users` TO `ht314_app`@`127.0.0.1`",
+        "GRANT INSERT, UPDATE ON `an_cu_ht314`.`vehicles` TO `ht314_app`@`127.0.0.1`"
+      ],
+      "note": "SELECT, UPDATE app_users/apartments (row locking) and INSERT/UPDATE vehicles on disposable DB; matching required grants in project script"
+    },
+    {
+      "id": "API01-permissions-no-data-change",
+      "status": "PASS",
+      "statuses": [
+        401,
+        200,
+        200,
+        401,
+        403,
+        401,
+        403,
+        401
+      ],
+      "dataUnchanged": true
+    },
+    {
+      "id": "API02-register-three-types",
+      "status": "PASS",
+      "registeredTypes": [
+        "MOTORBIKE",
+        "CAR",
+        "BICYCLE"
+      ]
+    },
+    {
+      "id": "API03-duplicate-preserves-data",
+      "status": "PASS",
+      "httpStatus": 409,
+      "dataUnchanged": true
+    },
+    {
+      "id": "API04-concurrent-unique-active-plate",
+      "status": "PASS",
+      "statuses": [
+        201,
+        409
+      ]
+    },
+    {
+      "id": "API05-invalid-input-no-change",
+      "status": "PASS",
+      "statuses": [
+        400,
+        400,
+        400,
+        400,
+        400
+      ],
+      "dataUnchanged": true
+    },
+    {
+      "id": "API06-remove-and-reuse-plate",
+      "status": "PASS",
+      "originalRetained": true,
+      "repeatStatus": 409
+    },
+    {
+      "id": "API07-no-delete",
+      "status": "PASS",
+      "httpStatus": 403,
+      "dataUnchanged": true
+    },
+    {
+      "id": "API08-password-errors-BQL",
+      "status": "PASS",
+      "statuses": [
+        400,
+        400,
+        400,
+        400,
+        400
+      ],
+      "dataUnchanged": true
+    },
+    {
+      "id": "API09-password-success-BQL",
+      "status": "PASS",
+      "staleSessionStatuses": [
+        401,
+        401
+      ],
+      "oldPasswordStatus": 401,
+      "newLogin": true
+    },
+    {
+      "id": "API08-password-errors-ACCOUNTANT",
+      "status": "PASS",
+      "statuses": [
+        400,
+        400,
+        400,
+        400,
+        400
+      ],
+      "dataUnchanged": true
+    },
+    {
+      "id": "API09-password-success-ACCOUNTANT",
+      "status": "PASS",
+      "staleSessionStatuses": [
+        401,
+        401
+      ],
+      "oldPasswordStatus": 401,
+      "newLogin": true
+    },
+    {
+      "id": "API10-no-secret-in-server-log",
+      "status": "PASS"
+    },
+    {
+      "id": "BROWSER",
+      "status": "PASS",
+      "checks": 10
+    }
+  ],
+  "jarSha256": "1249e5d4b8bebefaf77043e6961e7c36a70029cd366ee0b5f6350c51930178dc",
+  "sourceSha256": {
+    "backend/src/main/java/com/example/backend/apartment/VehicleController.java": "fb8ea2b99501bfe07eb70e04e540674452067d400a21f59cb7987c8c85dffcfd",
+    "backend/src/main/java/com/example/backend/apartment/VehicleService.java": "c707c6d79f653d0f57abb5e749edd2ff4504ef53ee9afc9f6f29566bf6db450f",
+    "backend/src/main/java/com/example/backend/auth/AuthController.java": "03ead77eb54859c6cea02ec13deca83fac2de039a5ef17caae3a0fbc5b6b914f",
+    "backend/src/main/java/com/example/backend/auth/UserAdminService.java": "fe19eece019fdf48fe42776a8706138683205642548ca0d8918d2db5be92cc5a",
+    "backend/src/main/java/com/example/backend/security/SecurityConfig.java": "2c606eb9f49ad63334ecf9568b17030b2a1abe70cbc0d9aecf82ca0a7334c7cc",
+    "frontend/src/App.jsx": "c98a233262b0c9688979e95f786c3ee969ec53f0037a4988f8fd31cb6c165a7e",
+    "frontend/src/api/accountApi.js": "357d694abc62602ca8dee81d486f2300f5e4b20e254439389950cad5c3335130",
+    "frontend/src/api/vehicleApi.js": "bead716ebf8bfb6fe1817858f269e92cbe3351ff6db8e054dd86148520e07f5a",
+    "frontend/src/components/ChangePasswordPanel.jsx": "6a1125c3b35a8f8ec0dfbb2d02b7975e965b579ea301d1249abe0a505ca2f8ef",
+    "frontend/src/components/VehicleList.jsx": "a758ca51d55245fa0afd349aa95029c8129ccb769f2ac17c76db469fd7046478",
+    "frontend/src/components/VehicleList.css": "889bbb0f960856a7b74d5b71deba80ec307ec9a66087f6a72e226ef72441bd20",
+    "frontend/src/pages/ApartmentDetailPage.jsx": "3090d261fba62ede2527cdf2f67af144a241874529ba41ec2fb7db2f2abc24c1"
+  },
+  "browser": {
+    "checks": [
+      {
+        "id": "UI01-load-error-retry",
+        "status": "PASS",
+        "source": "503 intercepted once for error state; retry uses real API"
+      },
+      {
+        "id": "UI02-register-and-double-submit-guard",
+        "status": "PASS",
+        "postCount": 1
+      },
+      {
+        "id": "UI03-duplicate-shows-error",
+        "status": "PASS"
+      },
+      {
+        "id": "UI04-remove-keeps-history-row",
+        "status": "PASS"
+      },
+      {
+        "id": "UI05-mobile-dark-no-page-overflow",
+        "status": "PASS",
+        "actionBoundsWithinViewport": true
+      },
+      {
+        "id": "UI06-password-confirmation",
+        "status": "PASS"
+      },
+      {
+        "id": "UI07-wrong-current-password",
+        "status": "PASS"
+      },
+      {
+        "id": "UI08-manager-password-revokes-other-session",
+        "status": "PASS",
+        "postCount": 1,
+        "oldPasswordStatus": 401,
+        "newPasswordStatus": 200
+      },
+      {
+        "id": "UI09-accountant-read-only-and-empty-list",
+        "status": "PASS"
+      },
+      {
+        "id": "UI10-accountant-can-change-own-password",
+        "status": "PASS"
+      }
+    ],
+    "screenshots": [
+      "HT3-14-vehicles-desktop-2026-12-13.png",
+      "HT3-14-vehicles-mobile-dark-2026-12-13.png",
+      "HT3-14-change-password-2026-12-13.png"
+    ],
+    "status": "PASS"
+  },
+  "status": "PASS",
+  "cleanup": {
+    "backendStopped": true,
+    "mysqlStopped": true,
+    "sharedServicesChanged": false
+  },
+  "finishedAtUtc": "2026-12-13T09:32:12.479479+00:00",
+  "browserEnvironment": {
+    "playwright": "1.62.1",
+    "chromiumRevision": 1234,
+    "desktop": {
+      "width": 1440,
+      "height": 1000
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844
+    },
+    "mode": "api"
+  },
+  "sourceLfSha256": {
+    "backend/src/main/java/com/example/backend/apartment/VehicleController.java": "c90ac31fcfd92b05973883b24aa688dc405efe92fde7675749c4a37643b676c0",
+    "backend/src/main/java/com/example/backend/apartment/VehicleService.java": "bf9f5b1ef99ee0d68763ad71cd67ac0be383942bded8c81afa5af549207e76bb",
+    "backend/src/main/java/com/example/backend/auth/AuthController.java": "3e62c2e5c7baab534909fecbc8becbedf79748876ed5a3851e40f1945cb0dc73",
+    "backend/src/main/java/com/example/backend/auth/UserAdminService.java": "7700562f3e73c1e1d07b054a8e55c2bafc0c9cf1931298c4b1b6bc723fa252cc",
+    "backend/src/main/java/com/example/backend/security/SecurityConfig.java": "395bb084ef0ffab8b90018432e6d14fe8f0ff6fdbc04ddde64107b74826493d3",
+    "frontend/src/App.jsx": "c98a233262b0c9688979e95f786c3ee969ec53f0037a4988f8fd31cb6c165a7e",
+    "frontend/src/api/accountApi.js": "5daa0ead471e6c0ce3d935cdabdd51f3c9b90911ee611f9c9f38d7618197c3cb",
+    "frontend/src/api/vehicleApi.js": "616b3d70ca8c167da6d470a85c40e27233cd360c9f5dfb5e7c976013298bc8bb",
+    "frontend/src/components/ChangePasswordPanel.jsx": "6a1125c3b35a8f8ec0dfbb2d02b7975e965b579ea301d1249abe0a505ca2f8ef",
+    "frontend/src/components/VehicleList.jsx": "a758ca51d55245fa0afd349aa95029c8129ccb769f2ac17c76db469fd7046478",
+    "frontend/src/components/VehicleList.css": "889bbb0f960856a7b74d5b71deba80ec307ec9a66087f6a72e226ef72441bd20",
+    "frontend/src/pages/ApartmentDetailPage.jsx": "3090d261fba62ede2527cdf2f67af144a241874529ba41ec2fb7db2f2abc24c1"
+  }
+}

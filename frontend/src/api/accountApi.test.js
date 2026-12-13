@@ -79,3 +79,17 @@ test('Kiểm mật khẩu theo byte UTF-8, không trim mật khẩu và không c
     assert.throws(() => parseAccount(row), { code: 'INVALID_RESPONSE' })
   }
 })
+
+test('HT3.14: tự đổi mật khẩu gửi đúng payload và kiểm mật khẩu mới trước khi gửi', async () => {
+  const calls = []
+  const api = createAccountApi(async (path, options) => {
+    calls.push([path, options.method, JSON.parse(options.body)])
+    return undefined
+  })
+  const next = randomUUID()
+  await api.changeOwnPassword('current-secret', next)
+  assert.deepEqual(calls, [['/api/v1/auth/password', 'POST', { currentPassword: 'current-secret', newPassword: next }]])
+  await assert.rejects(api.changeOwnPassword('', next), { field: 'currentPassword' })
+  await assert.rejects(api.changeOwnPassword('current-secret', 'short'), { field: 'password' })
+  assert.equal(calls.length, 1)
+})

@@ -73,6 +73,17 @@ export function createAccountApi(request = (...args) => authSession.request(...a
       if (result.active !== active) throw new ApiError(502, { code: 'INVALID_RESPONSE' })
       return result
     },
+    // HT3.14: tự đổi mật khẩu; máy chủ thu hồi mọi phiên nên người dùng phải đăng nhập lại.
+    async changeOwnPassword(currentPassword, newPassword) {
+      if (typeof currentPassword !== 'string' || !currentPassword) {
+        invalid('currentPassword', 'Vui lòng nhập mật khẩu hiện tại.')
+      }
+      validateNewPassword(newPassword)
+      await request('/api/v1/auth/password', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      })
+    },
     resetPassword(id, password) {
       validId(id)
       return write(`/api/v1/users/${id}/password`, 'POST', { password: validateNewPassword(password) }, id)
