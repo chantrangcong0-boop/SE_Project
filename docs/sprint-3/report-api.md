@@ -22,6 +22,7 @@ Mẫu dưới đây dùng fixture A101 của bộ test. Kỳ 2026-10 có khoản
 {
   "periodId": 1,
   "periodCode": "2026-10",
+  "csvVersion": "<SHA-256 gồm 64 ký tự hex>",
   "totals": {
     "amountVndExact": "490000",
     "paidVndExact": "300000",
@@ -52,7 +53,9 @@ Mẫu dưới đây dùng fixture A101 của bộ test. Kỳ 2026-10 có khoản
 
 ## CSV
 
-Gọi `GET /api/v1/reports/periods/1/export.csv` với đúng bộ lọc trên màn hình. Phản hồi là `text/csv; charset=UTF-8` kèm `Content-Disposition: attachment`. Tệp bắt đầu bằng BOM `EF BB BF`, kết thúc dòng bằng CRLF. Ba cột tiền là số nguyên không dấu phân cách. Tổng từng cột bằng số tương ứng trong JSON khi dữ liệu giữa hai lần gọi giữ nguyên. Mã có dấu phân cách hoặc dấu ngoặc kép được escape theo CSV. Tiền tố có thể bị Excel hiểu là công thức được xử lý như văn bản.
+Gọi `GET /api/v1/reports/periods/1/export.csv` với đúng bộ lọc trên màn hình. Giao diện gửi thêm `csvVersion` từ JSON báo cáo. Giá trị này là SHA-256 của nội dung CSV ứng với dữ liệu đã hiển thị. Khi nội dung thay đổi, máy chủ trả 409 để người dùng tải lại báo cáo trước khi xuất. Client gọi endpoint trực tiếp có thể bỏ `csvVersion` để xuất dữ liệu hiện tại.
+
+Phản hồi tải tệp là `text/csv; charset=UTF-8` kèm `Content-Disposition: attachment`. Tệp bắt đầu bằng BOM `EF BB BF`, kết thúc dòng bằng CRLF. Ba cột tiền là số nguyên không dấu phân cách. Mã có dấu phân cách hoặc dấu ngoặc kép được escape theo CSV. Tiền tố có thể bị Excel hiểu là công thức được xử lý như văn bản.
 
 [Xem hoặc tải CSV mẫu](report-2026-10-sample.csv)
 
@@ -109,6 +112,7 @@ Gọi `GET /api/v1/reports/periods/1/export.csv` với đúng bộ lọc trên m
 | 403 | `FORBIDDEN` | Vai trò nằm ngoài ma trận |
 | 404 | `PERIOD_NOT_FOUND` | Kỳ không tồn tại |
 | 404 | `APARTMENT_NOT_FOUND` | Căn không tồn tại |
+| 409 | `REPORT_CHANGED` | Nội dung CSV hiện tại khác với `csvVersion` đã gửi |
 
 Chấn gộp hai matcher đầu vào `SecurityConfig.java` cho cả hai vai trò. GET công nợ căn hiện được phép qua matcher GET căn hộ, cần giữ quyền tương đương nếu thu hẹp matcher này.
 
@@ -121,3 +125,11 @@ Chấn gộp hai matcher đầu vào `SecurityConfig.java` cho cả hai vai trò
 ```
 
 [Xem trường phương thức và hủy của lịch sử/biên nhận](payment-read-api.md#ht304-voided-payments).
+
+## Giao diện HT3.08
+
+- Trong chế độ API, BQL và Kế toán mở **Báo cáo kỳ thu** ở nhóm **Thu phí**. Màn hình mở kỳ mới nhất. Chọn kỳ rồi **Áp dụng bộ lọc** để cập nhật chi tiết, tổng và số khoản theo trạng thái. Đổi kỳ đặt lại bộ lọc.
+- **Xuất CSV** dùng cùng phiên Bearer, bộ lọc đã áp dụng và phiên bản báo cáo đang hiển thị. Nếu bộ lọc đang sửa hoặc dữ liệu đang tải, nút chờ áp dụng hoặc tải xong. Khi dữ liệu xuất đã đổi, màn hình báo dùng **Tải lại** rồi xuất lại.
+- Trong **Căn hộ**, mở căn cần xem rồi tìm mục **Công nợ**. Mục này liệt kê các khoản đã phát hành qua các kỳ, kể cả đã thanh toán đủ, và hiển thị tổng bằng 0 nếu căn chưa có khoản.
+
+[Ca nghiệm thu và kết quả HT3.08](test-results.md#ht308-results)

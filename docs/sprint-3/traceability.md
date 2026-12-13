@@ -30,14 +30,15 @@ Các kết quả HTTP và MySQL trong cột actual lấy từ lượt flow/race 
 <a id="ht3-trace"></a>
 ## Bổ sung sau khi chốt · HT3.01 · 11/12/2026
 
-Q-S3-01 và Q-S2-04 đã được chốt ở [Decision Log](decision-log.md). Các AC mới [đã chốt trong User Stories](user-stories.md#story-map-ht3) chưa có mã ca; Tiến Nam gán TC và cập nhật cột actual trong HT3.08. Không ghi PASS cho dòng nào chưa chạy.
+Các [quyết định HT3.01](decision-log.md) và [AC đã chốt](user-stories.md#story-map-ht3) được nối với [ca TC-S3-12–31](test-plan.md#ht3-cases). Actual theo lớp nằm ở [kết quả HT3.08](test-results.md#ht308-results).
 
 | BR | AC | TC | Việc và người phụ trách | Actual / chứng cứ |
 | --- | --- | --- | --- | --- |
-| 06 | 01.8 | Chưa có · HT3.08 | HT3.03 Chấn, HT3.07 Huấn | Chưa chạy |
-| 07 | 05.1–05.4 | Chưa có · HT3.08 | HT3.02 Công Minh, HT3.03 Chấn, HT3.07 Huấn, test quyền HT3.06 Huy | Chưa chạy |
-| 08 | 06.1–06.3 | Chưa có · HT3.08 | HT3.02 Công Minh, HT3.03 Chấn, HT3.07 Huấn | Chưa chạy |
-| 12 | 07.1–07.3, 08.1–08.2 | Chưa có · HT3.08 | HT3.04 Thái Minh, HT3.08 Tiến Nam | Chưa chạy |
-| 10 | 09.1–09.3 | Chưa có · HT3.08 | HT3.02 Công Minh, HT3.05 Dương | Chưa chạy |
-| 11 | 10.1–10.3 | Chưa có · HT3.08 | HT3.06 Huy | Chưa chạy |
-| 09 | 11.1 | Chưa có · HT3.08 | HT3.02 Công Minh, HT3.03 Chấn | Chưa chạy |
+| 06 | [01.8](user-stories.md#ac-s3-01-8) | 12 | HT3.03 Chấn [#39](https://github.com/chantrangcong0-boop/SE_Project/pull/39), HT3.07 Huấn | [Thu và phương thức](test-results.md#ht308-other) |
+| 07 | [05.1–05.4](user-stories.md#ac-s3-05-1) | 13–16 | HT3.02 Công Minh, HT3.03 Chấn [#39](https://github.com/chantrangcong0-boop/SE_Project/pull/39), HT3.07 Huấn, HT3.06 Huy | [Hủy và ghi lại](test-results.md#ht308-other) |
+| 08 | [06.1–06.3](user-stories.md#ac-s3-06-1) | 17–19 | HT3.02 Công Minh, HT3.03 Chấn [#39](https://github.com/chantrangcong0-boop/SE_Project/pull/39), HT3.07 Huấn | [Đóng kỳ và quy tắc sau đóng](test-results.md#ht308-other) |
+| 12 | [07.1–07.3](user-stories.md#ac-s3-07-1) | 20–22 | HT3.04 Thái Minh [#38](https://github.com/chantrangcong0-boop/SE_Project/pull/38), HT3.08 Tiến Nam | [Báo cáo, lọc và CSV](test-results.md#ht308-report) |
+| 12 | [08.1–08.2](user-stories.md#ac-s3-08-1) | 23–24 | HT3.04 Thái Minh [#38](https://github.com/chantrangcong0-boop/SE_Project/pull/38), HT3.08 Tiến Nam | [Công nợ căn hộ](test-results.md#ht308-report) |
+| 10 | [09.1–09.3](user-stories.md#ac-s3-09-1) | 25–27 | HT3.02 Công Minh, HT3.05 Dương | [Cư dân và chủ hộ](test-results.md#ht308-other) |
+| 11 | [10.1–10.3](user-stories.md#ac-s3-10-1) | 28–30 | HT3.06 Huy | [Tài khoản](test-results.md#ht308-other) |
+| 09 | [11.1](user-stories.md#ac-s3-11-1) | 31 | HT3.02 Công Minh [#35](https://github.com/chantrangcong0-boop/SE_Project/pull/35), HT3.03 Chấn | [Làm tròn phí](test-results.md#ht308-other) |

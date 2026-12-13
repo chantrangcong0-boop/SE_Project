@@ -109,6 +109,8 @@ Sau lỗi kiểm lại **cả số dư, số dòng giao dịch/biên nhận và 
 
 Người chốt: **Tạ Đức Hiển** · Nguồn: [Decision Log](decision-log.md). Cột "Đã chạy" ghi đúng hiện trạng `main` tại `b09dc12`; quy tắc chưa chạy là yêu cầu cho việc HT3 ghi bên cạnh, không phải chức năng đã có.
 
+Ở bản ghép ngày 12/12/2026, API HT3.04 và giao diện HT3.08 thực hiện BR-S3-12 cho cả BQL và Kế toán. Xem [cách sử dụng](report-api.md#giao-diện-ht308) và [kết quả theo lớp của bản ghép](test-results.md#ht308-results).
+
 | ID | Quy tắc | Kết quả / ngoại lệ | Quyết định | Đã chạy |
 | --- | --- | --- | --- | --- |
 | <a id="br-s3-06"></a>BR-S3-06 | **Phương thức thanh toán.** Mỗi lần thu phải có `paymentMethod` là `CASH` (tiền mặt) hoặc `TRANSFER` (chuyển khoản đã đối chiếu thủ công). Biên nhận và lịch sử hiển thị phương thức. | Thiếu hoặc giá trị khác: 400, không ghi. Ghi thu trên phần mềm không thay cho xác nhận ngân hàng. | [Q-S3-02](decision-log.md#q-s3-02) | Chưa · HT3.03, HT3.07 |

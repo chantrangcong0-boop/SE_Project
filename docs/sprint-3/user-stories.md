@@ -81,7 +81,7 @@ Nam 3.3.1 dùng các liên kết BR → UC → US → AC đề xuất trên đ�
 <a id="story-map-ht3"></a>
 ## Story bổ sung sau khi chốt · HT3.01 · 11/12/2026
 
-Người chốt: **Tạ Đức Hiển** · Nguồn: [Decision Log](decision-log.md), [quy tắc BR-S3-06…12](business-rules.md#br-ht3). Các AC dưới đây là tiêu chí nghiệm thu **đã chốt nhưng chưa chạy**; người triển khai ghi kết quả ở [test-results.md](test-results.md), Tiến Nam nối mã ca trong [truy vết](traceability.md) (HT3.08). AC-S3-01.8 bổ sung cho [US-S3-01](#us-s3-01).
+Người chốt: **Tạ Đức Hiển** · Nguồn: [Decision Log](decision-log.md), [quy tắc BR-S3-06…12](business-rules.md#br-ht3). Mã ca cho các AC đã chốt nằm trong [truy vết HT3.08](traceability.md#ht3-trace), kết quả theo lớp nằm trong [sổ kiểm thử](test-results.md#ht308-results). AC-S3-01.8 bổ sung cho [US-S3-01](#us-s3-01).
 
 | ID | Vai trò / nhu cầu | Rule | AC | Việc |
 | --- | --- | --- | --- | --- |

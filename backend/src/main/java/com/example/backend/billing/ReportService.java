@@ -1,8 +1,13 @@
 package com.example.backend.billing;
 
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.example.backend.billing.PaymentReadService.Balance;
 import com.example.backend.billing.PaymentReadService.PaymentStatus;
 import com.example.backend.common.ApiException;
@@ -51,6 +56,14 @@ class ReportService {
                     }).append("\r\n");
         }
         return csv.toString();
+    }
+
+    static String csvVersion(byte[] content) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
     }
 
     private static String cell(String value) {
@@ -113,7 +126,12 @@ class ReportService {
 
     record Counts(int UNPAID, int PARTIALLY_PAID, int PAID) { }
 
-    record PeriodReport(long periodId, String periodCode, Totals totals, Counts counts, List<Balance> rows) { }
+    record PeriodReport(long periodId, String periodCode, Totals totals, Counts counts, List<Balance> rows) {
+        @JsonProperty("csvVersion")
+        String csvVersion() {
+            return ReportService.csvVersion(csv(this).getBytes(StandardCharsets.UTF_8));
+        }
+    }
 
     record ApartmentDebt(long apartmentId, String apartmentCode, Totals totals, List<Balance> rows) { }
 }

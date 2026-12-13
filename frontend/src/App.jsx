@@ -10,6 +10,7 @@ import { BillingConfigPage } from './pages/BillingConfigPage.jsx'
 import { BillingPeriodsPage } from './pages/BillingPeriodsPage.jsx'
 import { OverviewPage } from './pages/OverviewPage.jsx'
 import { ReceivablesPage } from './pages/ReceivablesPage.jsx'
+import { ReportsPage } from './pages/ReportsPage.jsx'
 import { LoginPage } from './pages/LoginPage.jsx'
 import { AccountsPage } from './pages/AccountsPage.jsx'
 import { authSession, canReadApartments, roleLabels } from './auth/authSession.js'
@@ -21,13 +22,14 @@ const navigation = [
   { key: 'fees', name: 'Danh mục phí', icon: 'layers', Page: BillingConfigPage },
   { key: 'periods', name: 'Kỳ thu', icon: 'calendar', Page: BillingPeriodsPage },
   { key: 'receivables', name: 'Khoản phải thu', icon: 'receipt', Page: ReceivablesPage },
+  { key: 'reports', name: 'Báo cáo kỳ thu', icon: 'chart', Page: ReportsPage },
   { key: 'accounts', name: 'Tài khoản', icon: 'user', Page: AccountsPage, adminOnly: true },
 ]
 const navigationGroups = [
   { name: 'Không gian làm việc', items: navigation.slice(0, 1) },
   { name: 'Hồ sơ', items: navigation.slice(1, 2) },
-  { name: 'Thu phí', items: navigation.slice(2, 5), billing: true },
-  { name: 'Quản trị', items: navigation.slice(5), adminOnly: true },
+  { name: 'Thu phí', items: navigation.slice(2, 6), billing: true },
+  { name: 'Quản trị', items: navigation.slice(6), adminOnly: true },
 ]
 
 function positiveId(value) {
@@ -178,7 +180,8 @@ function Dashboard({ user, dark, toggleTheme }) {
               revision={apartmentsRevision} onOpenApartment={openApartment} onApartmentsChanged={refreshApartments} />
           </div>
           {apartmentId !== null && <ApartmentDetailPage key={apartmentId} apartmentId={apartmentId}
-            dataSource={apartmentDataSource} canManage={user?.role === 'BQL'} onBack={() => navigate('apartments')}
+            dataSource={apartmentDataSource} canManage={user?.role === 'BQL'} billingEnabled={!!user}
+            onBack={() => navigate('apartments')}
             onApartmentsChanged={refreshApartments} />}
         </>}
       </main>

@@ -30,3 +30,31 @@ Nguyễn Danh Tiến Nam phụ trách kiểm tích hợp. Hiển rà kế hoạc
 2. Ghi 300.000 đ. Chờ kết quả, tải lại và mở lịch sử. Đối chiếu một dòng với API và DB. Nhập 200.000 đ, ghi nhận lỗi form. Gửi yêu cầu vượt qua API để kiểm cả lớp máy chủ. Đọc lại vẫn còn 190.000 đ.
 3. Ghi 190.000 đ bằng thao tác mới. Sau khi tải lại, chọn từng dòng trong hai dòng lịch sử. Ghi mã biên nhận, tiền của lần thu, số còn nợ tại thời điểm đó. Chuyển sang phiên BQL, kiểm lại hai biên nhận và quyền chỉ đọc.
 4. Dùng DB mới cho ca lặp/đồng thời khi cần chạy lại. Nếu một lần gửi mất kết nối, tra lịch sử và mã yêu cầu trước khi thử tiếp. Ghi SHA, TC, expected, actual, owner và link chạy lại vào [báo cáo](integration-results.md). [Ma trận BR → AC → TC](traceability.md)
+
+<a id="ht3-cases"></a>
+## Ca nghiệm thu bổ sung sau HT3.01
+
+Dùng [AC đã chốt](user-stories.md#story-map-ht3), dữ liệu giả và phiên riêng cho mỗi vai trò. Các ca ghi dùng cơ sở dữ liệu thử riêng. Kết quả từng lớp nằm trong [sổ kiểm thử](test-results.md#ht308-results).
+
+| TC-S3 | Dữ liệu và thao tác | Kết quả mong đợi | Lớp |
+| --- | --- | --- | --- |
+| 12 | A101 nợ 490.000 đ. Ghi 300.000 bằng CASH, gửi yêu cầu thiếu phương thức và dùng CARD. | 201 và lịch sử, biên nhận hiện Tiền mặt. Hai yêu cầu sai trả 400, chỉ có một lần thu. | API, DB, UI |
+| 13 | A101 đã thu 300.000 đ. Kế toán hủy lần thu với lý do. | Nợ trở lại 490.000 đ. Còn bản ghi gốc, cờ hủy, người, thời điểm, lý do và nhãn ĐÃ HỦY trên biên nhận. | API, DB, UI |
+| 14 | Sau TC-13, ghi lại 300.000 đ bằng mã mới. | 201, còn 190.000 đ, hai lần thu có mã biên nhận khác nhau và chỉ một lần có hiệu lực. | API, DB, UI |
+| 15 | Hủy lại, gửi lý do trống hoặc hủy ID thiếu. | Tương ứng 409, 400, 404, số dư và số bản ghi hủy giữ nguyên. | API, DB |
+| 16 | Thử hủy bằng BQL và khách. | 403 và 401, dữ liệu giữ nguyên. Kiểm cùng khoản có thao tác hủy ở Kế toán và chỉ đọc ở BQL. | API, DB, UI |
+| 17 | BQL đóng kỳ đang mở có khoản A101. | CLOSED, lưu người và thời điểm đóng, danh sách kỳ hiện đã đóng. | API, DB, UI |
+| 18 | Kỳ đã đóng, thử phát hành thêm, sửa phạm vi và đóng lại. | Ba phản hồi 409, snapshot và phạm vi giữ nguyên. | API, DB |
+| 19 | Kế toán thu 300.000 đ trên kỳ đã đóng và thử đóng kỳ khác. | Ghi thu 201, còn 190.000 đ, đóng kỳ trả 403. | API, DB |
+| 20 | Mở báo cáo 2026-10 có ba trạng thái và một lần thu đã hủy. | Tổng 1.047.500 / 420.000 / 627.500 đ, mỗi trạng thái một khoản. | API, MySQL, UI |
+| 21 | Lọc đồng thời A101, DEMO-AREA và thu một phần. Đổi căn sang mã không khớp. | Một dòng 490.000 / 300.000 / 190.000 đ, sau đó không có dòng và tổng bằng 0. | API, MySQL, UI |
+| 22 | Xuất CSV với bộ lọc TC-21 và trường hợp rỗng. Thử xuất khi thiếu phiên. | Đúng 7 cột, UTF-8 BOM, số liệu khớp UI. Tệp rỗng chỉ có tiêu đề, khách nhận 401. Kiểm mở tệp trong Excel. | API, trình duyệt, Excel |
+| 23 | Mở công nợ A101 có các khoản tháng 10 và 11, có thêm dữ liệu đối chứng A102. | Chỉ thấy các khoản của A101. Tổng 1.100.000 / 910.000 / 190.000 đ. | API, MySQL, UI |
+| 24 | Xem công nợ B201 chưa có khoản và gọi API cho ID căn không tồn tại. | B201 báo rỗng, tổng 0. ID thiếu trả 404. | API, MySQL, UI |
+| 25 | BQL thêm, sửa, gán chủ hộ A101 và thử gán người thứ hai khi còn chủ hộ cũ. | Ghi đúng dữ liệu và nhãn, lần gán trùng trả 409. | API, DB, UI |
+| 26 | Đánh dấu một cư dân A101 chuyển đi với ngày. | Vẫn đọc được lịch sử, khoản A101 giữ nguyên. | API, DB, UI |
+| 27 | Gửi tên rỗng và thử ghi bằng Kế toán. | 400, 403, không đổi dữ liệu. Giao diện Kế toán không có nút sửa. | API, DB, UI |
+| 28 | BQL tạo tài khoản Kế toán rồi tạo lại cùng tên. | Tài khoản mới đăng nhập được, tạo trùng trả 409, phản hồi không có mật khẩu. | API, UI |
+| 29 | Khóa Kế toán đang có phiên, mở khóa và đặt lại mật khẩu. | Phiên cũ bị thu hồi ngay, tài khoản đang khóa không đăng nhập được, mật khẩu mới dùng được sau mở khóa. | API, UI |
+| 30 | BQL tự khóa hoặc Kế toán gọi API quản trị tài khoản. | 409 và 403, tài khoản không đổi. | API, DB, UI |
+| 31 | Xem trước và phát hành A102 62,50 m² × 7.001 đ/m² rồi sửa đơn giá. | Xem trước và phát hành đều 437.563 đ. Snapshot giữ nguyên, A101 đối chứng 490.000 đ. | API, DB |

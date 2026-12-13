@@ -96,7 +96,7 @@ try {
   await bql.keyboard.press('Control+k')
   await quickSearch.fill('kỳ')
   await quickSearch.press('ArrowDown')
-  assert.equal(await bql.getByRole('option', { name: 'Kỳ thu' }).getAttribute('aria-selected'), 'true')
+  assert.equal(await bql.getByRole('option', { name: 'Kỳ thu', exact: true }).getAttribute('aria-selected'), 'true')
   await quickSearch.press('Enter')
   await heading(bql, periodMenu)
   await button(bql, feeMenu).click()

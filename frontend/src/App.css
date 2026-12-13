@@ -200,6 +200,10 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
 .billing-summary { display: flex; flex-wrap: wrap; gap: var(--space-6); margin: 0; padding: var(--space-4) var(--space-6); }
 .billing-summary dt { color: var(--text-secondary); font-size: 12px; }
 .billing-summary dd { font-size: 19px; font-weight: 650; margin: 4px 0 0; }
+.report-counts { border-top: 1px solid var(--border); background: var(--surface-muted); }
+.report-counts dd { font-size: 16px; }
+.report-table .billing-money { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.apartment-debt { margin-top: var(--space-5); }
 .billing-detail { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: var(--space-3) 0 0; }
 .billing-detail dt { color: var(--text-secondary); }
 .billing-detail dd { margin: 0; }
@@ -314,7 +318,7 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
 .apartment-facts dt { color: #c0d0e8; font-size: 12px; }
 .apartment-facts dd { margin: 5px 0 0; font-size: clamp(19px, 3vw, 26px); font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .apartment-facts dd span { font-size: 12px; font-weight: 550; color: #dce7fa; white-space: nowrap; }
-.residents-card .card-header { justify-content: flex-start; padding-block: var(--space-4); }
+:is(.residents-card, .apartment-debt) .card-header { justify-content: flex-start; padding-block: var(--space-4); }
 .resident-list-labels {
   display: flex;
   justify-content: space-between;
@@ -403,6 +407,9 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
   .data-table td:first-child::before { content: none; }
   .data-table tbody tr:last-child td:not(:last-child) { border-bottom: 1px solid var(--border); }
   .data-table td:last-child::before { content: none; }
+  .report-table td { overflow-wrap: anywhere; text-align: right; }
+  .report-table td::before { flex: 0 0 auto; text-align: left; }
+  .report-table td:is(:first-child, :last-child)::before { content: attr(data-label); }
   .detail-link { width: 100%; min-height: 44px; justify-content: space-between; background: var(--primary-soft); border-color: transparent; }
   .table-footer { padding-inline: var(--space-4); }
   .apartment-identity-icon { width: 48px; height: 48px; }

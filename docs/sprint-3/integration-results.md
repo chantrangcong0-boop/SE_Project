@@ -78,3 +78,7 @@ python -B tests/api/probe_sprint3_local.py $candidate --mysql-bin $mysqlBin --mo
 ```
 
 Hai lệnh trên đã chạy với mã thoát 0. Mỗi lệnh dựng một DB mới, kiểm màn thật bằng hai vai, rồi thực hiện kịch bản HTTP và đọc lại dữ liệu qua MySQL. Để kiểm riêng điều kiện ban đầu, dùng `--mode probe`. Mã 2 kèm PENDING chỉ ra bước đọc chưa đủ điều kiện. [Runner dựng môi trường](../../tests/api/probe_sprint3_local.py) · [Runner HTTP/MySQL](../../tests/api/sprint3_payments.py) · [Kiểm màn khoản phát hành](../../tests/api/sprint3-issued-browser.mjs)
+
+## Cập nhật kiểm thử trên bản ghép HT3.08
+
+Ngày 12/12/2026, chạy lại 3.3.2 trên `d3b65c6` và diff HT3.08. API, MySQL và Chrome khớp luồng A101 **490.000 → 190.000 → 0 đ**. Ca vượt nợ và gửi lặp giữ nguyên dữ liệu. Ca gửi đồng thời có một 201 và một 409. [Lệnh, kết quả và giới hạn xác minh](test-results.md#ht308-results)

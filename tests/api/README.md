@@ -22,3 +22,15 @@ Backend mặc định ở `http://127.0.0.1:8080`. Đặt `AN_CU_API_URL` nếu 
 | AC-09.1–09.3 | A101 có cư dân 1001 và 1002, A102 rỗng, B201 chỉ có 1003, căn thiếu trả 404. |
 
 Ca PATCH kiểm tra quyền của Kế toán. Bộ test Java với MockMvc và H2 kiểm tra cả luồng BQL tạo, sửa và xóa căn hộ. Chạy bằng `.\mvnw.cmd test` từ thư mục `backend`.
+
+## Nghiệm thu báo cáo Sprint 3
+
+Dựng một bản chạy local phục vụ frontend chế độ API và backend cùng origin. Dùng MySQL 8.4 thử riêng với schema 01, migration 05/07/08/10, seed 02/06 và hai tài khoản demo. Hai kỳ `2026-10` và `2026-11` phải chưa phát hành. Runner tự phát hành, ghi thu và hủy dữ liệu thử, vì vậy dùng DB mới cho mỗi lượt.
+
+Đặt `AN_CU_API_URL` trỏ tới origin loopback và `ANCU_DISPOSABLE_DEMO=1`. Cấp mật khẩu demo qua môi trường như ở trên. Runner dùng cùng Playwright/Chromium với bài kiểm A101. Có thể đặt `PLAYWRIGHT_MODULE`, `CHROMIUM_EXECUTABLE` và thư mục minh chứng `ANCU_SPRINT3_EVIDENCE`.
+
+```powershell
+node tests/api/sprint3-report-browser.mjs
+```
+
+[TC-S3-20–24 và kết quả](../../docs/sprint-3/test-results.md#ht308-report)

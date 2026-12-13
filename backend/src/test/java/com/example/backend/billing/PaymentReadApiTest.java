@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 import javax.sql.DataSource;
+import com.jayway.jsonpath.JsonPath;
 import com.example.backend.auth.UserDto;
 import com.example.backend.security.TokenStore;
 import org.junit.jupiter.api.BeforeAll;
@@ -236,10 +237,12 @@ class PaymentReadApiTest {
 
     @Test
     void reportFiltersAndCsvUseTheSameCurrentRows() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String accountant = bearer(2, "accountant", "ACCOUNTANT");
         collect(21, 11, 300000, 300000, "2026-10-20 03:00:00");
         collect(22, 11, 300000, 300000, "2026-10-21 03:00:00");
         jdbc.update("INSERT INTO payment_voids VALUES (21, 'Ghi nhầm căn', 2, '2026-10-20 03:15:00')");
-        contractMvc.perform(get(REPORT))
+        securedMvc.perform(get(REPORT).header("Authorization", bql))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totals.amountVndExact").value("927500"))
                 .andExpect(jsonPath("$.totals.paidVndExact").value("300000"))
@@ -247,43 +250,65 @@ class PaymentReadApiTest {
                 .andExpect(jsonPath("$.counts.UNPAID").value(1))
                 .andExpect(jsonPath("$.counts.PARTIALLY_PAID").value(1))
                 .andExpect(jsonPath("$.counts.PAID").value(0));
-        contractMvc.perform(get(REPORT).param("apartmentCode", " a10 "))
+        securedMvc.perform(get(REPORT).header("Authorization", bql).param("apartmentCode", " a10 "))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows.length()").value(2));
-        contractMvc.perform(get(REPORT).param("apartmentCode", " a101 ").param("feeCode", "demo-area")
-                        .param("status", "PARTIALLY_PAID"))
+        securedMvc.perform(get(REPORT).header("Authorization", bql)
+                        .param("apartmentCode", " a101 ").param("feeCode", "demo-area").param("status", "PARTIALLY_PAID"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows.length()").value(1))
                 .andExpect(jsonPath("$.rows[0].receivableId").value(11))
                 .andExpect(jsonPath("$.totals.amountVndExact").value("490000"))
                 .andExpect(jsonPath("$.totals.remainingVndExact").value("190000"));
-        byte[] csv = contractMvc.perform(get(REPORT + "/export.csv").param("apartmentCode", " a101 ")
-                        .param("feeCode", "demo-area").param("status", "PARTIALLY_PAID"))
+        byte[] csv = securedMvc.perform(get(REPORT + "/export.csv").header("Authorization", accountant)
+                        .param("apartmentCode", " a101 ").param("feeCode", "demo-area").param("status", "PARTIALLY_PAID"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("text/csv;charset=UTF-8"))
                 .andExpect(header().string("Content-Disposition", "attachment; filename=\"bao-cao-2026-10.csv\""))
                 .andReturn().getResponse().getContentAsByteArray();
         assertArrayEquals((CSV_HEADER + "2026-10,A101,DEMO-AREA,490000,300000,190000,Thu một phần\r\n")
                 .getBytes(StandardCharsets.UTF_8), csv);
-        contractMvc.perform(get(REPORT + "/export.csv").param("status", "PAID"))
+        securedMvc.perform(get(REPORT + "/export.csv").header("Authorization", bql).param("status", "PAID"))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes(CSV_HEADER.getBytes(StandardCharsets.UTF_8)));
-        contractMvc.perform(get(REPORT).param("feeCode", "MISSING"))
+        securedMvc.perform(get(REPORT).header("Authorization", bql).param("feeCode", "MISSING"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows").isEmpty())
                 .andExpect(jsonPath("$.totals.amountVndExact").value("0"));
-        contractMvc.perform(get(REPORT).param("status", "UNKNOWN"))
+        securedMvc.perform(get(REPORT).header("Authorization", bql).param("status", "UNKNOWN"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.field").value("status"));
-        contractMvc.perform(get("/api/v1/reports/periods/99"))
+        securedMvc.perform(get("/api/v1/reports/periods/99").header("Authorization", bql))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("PERIOD_NOT_FOUND"));
 
         jdbc.update("UPDATE apartments SET code = ? WHERE id = 101", "=1+1,\"A101\"");
-        byte[] escaped = contractMvc.perform(get(REPORT + "/export.csv").param("status", "PARTIALLY_PAID"))
+        byte[] escaped = securedMvc.perform(get(REPORT + "/export.csv").header("Authorization", bql)
+                        .param("status", "PARTIALLY_PAID"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         assertArrayEquals((CSV_HEADER + "2026-10,\"'=1+1,\"\"A101\"\"\",DEMO-AREA,490000,300000,190000,Thu một phần\r\n")
                 .getBytes(StandardCharsets.UTF_8), escaped);
+    }
+
+    @Test
+    void csvRejectsAnOlderReportSnapshotAfterAnotherPayment() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String filteredReport = securedMvc.perform(get(REPORT).header("Authorization", bql).param("apartmentCode", "A101"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totals.paidVndExact").value("0"))
+                .andReturn().getResponse().getContentAsString();
+        String csvVersion = JsonPath.read(filteredReport, "$.csvVersion");
+
+        var export = get(REPORT + "/export.csv").header("Authorization", bql)
+                .param("apartmentCode", "A101").param("csvVersion", csvVersion);
+        securedMvc.perform(export).andExpect(status().isOk())
+                .andExpect(content().bytes((CSV_HEADER + "2026-10,A101,DEMO-AREA,490000,0,490000,Chưa thu\r\n")
+                        .getBytes(StandardCharsets.UTF_8)));
+
+        collect(21, 11, 300000, 300000, "2026-10-20 03:00:00");
+
+        securedMvc.perform(export).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REPORT_CHANGED"))
+                .andExpect(header().doesNotExist("Content-Disposition"));
     }
 
     @Test

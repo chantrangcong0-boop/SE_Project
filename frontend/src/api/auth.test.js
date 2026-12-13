@@ -74,6 +74,35 @@ test('403 preserves login and returns the permission message', async () => {
   assert.deepEqual(client.currentUser(), user)
 })
 
+test('CSV uses the current Bearer session, retains the BOM and handles 401', async () => {
+  const csv = '\uFEFFKỳ,Căn hộ\r\n'
+  const path = '/api/v1/reports/periods/1/export.csv'
+  const controller = new AbortController()
+  let expired = false
+  const client = createAuthClient(async (url, options) => {
+    if (url.endsWith('/login')) return response(session)
+    assert.equal(url, path)
+    assert.equal(options.headers.get('Authorization'), 'Bearer ' + session.accessToken)
+    assert.equal(options.headers.get('Accept'), 'text/csv, application/json')
+    assert.equal(options.signal, controller.signal)
+    if (expired) return response({ code: 'UNAUTHENTICATED' }, 401)
+    return new Response(csv, { headers: { 'Content-Type': 'text/csv;charset=UTF-8' } })
+  })
+  await client.login('bql_test', 'test-password')
+  const request = { responseType: 'csv', signal: controller.signal }
+  const blob = await client.request(path, request)
+  assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), new TextEncoder().encode(csv))
+  expired = true
+  await assert.rejects(client.request(path, request), { status: 401, code: 'UNAUTHENTICATED' })
+  assert.equal(client.currentUser(), null)
+})
+
+test('CSV rejects a successful response with the wrong content type', async () => {
+  const client = createAuthClient(async () => response({}))
+  await assert.rejects(client.request('/api/v1/reports/periods/1/export.csv', { responseType: 'csv' }),
+    { code: 'INVALID_RESPONSE' })
+})
+
 test('field validation errors remain available for form inputs', async () => {
   const client = createAuthClient(async () => response({
     code: 'VALIDATION_ERROR', message: 'Vui lòng nhập tài khoản.', field: 'username',

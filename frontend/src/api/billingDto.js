@@ -36,6 +36,36 @@ const balance = (row) => id(row?.receivableId) && id(row.periodId) && text(row.p
   && [row.receivableAmountVndExact, row.paidVndExact, row.remainingVndExact].every(exactMoney)
   && BigInt(row.paidVndExact) + BigInt(row.remainingVndExact) === BigInt(row.receivableAmountVndExact)
   && row.paymentStatus === paidStatus(BigInt(row.paidVndExact), BigInt(row.remainingVndExact))
+const moneyFields = ['amountVndExact', 'paidVndExact', 'remainingVndExact']
+const paymentStatuses = ['UNPAID', 'PARTIALLY_PAID', 'PAID']
+
+function reportTotals(report, matchesScope, includeCounts = false) {
+  if (!list(report.rows, (row) => balance(row) && matchesScope(row))) return false
+  const sums = [0n, 0n, 0n]
+  const counts = { UNPAID: 0, PARTIALLY_PAID: 0, PAID: 0 }
+  for (const row of report.rows) {
+    sums[0] += BigInt(row.receivableAmountVndExact)
+    sums[1] += BigInt(row.paidVndExact)
+    sums[2] += BigInt(row.remainingVndExact)
+    counts[row.paymentStatus] += 1
+  }
+  return moneyFields.every((field, index) => {
+    const amount = report.totals?.[field]
+    return exactMoney(amount) && BigInt(amount) === sums[index]
+  }) && (!includeCounts || paymentStatuses.every((status) => report.counts?.[status] === counts[status]))
+}
+
+function periodReport(value, requestedId) {
+  return id(value?.periodId) && value.periodId === requestedId && text(value.periodCode)
+    && /^\d{4}-(0[1-9]|1[0-2])$/.test(value.periodCode)
+    && typeof value.csvVersion === 'string' && /^[a-f0-9]{64}$/.test(value.csvVersion)
+    && reportTotals(value, (row) => row.periodId === value.periodId && row.periodCode === value.periodCode, true)
+}
+
+function apartmentDebt(value, requestedId) {
+  return id(value?.apartmentId) && value.apartmentId === requestedId && text(value.apartmentCode)
+    && reportTotals(value, (row) => row.apartmentId === value.apartmentId && row.apartmentCode === value.apartmentCode)
+}
 const recorded = (row) => id(row?.paymentId) && text(row.receiptCode)
   && ['CASH', 'TRANSFER'].includes(row.paymentMethod)
   && [row.receivableAmountVndExact, row.paymentAmountVndExact, row.paidVndExact, row.remainingVndExact].every(exactMoney)
@@ -59,6 +89,10 @@ export function parseBillingResponse(url, value, httpMethod = 'GET') {
   if (path.endsWith('/receivables/preview')) valid = preview(value)
   if (path === '/api/v1/receivables/balances') valid = httpMethod === 'GET' && list(value, balance)
   if (/\/receivables\/\d+\/payments$/.test(path)) valid = httpMethod === 'POST' && recorded(value)
+  const reportMatch = /^\/api\/v1\/reports\/periods\/(\d+)$/.exec(path)
+  const debtMatch = /^\/api\/v1\/apartments\/(\d+)\/receivables$/.exec(path)
+  if (reportMatch) valid = httpMethod === 'GET' && periodReport(value, Number(reportMatch[1]))
+  if (debtMatch) valid = httpMethod === 'GET' && apartmentDebt(value, Number(debtMatch[1]))
   if (!valid) throw new ApiError(502, { code: 'INVALID_RESPONSE' })
   return value
 }
