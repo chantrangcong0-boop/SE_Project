@@ -36,7 +36,7 @@ BQL cần tìm một căn hộ và đối chiếu cư dân đang gắn với că
 | <a id="res-02"></a>RES-02 | Thêm hoặc sửa cư dân | Dự kiến, chờ quyết định phạm vi | [US-10](user-stories.md#us-10) · [US-11](user-stories.md#us-11) · [Q-02](question-log.md#q-02) |
 | <a id="res-03"></a>RES-03 | Xóa hoặc chuyển cư dân | Chưa chốt | [Q-03](question-log.md#q-03) |
 
-Kế hoạch tiếp theo gồm phí, kỳ thu và khoản phải thu ở [Sprint 2](../sprint-2/business-context.md), ghi nhận thanh toán ở Sprint 3 và báo cáo công nợ, CSV ở Sprint 4. Cổng cư dân, thanh toán trực tuyến, ứng dụng di động và nhiều tòa nằm ngoài MVP theo phạm vi T1.
+Kế hoạch tiếp theo gồm phí, kỳ thu và khoản phải thu ở [Sprint 2](../sprint-2/business-context.md), ghi nhận thanh toán, báo cáo công nợ và CSV ở Sprint 3. Cổng cư dân, thanh toán trực tuyến, ứng dụng di động và nhiều tòa nằm ngoài MVP theo phạm vi T1.
 
 <a id="s1-a101"></a>
 
