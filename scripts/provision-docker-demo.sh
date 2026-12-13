@@ -71,7 +71,7 @@ GRANT INSERT ON an_cu_sprint1.resident_events TO 'ancu_ci'@'%';
 GRANT INSERT, UPDATE ON an_cu_sprint1.vehicles TO 'ancu_ci'@'%';
 GRANT INSERT, UPDATE ON an_cu_sprint1.donation_campaigns TO 'ancu_ci'@'%';
 GRANT INSERT ON an_cu_sprint1.donations TO 'ancu_ci'@'%';
-GRANT INSERT, UPDATE ON an_cu_sprint1.utility_readings TO 'ancu_ci'@'%';
+GRANT INSERT, UPDATE, DELETE ON an_cu_sprint1.utility_readings TO 'ancu_ci'@'%';
 SQL
   fi
 } | root_mysql

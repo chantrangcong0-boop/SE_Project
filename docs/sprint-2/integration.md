@@ -14,6 +14,7 @@
 | `billing_periods` | `INSERT, UPDATE`. `UPDATE` cho phép khóa hàng khi sửa phạm vi hoặc phát hành. |
 | `billing_period_fees` | `INSERT, UPDATE, DELETE`. `UPDATE` cho phép khóa hàng khi phát hành. |
 | `billing_targets` | `INSERT, DELETE` |
+| `utility_readings` (từ migration 12, HT3.12) | `INSERT, UPDATE, DELETE`. Khi sửa phạm vi kỳ thu, ứng dụng xóa chỉ số trước khi thay danh sách căn hộ rồi khôi phục chỉ số của các căn vẫn thuộc phạm vi tính phí. |
 | `receivables` | `INSERT` |
 | `receivable_payments` (sau migration 08) | `INSERT`. [Quyền và thiết kế dữ liệu Sprint 3](../sprint-3/data-design.md) |
 
