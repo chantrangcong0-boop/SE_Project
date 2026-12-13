@@ -101,7 +101,7 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
         {!editing && error && <BillingNotice error={error} />}
         {records.error ? <BillingNotice error={records.error} onRetry={records.reload} />
           : records.loading ? <BillingNotice>Đang tải…</BillingNotice>
-          : records.registrations.length === 0 ? <p>Chưa có khai báo tạm trú hoặc tạm vắng.</p>
+          : records.registrations.length === 0 ? <p className="card-empty">Chưa có khai báo tạm trú hoặc tạm vắng.</p>
           : <div className="table-scroll"><table className="data-table billing-table">
             <thead><tr><th scope="col">Cư dân</th><th scope="col">Loại</th><th scope="col">Thời gian</th>
               <th scope="col">Nơi đến / lý do</th><th scope="col">Trạng thái</th></tr></thead>
@@ -127,10 +127,13 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
           <h2 id="history-title">Lịch sử biến động nhân khẩu</h2>
         </div>
         {records.error ? null : records.loading ? <BillingNotice>Đang tải…</BillingNotice>
-          : records.history.length === 0 ? <p>Chưa có biến động.</p>
+          : records.history.length === 0 ? <p className="card-empty">Chưa có biến động.</p>
           : <ol className="resident-history">{records.history.map((row) => (
-            <li key={row.id}><strong>{dateLabel(row.occurredOn)}</strong> · {row.residentName} · {eventLabels[row.eventType]}
-              {row.detail && <> · <span>{row.detail}</span></>}</li>
+            <li key={row.id}>
+              <time dateTime={row.occurredOn}>{dateLabel(row.occurredOn)}</time>
+              <span><strong>{row.residentName}</strong> · {eventLabels[row.eventType]}
+                {row.detail && <span className="resident-history-detail"> · {row.detail}</span>}</span>
+            </li>
           ))}</ol>}
       </section>
     </>

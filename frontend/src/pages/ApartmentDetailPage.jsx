@@ -198,18 +198,14 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
           )}
 
           <section className="content-card residents-card" aria-labelledby="residents-title">
-            <div className="card-header section-heading">
-              <span className="section-icon"><Icon name="users" size={19} /></span>
-              <h2 id="residents-title">Danh sách cư dân</h2>
-            </div>
             <ResidentList
-  key={apartmentId}
-  residents={state.residents}
-  apartmentId={apartmentId}
-  dataSource={dataSource}
-  canManage={canManage}
-  onChanged={retry}
-/>
+              key={apartmentId}
+              residents={state.residents}
+              apartmentId={apartmentId}
+              dataSource={dataSource}
+              canManage={canManage}
+              onChanged={retry}
+            />
           </section>
           {billingEnabled && <ApartmentDebt apartmentId={apartmentId} />}
 

@@ -330,11 +330,35 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
   font-weight: 600;
 }
 .resident-list { list-style: none; margin: 0; padding: 0 var(--space-6); }
-.resident-row { display: grid; align-items: center; grid-template-columns: 36px minmax(0, 1fr) auto; gap: var(--space-3); padding: 15px 0; border-bottom: 1px solid var(--border); }
+.resident-row { display: grid; align-items: start; grid-template-columns: 36px minmax(0, 1fr) auto; gap: var(--space-3) var(--space-4); padding: var(--space-4) 0; border-bottom: 1px solid var(--border); }
 .resident-row:last-child { border: 0; }
+.resident-row--moved-out .resident-avatar { background: var(--surface-muted); color: var(--text-secondary); }
 .resident-avatar { display: grid; place-items: center; width: 36px; height: 36px; background: var(--primary-soft); color: var(--primary); border-radius: 50%; font-size: 13px; font-weight: 650; }
+.resident-main { display: grid; gap: 3px; min-width: 0; padding-top: 1px; }
+.resident-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); min-height: 22px; }
 .resident-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.resident-id { max-width: 18ch; text-align: right; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.resident-badge { padding: 2px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: 11px; font-weight: 650; line-height: 1.5; white-space: nowrap; }
+.resident-id { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.resident-meta { margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.resident-actions { justify-content: flex-end; align-self: center; }
+.resident-actions .button { min-height: 34px; padding-inline: 12px; font-size: 12px; }
+.residents-group-title { margin: 0; padding: 9px var(--space-6); border-block: 1px solid var(--border); background: var(--surface-muted); color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.residents-group-title:first-of-type { border-top: 0; }
+.card-empty { margin: 0; padding: var(--space-5) var(--space-6); color: var(--text-secondary); font-size: 13px; }
+.resident-form { display: grid; gap: var(--space-4); padding: var(--space-5) var(--space-6); border-bottom: 1px solid var(--border); background: var(--surface-muted); }
+.resident-form h3 { margin: 0; font-size: 16px; }
+.resident-form > p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.resident-form .resident-form-subject { color: var(--text); font-weight: 600; }
+.resident-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--space-4); }
+:is(.resident-form-grid, .resident-form-field) { font-size: 13px; font-weight: 550; color: var(--text-secondary); }
+:is(.resident-form-grid label, .resident-form-field) { display: grid; gap: 6px; max-width: 380px; }
+:is(.resident-form-grid, .resident-form-field) :is(input, select) { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; font-weight: 400; }
+.resident-checkbox { display: flex; align-items: center; gap: var(--space-2); width: fit-content; font-size: 13px; font-weight: 550; }
+.resident-checkbox input { width: 16px; height: 16px; accent-color: var(--primary); }
+.resident-form .field-error { margin: 0; }
+.section-heading > .button { margin-left: auto; }
+.apartment-detail > .content-card + .content-card { margin-top: var(--space-5); }
+:is(.residents-card, .apartment-debt) > .billing-form { border-bottom: 1px solid var(--border); }
 .residents-empty { display: flex; min-height: 140px; align-items: center; justify-content: center; padding: var(--space-5); gap: var(--space-3); }
 .residents-empty .state-icon { flex: 0 0 42px; height: 42px; border-radius: var(--radius); }
 .residents-empty h3 { font-size: 14px; font-weight: 600; margin: 0; }
@@ -415,8 +439,9 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
   .apartment-identity-icon { width: 48px; height: 48px; }
   .apartment-facts { margin-top: var(--space-5); padding-top: var(--space-4); }
   .resident-list, .resident-list-labels { padding-inline: var(--space-4); }
-  .resident-row { gap: var(--space-2); }
-  .resident-id { max-width: 9ch; }
+  .resident-row { grid-template-columns: 36px minmax(0, 1fr); gap: var(--space-2) var(--space-3); }
+  .resident-actions { grid-column: 2; justify-content: flex-start; }
+  .residents-group-title, .card-empty, .resident-form { padding-inline: var(--space-4); }
   .state-card { min-height: 300px; padding: var(--space-8) var(--space-5); }
   .state-card h2 { font-size: 18px; }
   .skeleton-row { grid-template-columns: 2fr 1fr; gap: var(--space-3); }
@@ -429,14 +454,28 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
 
 /* HT3.13: lịch sử biến động nhân khẩu */
 .resident-history {
-  display: grid;
-  gap: 0.5rem;
   margin: 0;
-  padding-left: 1.25rem;
+  padding: 0;
+  list-style: none;
 }
 
 .resident-history li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: 12px var(--space-6);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
   line-height: 1.5;
+}
+
+.resident-history li:last-child { border-bottom: 0; }
+.resident-history time { color: var(--text-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.resident-history strong { font-weight: 600; }
+.resident-history-detail { color: var(--text-secondary); }
+:is(.residents-card, .apartment-debt) .card-header { flex-wrap: wrap; }
+@media (max-width: 620px) {
+  .resident-history li { grid-template-columns: 1fr; gap: 2px; padding-inline: var(--space-4); }
 }
 
 .readings-form input { width: min(220px, 100%); min-height: 40px; padding: 0 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; }

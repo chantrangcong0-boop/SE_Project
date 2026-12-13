@@ -93,7 +93,7 @@ export function VehicleList({ apartmentId, canManage, api = vehicleApi }) {
       {!editing && error && <BillingNotice error={error} />}
       {state.error ? <BillingNotice error={state.error} onRetry={() => setRevision((value) => value + 1)} />
         : state.loading ? <BillingNotice>Đang tải…</BillingNotice>
-        : state.rows.length === 0 ? <p>Căn hộ chưa đăng ký phương tiện.</p>
+        : state.rows.length === 0 ? <p className="card-empty">Căn hộ chưa đăng ký phương tiện.</p>
         : <div className="table-scroll"><table className="data-table billing-table">
           <thead><tr><th scope="col">Biển số</th><th scope="col">Loại</th><th scope="col">Mô tả</th>
             <th scope="col">Thời gian</th><th scope="col">Trạng thái</th></tr></thead>
