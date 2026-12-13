@@ -240,6 +240,7 @@ class PermissionMatrixTest {
             new Route("READING-SAVE", "POST", "/api/v1/billing/periods/3/fees/2/readings",
                     "{\"readings\":[{\"apartmentId\":101,\"quantity\":\"120.5\"}]}", 200, 200),
             new Route("CAMPAIGN-LIST", "GET", "/api/v1/donations/campaigns", null, 200, 200),
+            new Route("STATISTICS", "GET", "/api/v1/statistics/overview", null, 200, 200),
             new Route("CAMPAIGN-CREATE", "POST", "/api/v1/donations/campaigns",
                     "{\"code\":\"MATRIX-NEW\",\"name\":\"Synthetic\",\"startsOn\":\"2026-12-01\"}", 201, 403),
             new Route("CAMPAIGN-CLOSE", "POST", "/api/v1/donations/campaigns/51/close", null, 200, 403),
