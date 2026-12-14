@@ -122,7 +122,7 @@ Là BQL có quyền thêm, tôi muốn thêm cư dân vào căn hộ để bổ 
 
 Đề xuất T2. Nhóm còn phải chốt phạm vi và quy tắc, web hiện chưa có luồng ghi.
 
-[UC-S1-08](use-cases.md#uc-s1-08) · [AC-10](acceptance-criteria.md#us-10) · [Chưa có ca đã chạy](test-results.md#s1-gaps) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)
+[UC-S1-08](use-cases.md#uc-s1-08) · [AC-10](acceptance-criteria.md#us-10) · [Đạt, làm ở Sprint 3](test-results.md#s1-us10-11) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)
 
 ## US-11 — Cập nhật thông tin cư dân
 
@@ -134,4 +134,4 @@ Là BQL có quyền sửa, tôi muốn cập nhật thông tin cư dân để s�
 
 Đề xuất T2. Nhóm còn phải chốt phạm vi và quy tắc, web hiện chưa có luồng ghi.
 
-[UC-S1-08](use-cases.md#uc-s1-08) · [AC-11](acceptance-criteria.md#us-11) · [Chưa có ca đã chạy](test-results.md#s1-gaps) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-03](question-log.md#q-03) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)
+[UC-S1-08](use-cases.md#uc-s1-08) · [AC-11](acceptance-criteria.md#us-11) · [Đạt, làm ở Sprint 3](test-results.md#s1-us10-11) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-03](question-log.md#q-03) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)

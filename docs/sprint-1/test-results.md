@@ -29,10 +29,27 @@ Các kiểm tra bổ sung dùng DB demo tạm. Dùng [hợp đồng API](apartme
 - Trên bản demo chuẩn, thử POST mã trắng, thiếu diện tích, diện tích 0, rồi diện tích dạng chuỗi. Đọc lại theo mã thử để xác nhận hồ sơ chưa được tạo. Dùng PATCH ID `999` với diện tích hợp lệ để đối chiếu `404`.
 - Đọc diện tích và cư dân A101 cùng hồ sơ A102 trước khi PATCH A101. Đọc lại cả ba khi PATCH thành công, sau đó khôi phục diện tích seed trong DB thử.
 
+<a id="s1-us10-11"></a>
+
+## US-10–11 · Kiểm sau khi làm ở Sprint 3
+
+US-10 và US-11 chờ quyết định Q-02 nên chưa làm trong Sprint 1. Chức năng được làm ở Sprint 3 qua HT3.05 ([PR #37](https://github.com/chantrangcong0-boop/SE_Project/pull/37)) và kiểm bằng [`ResidentApiTest`](../../backend/src/test/java/com/example/backend/apartment/ResidentApiTest.java). Các ca dưới đây đạt trên CI `main` tại `29df9fd` ([run 49246499697](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/49246499697)), trừ hai ca đánh dấu "mới" được thêm cùng bản cập nhật này và đạt khi chạy local ngày 14/12/2026 (14/14 ca của lớp).
+
+| AC | Ca kiểm | Kết quả |
+| --- | --- | --- |
+| [AC-10.1](acceptance-criteria.md#ac-10-1) | `bqlCanCreateAndEditResident` | 201, hồ sơ mới gắn A101, số cư dân tăng đúng 1 |
+| [AC-10.2](acceptance-criteria.md#ac-10-2) | `validatesResidentInput` | Họ tên rỗng hoặc chỉ có khoảng trắng trả 400 |
+| [AC-10.3](acceptance-criteria.md#ac-10-3) | `missingResourcesReturn404` | Thêm vào căn 999 trả 404 |
+| [AC-10.4](acceptance-criteria.md#ac-10-4) | `sameFullNameCreatesSeparateResidents` (mới) | Hai lần thêm trùng họ tên đều 201, A101 có 3 hồ sơ cùng tên |
+| [AC-11.1](acceptance-criteria.md#ac-11-1) | `bqlCanCreateAndEditResident` | 200, họ tên mới được lưu, số điện thoại giữ nguyên |
+| [AC-11.2](acceptance-criteria.md#ac-11-2) | `validatesResidentInput`, `patchRejectsExplicitNullNameAndHead` | Họ tên rỗng hoặc null trả 400, hồ sơ giữ nguyên |
+| [AC-11.3](acceptance-criteria.md#ac-11-3) | `missingResourcesReturn404` | Sửa cư dân 9999 trả 404 |
+| [AC-11.4](acceptance-criteria.md#ac-11-4) | `patchCannotChangeApartment` (mới) | Gửi `apartmentId` khi sửa trả 400, cư dân vẫn thuộc A101 |
+
 <a id="s1-gaps"></a>
 
 ## Khoảng trống và bằng chứng lịch sử
 
 - **AC-05.3/05.5** có bằng chứng tra cứu chính xác ở API. Tìm nhanh thực hiện khi có mã, còn bộ lọc dành cho bảng hỗ trợ mã một phần và dùng ô trống để xóa bộ lọc. [Q-08](question-log.md#q-08)
-- **AC-10.1–10.4 và AC-11.1–11.4** là tiêu chí đề xuất. Chưa có luồng ghi cư dân và chưa có kết quả nghiệm thu cho các tiêu chí này. [Q-02](question-log.md#q-02) · [Q-09](question-log.md#q-09)
+- **AC-10.1–10.4 và AC-11.1–11.4** không có kết quả trong Sprint 1 vì chờ [Q-02](question-log.md#q-02). Kết quả sau khi làm ở Sprint 3 ở [mục trên](#s1-us10-11).
 - Kết quả lịch sử 16–17/11/2026 vẫn dùng để đối chiếu bàn giao. [T6 test](../T6_TEST_RESULTS.md) · [T6 HTTP](../evidence/t6-http-2026-11-16.json) · [T8 local API](../evidence/t8-local-real-api-2026-11-17.json)

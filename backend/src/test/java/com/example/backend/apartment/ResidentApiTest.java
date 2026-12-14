@@ -347,6 +347,48 @@ class ResidentApiTest {
             .andExpect(status().isNotFound());
     }
 
+    // Sprint 1 AC-10.4: trùng họ tên vẫn tạo hồ sơ riêng.
+    @Test
+    void sameFullNameCreatesSeparateResidents() throws Exception {
+        String auth = bearer("bql");
+
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post(LIST)
+                    .header("Authorization", auth)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                        {"fullName": "Resident A"}
+                        """))
+                .andExpect(status().isCreated());
+        }
+
+        assertEquals(3, jdbc.queryForObject("""
+            SELECT COUNT(*) FROM residents
+            WHERE apartment_id = 101 AND full_name = 'Resident A'
+            """, Integer.class));
+    }
+
+    // Sprint 1 AC-11.4: sửa thông tin không được chuyển căn.
+    @Test
+    void patchCannotChangeApartment() throws Exception {
+        jdbc.update("""
+            INSERT INTO apartments(id, code, area_m2)
+            VALUES (102, 'A102', 65)
+            """);
+
+        mvc.perform(patch("/api/v1/residents/1001")
+                .header("Authorization", bearer("bql"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"fullName": "Resident A", "apartmentId": 102}
+                    """))
+            .andExpect(status().isBadRequest());
+
+        assertEquals(101L, jdbc.queryForObject(
+                "SELECT apartment_id FROM residents WHERE id = 1001",
+                Long.class));
+    }
+
         @Test
     void patchDistinguishesMissingPhoneFromExplicitNull()
             throws Exception {

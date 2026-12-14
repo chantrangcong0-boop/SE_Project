@@ -71,4 +71,5 @@ Tác nhân thao tác là BQL và Kế toán. Dữ liệu minh họa dùng seed M
 
 - **Điều kiện đề xuất** Nhóm chốt phạm vi ghi hồ sơ cư dân, quyền và quy tắc dữ liệu.
 - **Luồng đề xuất** BQL thêm người có họ tên vào căn tồn tại hoặc cập nhật họ tên hồ sơ đã có. Việc chuyển căn và nhận diện trùng người cần quyết định riêng.
-- **Đối chiếu** [BR-S1-10](business-rules.md#br-s1-10) · [US-10](user-stories.md#us-10) · [US-11](user-stories.md#us-11) · [Q-02](question-log.md#q-02) · [Q-09](question-log.md#q-09) · [Khoảng trống kiểm thử](test-results.md#s1-gaps)
+- **Đối chiếu** [BR-S1-10](business-rules.md#br-s1-10) · [US-10](user-stories.md#us-10) · [US-11](user-stories.md#us-11) · [Q-02](question-log.md#q-02) · [Q-09](question-log.md#q-09) · [Kết quả kiểm](test-results.md#s1-us10-11)
+- **Hiện trạng** Làm ở Sprint 3 qua HT3.05 ([PR #37](https://github.com/chantrangcong0-boop/SE_Project/pull/37)): thêm, sửa, gán chủ hộ, chuyển đi. Sửa thông tin không chuyển căn; trùng họ tên vẫn tạo hồ sơ riêng.
