@@ -203,17 +203,22 @@ try {
     'Chuyển đi',
   ).click()
 
+  // Ngày chuyển đến mặc định là hôm nay của máy chủ, nên chuyển đi cùng ngày
+  // đó; một ngày cố định sẽ bị từ chối khi đã qua ngày ấy.
+  const movedOutOn = created.movedInOn
+  assert.match(movedOutOn, /^\d{4}-\d{2}-\d{2}$/)
+
   await card.getByLabel('Ngày chuyển đi')
-    .fill('2026-12-12')
+    .fill(movedOutOn)
 
   const moved = await submit(bql, 'POST', 200)
 
   assert.equal(moved.status, 'MOVED_OUT')
-  assert.equal(moved.movedOutOn, '2026-12-12')
+  assert.equal(moved.movedOutOn, movedOutOn)
 
   const history = residentRow(bql, 'Nguyễn Văn An')
 
-  await history.getByText('Chuyển đi: 12/12/2026').waitFor()
+  await history.getByText('Chuyển đi: ' + movedOutOn.split('-').reverse().join('/')).waitFor()
 
   assert.equal(
     await button(history, 'Sửa').count(),
