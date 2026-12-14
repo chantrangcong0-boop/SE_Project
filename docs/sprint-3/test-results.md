@@ -46,8 +46,8 @@ Bản ghép local từ `d3b65c6` và thay đổi HT3.08, Windows, Java 25.0.5, N
 | 13–14 | MockMvc xác nhận lịch sử và biên nhận giữ bản ghi đã hủy với metadata, hủy/ghi lại điều chỉnh đúng số dư. MySQL xác nhận số dư khi hủy và thu lại, kể cả hủy đồng thời. Nhãn hủy và luồng hủy trên UI chờ HT3.07. |
 | 15–16 | PASS MockMvc/H2 · 409 khi hủy lại, 400 lý do trống, 404 ID thiếu, 401/403 đúng quyền, dữ liệu giữ nguyên sau yêu cầu lỗi. Ca đối chiếu nút hủy của hai vai trò chờ HT3.07. |
 | 17–19 | PASS API/H2 cho đóng kỳ, siết sửa phạm vi/phát hành, thu trên kỳ đã đóng và phân quyền. Tiêu chí thao tác đóng kỳ bằng giao diện chờ HT3.07. |
-| 25–27 | NOT VERIFIED trên bản ghép này · phần quản lý cư dân của Dương có ở nhánh HT3.05, chờ ghép và kiểm lại. |
-| 28–30 | NOT VERIFIED trên bản ghép này · phần quản trị tài khoản của Huy có ở nhánh HT3.06, chờ ghép và kiểm lại. |
+| 25–27 | PASS trên CI `main` tại `29df9fd` ngày 14/12/2026 ([run 49246499697](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/49246499697)). `ResidentApiTest` (MockMvc/H2) kiểm thêm, sửa, gán chủ hộ, 409 khi trùng chủ hộ, chuyển đi giữ lịch sử, 400 tên rỗng, 403 Kế toán, 401 chưa đăng nhập. Lượt `residents-browser` trên MySQL 8.4 và Chromium in `PASS AC-S3-09.1`, `09.2`, `09.3` và lưu 4 ảnh ở artifact `ht305-residents`. |
+| 28–30 | PASS API trên CI `main` tại `29df9fd` ([run 49246499697](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/49246499697)): `UserAdminApiTest` kiểm tạo tài khoản không lộ mật khẩu, 409 khi trùng tên, khóa thu hồi mọi phiên, đặt lại mật khẩu, 409 khi tự khóa; `PermissionMatrixTest` kiểm 403 với Kế toán. Phần giao diện có 10 ca Chromium đạt trên MySQL thật ở [biên bản HT3.06](HT3-06-verification.md) ngày 12/12, chạy trên nhánh trước khi merge. |
 | 31 | PASS H2 cho phép làm tròn A102 thành 437.563 đ khi xem trước và phát hành. Bộ test snapshot hiện có kiểm tra giữ số tiền khi đổi giá. Ví dụ A101 490.000 đ được kiểm bằng fixture riêng ở luồng 3.3.2. |
 
 ### Ghi chú rà 3.3.3–3.3.4

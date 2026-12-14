@@ -33,7 +33,7 @@ BQL cần tìm một căn hộ và đối chiếu cư dân đang gắn với că
 | <a id="apt-05"></a>APT-05 | Cập nhật căn hộ | Dự kiến Sprint 1 theo WBS 1.7–1.8 | [US-08](user-stories.md#us-08) · [TC-S1-08](test-results.md#tc-s1-08) |
 | <a id="apt-06"></a>APT-06 | Xóa hoặc ngừng hồ sơ căn hộ | Chưa chốt | Bản hiện hành có xóa theo điều kiện. Chính sách ngừng hồ sơ theo [Q-03](question-log.md#q-03). [UC-S1-07](use-cases.md#uc-s1-07) |
 | <a id="res-01"></a>RES-01 | Xem cư dân thuộc căn hộ | Sprint 1 | [US-09](user-stories.md#us-09) · [TC-S1-09](test-results.md#tc-s1-09) |
-| <a id="res-02"></a>RES-02 | Thêm hoặc sửa cư dân | Dự kiến, chờ quyết định phạm vi | [US-10](user-stories.md#us-10) · [US-11](user-stories.md#us-11) · [Q-02](question-log.md#q-02) |
+| <a id="res-02"></a>RES-02 | Thêm hoặc sửa cư dân | Làm ở Sprint 3 (HT3.05, PR #37) | [US-10](user-stories.md#us-10) · [US-11](user-stories.md#us-11) · [Q-02](question-log.md#q-02) |
 | <a id="res-03"></a>RES-03 | Xóa hoặc chuyển cư dân | Chưa chốt | [Q-03](question-log.md#q-03) |
 
 Kế hoạch tiếp theo gồm phí, kỳ thu và khoản phải thu ở [Sprint 2](../sprint-2/business-context.md), ghi nhận thanh toán, báo cáo công nợ và CSV ở Sprint 3. Cổng cư dân, thanh toán trực tuyến, ứng dụng di động và nhiều tòa nằm ngoài MVP theo phạm vi T1.
