@@ -111,6 +111,8 @@ GET http://localhost:8080/api/v1/apartments/101
 
 - **Sprint 1** · Đăng nhập theo vai trò, quản lý căn hộ và tra cứu cư dân. [Mục lục](docs/sprint-1/README.md) · [Ma trận truy vết](docs/sprint-1/traceability.md) · [Kết quả kiểm thử](docs/sprint-1/test-results.md)
 - **Sprint 2** · Cấu hình phí, kỳ thu và phát hành khoản phải thu. [Bối cảnh](docs/sprint-2/business-context.md) · [Ma trận truy vết](docs/sprint-2/traceability.md) · [Kết quả kiểm thử](docs/sprint-2/test-results.md)
+- **Sprint 3** · Thu tiền từng phần, công nợ, biên nhận, báo cáo, nhân khẩu, phương tiện, quỹ đóng góp và thống kê. [Biên bản review](docs/sprint-3/sprint-review.md) · [Ma trận truy vết](docs/sprint-3/traceability.md) · [Kết quả kiểm thử](docs/sprint-3/test-results.md)
+- **Hồ sơ cuối kỳ** · [Mục lục bản nộp](docs/final/README.md) · [SRS](docs/final/SRS.md) · [SDD](docs/final/SDD.md) · [Hướng dẫn sử dụng](docs/final/huong-dan-su-dung.md)
 
 ## 10. Lưu ý bảo mật
 
