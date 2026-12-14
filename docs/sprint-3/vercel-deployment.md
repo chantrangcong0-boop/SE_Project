@@ -1,10 +1,28 @@
 # Sprint 3 · Triển khai An Cư lên Vercel
 
-**Đầu mối Đoàn Công Minh.** Bản bàn giao ngày 14/12/2026 dùng frontend `29df9fd` trên Vercel và backend `8808b60` trên Railway. [Demo An Cư](https://ancu.vercel.app)
+**Đầu mối Đoàn Công Minh.** Bản bàn giao ngày 14/12/2026 chạy frontend trên Vercel và Spring Boot trên Railway từ cùng SHA `8574e651c298fa26e9d123e37f27b41b51dfda66` của `main`. [Demo An Cư](https://ancu.vercel.app) · [Commit triển khai](https://github.com/chantrangcong0-boop/SE_Project/commit/8574e651c298fa26e9d123e37f27b41b51dfda66)
 
-## Bản triển khai ngày 14/12/2026
+## Bản đang phục vụ demo ngày 14/12/2026
+
+CI của `8574e65` đạt cả Verify và Publish image. [Kết quả CI](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/49314303653)
 
 | Thành phần | Phiên bản đang phục vụ demo |
+| --- | --- |
+| Frontend | Vercel Production build từ `frontend/` của `8574e65`. Tên miền `ancu.vercel.app` trỏ tới bản này. [Vercel Production](https://vercel.com/an-cu-project/ancu-s3/HUoh4EjhK7HfEFXVyfoWFmigtDX4) |
+| Backend | Spring Boot chạy trên Railway từ JAR trích từ image CI của `8574e65`, ID `sha256:705cd3e6bede09d860d16fa8b97e4e68b195ad81b34e149a82636a07453a63ff`. Deployment ở trạng thái Success. [Railway API](https://railway.com/project/0693d48f-33d1-45eb-952b-9d7d2911f3d3/service/0643ca9d-7b05-4b76-a3d8-bdd2ae782485?id=bb5cb561-74b0-4889-83fc-79942b6cd607) |
+| Cơ sở dữ liệu | MySQL 8.4 dùng schema demo `an_cu_ht3_demo` với migration 12–13 và seed 14 từ đợt 13/12. So với bản Railway trước, thư mục `database/` không đổi. Lượt này không chạy migration hay nạp lại seed. |
+
+| Kiểm tra trên URL bàn giao | Kết quả sau khi triển khai `8574e65` |
+| --- | --- |
+| HTTPS và phiên bản | Trang trả HTTP 200. Mã SHA-256 của tệp JavaScript chính trên Vercel khớp với tệp trong image CI. API thống kê trả 401 khi chưa đăng nhập. |
+| Đăng nhập và dữ liệu demo | BQL và Kế toán đăng nhập được trong các phiên riêng và mở được trang **Thống kê** trên Chromium. API trả đủ 20 căn, dữ liệu xe A101 và quỹ mẫu 1.000.000 đ. A101 còn phải thu **490.000 đ**, đã thu **0 đ**. |
+| In báo cáo PDF | BQL và Kế toán đều in được báo cáo kỳ `2026-10` với bộ lọc A101 trên Chromium. Đã kiểm tra tiêu đề bản in, bộ lọc và tệp PDF được tạo. |
+
+Các lượt kiểm trên demo chỉ đọc dữ liệu sau đăng nhập.
+
+## Lượt triển khai trước đó ngày 14/12/2026
+
+| Thành phần | Phiên bản ở lượt triển khai này |
 | --- | --- |
 | Frontend | Vercel Production build từ `frontend/` tại `29df9fd6ec5ec63397203716f01461f285e6b436` trên `main`. Verify và Publish image của SHA này đều đạt. [Commit frontend](https://github.com/chantrangcong0-boop/SE_Project/commit/29df9fd6ec5ec63397203716f01461f285e6b436) · [CI](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/49246499697) · [Vercel Production](https://vercel.com/an-cu-project/ancu-s3/CKm9hSii52mUTfL5zBcjydQtFGxc) |
 | Backend | Spring Boot trên Railway tiếp tục dùng JAR của image CI tại `8808b60`. Đối chiếu `8808b60..29df9fd` không có thay đổi trong `backend/` và `database/`. [Railway API](https://railway.com/project/0693d48f-33d1-45eb-952b-9d7d2911f3d3/service/0643ca9d-7b05-4b76-a3d8-bdd2ae782485?id=55d6a975-0f11-434f-92fb-88eea75c4863) |
