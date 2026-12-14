@@ -34,7 +34,7 @@ Mảng và object trả trực tiếp dưới dạng JSON. Xem [controller](../.
 | --- | --- | --- |
 | `POST /api/v1/apartments` | BQL. `{"code":"QA-S1-01","areaM2":65.5}`. | `201`, object vừa tạo và `Location` trỏ đến căn mới. `409 DUPLICATE_APARTMENT_CODE` nếu trùng mã. [US-07](user-stories.md#us-07) |
 | `PATCH /api/v1/apartments/{id}` | BQL. `{"areaM2":71.25}`. Gửi thêm `code` bị từ chối. | `200` với bản ghi đã cập nhật. `404 APARTMENT_NOT_FOUND` nếu ID hợp lệ không tồn tại. [US-08](user-stories.md#us-08) |
-| `DELETE /api/v1/apartments/{id}` | BQL. Căn phải trống cư dân và chưa gắn phạm vi tính phí. | `204` khi xóa. `409 APARTMENT_HAS_RESIDENTS` hoặc `409 APARTMENT_HAS_BILLING_TARGETS` khi còn liên kết. [UC-S1-07](use-cases.md#uc-s1-07) |
+| `DELETE /api/v1/apartments/{id}` | BQL. Căn phải trống cư dân, chưa có xe, khoản đóng góp, lịch sử biến động nhân khẩu và chưa gắn phạm vi tính phí. | `204` khi xóa. Khi còn liên kết, `409` với mã chỉ đúng liên kết: `APARTMENT_HAS_RESIDENTS`, `APARTMENT_HAS_BILLING_TARGETS`, `APARTMENT_HAS_VEHICLES`, `APARTMENT_HAS_DONATIONS`, `APARTMENT_HAS_RESIDENT_HISTORY`; liên kết khác trả `APARTMENT_IN_USE`. [UC-S1-07](use-cases.md#uc-s1-07) |
 
 ID phải là số nguyên dương. `areaM2` phải là số lớn hơn 0, tối đa `999999.99` m² với tối đa hai chữ số thập phân có nghĩa. API cư dân hiện hỗ trợ đọc theo căn hộ. [BR-S1-06–07](business-rules.md#br-s1-06) · [Q-02](question-log.md#q-02) · [Kiểm thử Java](../../backend/src/test/java/com/example/backend/apartment/ApartmentApiTest.java)
 
@@ -48,7 +48,7 @@ ID phải là số nguyên dương. `areaM2` phải là số lớn hơn 0, tối
 | `401` | `INVALID_CREDENTIALS` khi đăng nhập, `UNAUTHENTICATED` khi gọi API bảo vệ | Báo sai thông tin khi đăng nhập hoặc đưa về đăng nhập nếu phiên không còn hợp lệ. API bảo vệ gửi `WWW-Authenticate: Bearer`. |
 | `403` | `FORBIDDEN` | Giữ phiên và báo không đủ quyền. |
 | `404` | `APARTMENT_NOT_FOUND` | Hiển thị trạng thái không tìm thấy hồ sơ. |
-| `409` | `DUPLICATE_APARTMENT_CODE`, `APARTMENT_HAS_RESIDENTS`, `APARTMENT_HAS_BILLING_TARGETS` | Báo trùng mã hoặc chỉ rõ liên kết ngăn xóa. |
+| `409` | `DUPLICATE_APARTMENT_CODE`, `APARTMENT_HAS_RESIDENTS`, `APARTMENT_HAS_BILLING_TARGETS`, `APARTMENT_HAS_VEHICLES`, `APARTMENT_HAS_DONATIONS`, `APARTMENT_HAS_RESIDENT_HISTORY`, `APARTMENT_IN_USE` | Báo trùng mã hoặc chỉ rõ liên kết ngăn xóa. |
 | `429` | `TOO_MANY_LOGIN_ATTEMPTS` | Đợi trước khi thử đăng nhập lại. [LoginAttemptLimiter](../../backend/src/main/java/com/example/backend/auth/LoginAttemptLimiter.java) |
 | `500` | `INTERNAL_ERROR` | Thông báo lỗi máy chủ. |
 

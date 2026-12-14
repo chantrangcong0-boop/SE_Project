@@ -96,6 +96,21 @@ test('a billing target conflict produces a domain message instead of a network r
   assert.equal(error.retry, false)
 })
 
+test('each apartment delete conflict names the blocking link', () => {
+  const cases = {
+    APARTMENT_HAS_VEHICLES: /phương tiện/,
+    APARTMENT_HAS_DONATIONS: /đóng góp/,
+    APARTMENT_HAS_RESIDENT_HISTORY: /lịch sử biến động/,
+    APARTMENT_IN_USE: /tham chiếu/,
+  }
+  for (const [code, pattern] of Object.entries(cases)) {
+    const error = errorPresentation({ status: 409, code })
+    assert.match(error.message, pattern)
+    assert.doesNotMatch(error.message, /chưa có cư dân/)
+    assert.equal(error.retry, false)
+  }
+})
+
 test('payment times are shown in UTC, matching the "Thời điểm (UTC)" label', () => {
   assert.match(utcTime('2026-10-20T03:10:00.123456Z'), /^03:10 20\/10\/2026$/)
   assert.equal(utcTime('invalid'), '—')
