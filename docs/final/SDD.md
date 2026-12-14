@@ -183,7 +183,7 @@ Wireframe và Use Case: [wireframe-index](../closeout/wireframe-index.md), [wire
 | Lớp | Công cụ | Số ca trên `main` `8128fbf` |
 | --- | --- | --- |
 | Backend | JUnit, MockMvc, H2 chế độ MySQL | 307 test, CI đạt |
-| Frontend | `node --test` | 110 test, CI đạt |
+| Frontend | `node --test` | 112 test, CI đạt |
 | Tích hợp | Python và Node gọi API thật trên MySQL; Chromium cho luồng giao diện | Chạy trong smoke CI |
 
 Kế hoạch và kết quả: [test-plan S3](../sprint-3/test-plan.md), [test-results S3](../sprint-3/test-results.md), [regression-checklist](../closeout/regression-checklist.md), [bluemoon-test-cases](../sprint-3/bluemoon-test-cases.md).

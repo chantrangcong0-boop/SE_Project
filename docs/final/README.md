@@ -19,7 +19,7 @@ Mục lục bản nộp IT3180, theo `main` tại `8128fbf` (14/12/2026). Dự �
 | Bảng dữ liệu | 18 |
 | Endpoint nghiệp vụ | 53 |
 | Trang giao diện | 11 |
-| Test tự động | 307 backend, 110 frontend; CI trên `8128fbf` đạt |
+| Test tự động | 307 backend, 112 frontend; CI trên `8128fbf` đạt |
 | Pull Request đã merge | 54 |
 
 ## Việc còn mở
