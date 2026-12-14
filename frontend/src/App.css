@@ -509,3 +509,22 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
 .stat-bar-track { background: var(--surface-muted); border-radius: 4px; grid-column: 1 / -1; height: 10px; overflow: hidden; }
 .stat-bar-fill { background: var(--primary); border-radius: 0 4px 4px 0; display: block; height: 100%; }
 .stat-bar-value { font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+
+/* Xuất PDF báo cáo kỳ thu: bản in chỉ có phần báo cáo (tiêu đề, bộ lọc, tổng, bảng), chữ đen trên nền trắng. */
+.report-print-head { display: none; }
+@media print {
+  html:has(.report-printable), body:has(.report-printable) { min-height: 0; margin: 0; background: #fff; }
+  body:has(.report-printable) :not(:has(.report-printable), .report-printable, .report-printable *) { display: none !important; }
+  body:has(.report-printable) :has(.report-printable) { display: contents !important; }
+  .report-printable { border: 0; box-shadow: none; margin: 0; padding: 0; }
+  .report-printable, .report-printable * { color: #000 !important; background: #fff !important; }
+  .report-printable .report-print-head { display: block; margin-bottom: 12px; }
+  .report-printable .report-print-head h1 { font-size: 20px; margin: 0 0 4px; }
+  .report-printable .report-print-head p { margin: 0 0 2px; font-size: 13px; }
+  .report-printable .card-header { display: none !important; }
+  .report-printable .table-scroll { overflow: visible; }
+  .report-printable .report-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .report-printable .report-table :is(th, td) { border: 1px solid #000; padding: 4px 6px; }
+  .report-printable .report-table thead { display: table-header-group; }
+  .report-printable .report-table tr { break-inside: avoid; }
+}

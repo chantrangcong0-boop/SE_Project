@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { billingRoutes, useBillingData, useBillingSave } from '../api/billingApi.js'
 import { fetchPeriodCsv, periodReportRoute } from '../api/reportApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
 import { Icon } from '../components/Icon.jsx'
 import { ReceivableReport } from '../components/ReceivableReport.jsx'
+import { reportFilterSummary, reportPdfName } from '../components/reportPrint.js'
 import { paymentStatusLabels } from '../components/payment/paymentBalance.js'
 
 const emptyFilters = { apartmentCode: '', feeCode: '', status: '' }
@@ -22,6 +24,16 @@ function downloadCsv(blob, periodCode) {
 function ReportResults({ periodId, filters, dirty }) {
   const report = useBillingData(periodReportRoute(periodId, filters))
   const exported = useBillingSave()
+  const [printedAt, setPrintedAt] = useState(null)
+
+  // Xuất PDF: mở hộp thoại in, người dùng chọn "Lưu dưới dạng PDF". Chỉ phần báo cáo được in (App.css, @media print).
+  function exportPdf() {
+    const previousTitle = document.title
+    flushSync(() => setPrintedAt(new Date()))
+    document.title = reportPdfName(report.data.periodCode)
+    window.addEventListener('afterprint', () => { document.title = previousTitle }, { once: true })
+    window.print()
+  }
 
   function exportCsv() {
     exported.save((signal) => fetchPeriodCsv(periodId, filters, report.data.csvVersion, signal),
@@ -29,7 +41,12 @@ function ReportResults({ periodId, filters, dirty }) {
   }
 
   return (
-    <section className="content-card" aria-labelledby="period-report-title">
+    <section className="content-card report-printable" aria-labelledby="period-report-title">
+      <div className="report-print-head">
+        <h1>Báo cáo kỳ thu {report.data?.periodCode}</h1>
+        <p>{reportFilterSummary(filters)}</p>
+        {printedAt && <p>Ngày lập: {printedAt.toLocaleString('vi-VN')}</p>}
+      </div>
       <div className="card-header">
         <h2 id="period-report-title">Kết quả báo cáo</h2>
         <div className="billing-actions">
@@ -40,6 +57,10 @@ function ReportResults({ periodId, filters, dirty }) {
           <button className="button button--primary" type="button" onClick={exportCsv}
             disabled={dirty || !report.data || exported.saving}>
             {exported.saving ? 'Đang xuất CSV…' : 'Xuất CSV'}
+          </button>
+          <button className="button button--primary" type="button" onClick={exportPdf}
+            disabled={dirty || !report.data || exported.saving}>
+            Xuất PDF
           </button>
         </div>
       </div>
