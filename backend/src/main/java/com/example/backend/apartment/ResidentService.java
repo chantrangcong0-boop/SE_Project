@@ -181,6 +181,11 @@ public class ResidentService {
         if (!resident.isActive()) {
             throw movedOutConflict();
         }
+        if (resident.getMovedInOn() != null
+                && movedOutOn.isBefore(resident.getMovedInOn())) {
+            throw ApiException.validation("movedOutOn",
+                    "Ngày chuyển đi không được trước ngày chuyển đến.");
+        }
 
         resident.moveOut(movedOutOn);
 
