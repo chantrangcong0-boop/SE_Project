@@ -86,14 +86,34 @@ public class ApartmentService {
         } catch (DataIntegrityViolationException ex) {
             if (ex.getMostSpecificCause() instanceof SQLException sql
                     && (sql.getErrorCode() == 1451 || "23503".equals(sql.getSQLState()))) {
-                if (sql.getMessage().toLowerCase(java.util.Locale.ROOT).contains("fk_billing_targets_apartment")) {
-                    throw new ApiException(HttpStatus.CONFLICT, "APARTMENT_HAS_BILLING_TARGETS",
-                            "Không thể xóa căn hộ đang được dùng để tính phí.", null);
-                }
-                throw apartmentHasResidents();
+                throw linkedDataConflict(sql.getMessage().toLowerCase(java.util.Locale.ROOT));
             }
             throw ex;
         }
+    }
+
+    /** Map the foreign key that blocked the delete to the link the user has to resolve. */
+    private ApiException linkedDataConflict(String message) {
+        if (message.contains("fk_billing_targets_apartment")) {
+            return conflict("APARTMENT_HAS_BILLING_TARGETS", "Không thể xóa căn hộ đang được dùng để tính phí.");
+        }
+        if (message.contains("fk_vehicles_apartment")) {
+            return conflict("APARTMENT_HAS_VEHICLES", "Không thể xóa căn hộ đã đăng ký phương tiện.");
+        }
+        if (message.contains("fk_donations_apartment")) {
+            return conflict("APARTMENT_HAS_DONATIONS", "Không thể xóa căn hộ đã có khoản đóng góp.");
+        }
+        if (message.contains("fk_resident_events_apartment")) {
+            return conflict("APARTMENT_HAS_RESIDENT_HISTORY", "Không thể xóa căn hộ đã có lịch sử biến động nhân khẩu.");
+        }
+        if (message.contains("fk_residents_apartment")) {
+            return apartmentHasResidents();
+        }
+        return conflict("APARTMENT_IN_USE", "Không thể xóa căn hộ đang được dữ liệu khác tham chiếu.");
+    }
+
+    private ApiException conflict(String code, String message) {
+        return new ApiException(HttpStatus.CONFLICT, code, message, null);
     }
 
     private BigDecimal validateArea(BigDecimal value) {

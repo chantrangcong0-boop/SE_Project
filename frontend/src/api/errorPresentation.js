@@ -5,6 +5,18 @@ export function errorPresentation(error, { login = false } = {}) {
   if (error?.code === 'APARTMENT_HAS_RESIDENTS') {
     return { title: 'Căn hộ đang có cư dân', message: 'Chỉ có thể xóa căn hộ chưa có cư dân.', retry: false }
   }
+  if (error?.code === 'APARTMENT_HAS_VEHICLES') {
+    return { title: 'Căn hộ đã có phương tiện', message: 'Không thể xóa căn hộ đã đăng ký phương tiện.', retry: false }
+  }
+  if (error?.code === 'APARTMENT_HAS_DONATIONS') {
+    return { title: 'Căn hộ đã có khoản đóng góp', message: 'Không thể xóa căn hộ đã ghi nhận khoản đóng góp.', retry: false }
+  }
+  if (error?.code === 'APARTMENT_HAS_RESIDENT_HISTORY') {
+    return { title: 'Căn hộ đã có lịch sử nhân khẩu', message: 'Không thể xóa căn hộ đã có lịch sử biến động nhân khẩu.', retry: false }
+  }
+  if (error?.code === 'APARTMENT_IN_USE') {
+    return { title: 'Căn hộ đang được sử dụng', message: 'Không thể xóa căn hộ đang được dữ liệu khác tham chiếu.', retry: false }
+  }
   if (error?.code === 'APARTMENT_HAS_BILLING_TARGETS') {
     return { title: 'Căn hộ đã gắn với kỳ thu', message: 'Không thể xóa căn hộ đang nằm trong phạm vi tính phí của một kỳ thu.', retry: false }
   }
