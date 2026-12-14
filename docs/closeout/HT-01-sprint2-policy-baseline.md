@@ -130,7 +130,7 @@ Mapping này đã được [Question Log của repo](../sprint-2/question-log.md
 
 MySQL chạy từ **14:18:41 đến 14:18:56 ngày 06/12/2026 (UTC+7)**. SHA-256 các SQL nguồn, kết quả SQL, mã lỗi, dữ liệu an toàn và hash trước/sau nằm trong JSON. Tài khoản/mật khẩu dùng riêng cho lần kiểm, không đưa vào hồ sơ. Backend/MySQL thử đã dừng; không thay đổi dịch vụ/dữ liệu dùng chung.
 
-Chưa chạy browser E2E, Docker smoke, full regression hay CI mới trong HT.01; không tuyên bố PASS cho các lớp này. Hồ sơ hiện chỉ thêm tài liệu/minh chứng, không đổi code ứng dụng, schema hay quyền. [Nội dung PR và checklist nộp](HT-01-pr-handoff.md) ghi rõ phần xuất bản/review còn lại.
+Chưa chạy browser E2E, Docker smoke, full regression hay CI mới trong HT.01; không tuyên bố PASS cho các lớp này. Hồ sơ hiện chỉ thêm tài liệu/minh chứng, không đổi code ứng dụng, schema hay quyền. Hồ sơ đã vào `main` qua [PR #11](https://github.com/chantrangcong0-boop/SE_Project/pull/11).
 
 ## 8. Phần Huy rà cho HT.02
 
