@@ -141,6 +141,7 @@ Response: HTTP 200.
 }
 ```
 
+`movedOutOn` không được trước `movedInOn` của cư dân; nếu trước, API trả `400 VALIDATION_ERROR` với `field` là `movedOutOn`.
 Không xóa cư dân.
 Không sửa khoản phải thu của căn hộ.
 Chủ hộ đã chuyển đi không chiếm vị trí

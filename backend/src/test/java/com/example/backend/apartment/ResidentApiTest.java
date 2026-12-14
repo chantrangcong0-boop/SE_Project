@@ -349,6 +349,33 @@ class ResidentApiTest {
 
     // Sprint 1 AC-10.4: trùng họ tên vẫn tạo hồ sơ riêng.
     @Test
+    void moveOutCannotPrecedeMoveIn() throws Exception {
+        String auth = bearer("bql");
+        jdbc.update("UPDATE residents SET moved_in_on = DATE '2026-12-01' WHERE id = 1002");
+
+        mvc.perform(post("/api/v1/residents/1002/move-out")
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"movedOutOn": "2026-11-30"}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.field").value("movedOutOn"));
+
+        assertEquals("ACTIVE", jdbc.queryForObject(
+                "SELECT status FROM residents WHERE id = 1002", String.class));
+
+        mvc.perform(post("/api/v1/residents/1002/move-out")
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"movedOutOn": "2026-12-01"}
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("MOVED_OUT"));
+    }
+
+    @Test
     void sameFullNameCreatesSeparateResidents() throws Exception {
         String auth = bearer("bql");
 

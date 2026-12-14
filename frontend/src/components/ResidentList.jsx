@@ -116,6 +116,12 @@ export function ResidentList({
       return
     }
 
+    if (mode === 'move-out' && resident.movedInOn &&
+        form.movedOutOn < resident.movedInOn) {
+      setError('Ngày chuyển đi không được trước ngày chuyển đến.')
+      return
+    }
+
     const controller = new AbortController()
     pending.current = controller
 
@@ -475,6 +481,7 @@ export function ResidentList({
                 <input
                   type="date"
                   required
+                  min={editor.resident.movedInOn || undefined}
                   value={form.movedOutOn}
                   disabled={saving}
                   onChange={(event) =>

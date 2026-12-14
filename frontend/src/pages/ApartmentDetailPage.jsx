@@ -156,7 +156,7 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
                       aria-describedby={state.residents.length > 0 ? 'apartment-delete-hint' : undefined}
                       onClick={deleteApartment}>{deleting ? 'Đang xóa…' : 'Xóa căn hộ'}</button>
                   </div>
-                  {state.residents.length > 0 && <p id="apartment-delete-hint">Chỉ có thể xóa căn hộ chưa có cư dân.</p>}
+                  {state.residents.length > 0 && <p id="apartment-delete-hint">Chỉ xóa được căn chưa có cư dân, phương tiện, khoản đóng góp, lịch sử nhân khẩu và chưa thuộc kỳ thu.</p>}
                   {deleteError && <p className="field-error" role="alert">{deleteError}</p>}
                 </div>
               )}
