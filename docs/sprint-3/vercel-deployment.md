@@ -1,6 +1,22 @@
 # Sprint 3 · Triển khai An Cư lên Vercel
 
-**Đầu mối Đoàn Công Minh.** Bản bàn giao ngày 13/12/2026 chạy ứng dụng từ `main` tại `8808b60cf673f12cd2f52433e943ed4d3d66fd7d`. [Demo An Cư](https://ancu.vercel.app) · [Commit triển khai](https://github.com/chantrangcong0-boop/SE_Project/commit/8808b60cf673f12cd2f52433e943ed4d3d66fd7d)
+**Đầu mối Đoàn Công Minh.** Bản bàn giao ngày 14/12/2026 dùng frontend `29df9fd` trên Vercel và backend `8808b60` trên Railway. [Demo An Cư](https://ancu.vercel.app)
+
+## Bản triển khai ngày 14/12/2026
+
+| Thành phần | Phiên bản đang phục vụ demo |
+| --- | --- |
+| Frontend | Vercel Production build từ `frontend/` tại `29df9fd6ec5ec63397203716f01461f285e6b436` trên `main`. Verify và Publish image của SHA này đều đạt. [Commit frontend](https://github.com/chantrangcong0-boop/SE_Project/commit/29df9fd6ec5ec63397203716f01461f285e6b436) · [CI](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/49246499697) · [Vercel Production](https://vercel.com/an-cu-project/ancu-s3/CKm9hSii52mUTfL5zBcjydQtFGxc) |
+| Backend | Spring Boot trên Railway tiếp tục dùng JAR của image CI tại `8808b60`. Đối chiếu `8808b60..29df9fd` không có thay đổi trong `backend/` và `database/`. [Railway API](https://railway.com/project/0693d48f-33d1-45eb-952b-9d7d2911f3d3/service/0643ca9d-7b05-4b76-a3d8-bdd2ae782485?id=55d6a975-0f11-434f-92fb-88eea75c4863) |
+| Cơ sở dữ liệu | MySQL 8.4 tiếp tục dùng schema demo `an_cu_ht3_demo` với migration 12–13 và seed 14 từ đợt 13/12. Đợt này không cần chạy lại migration hay seed. |
+
+| Kiểm tra trên URL bàn giao | Kết quả ngày 14/12/2026 |
+| --- | --- |
+| HTTPS | `ancu.vercel.app` trỏ tới Vercel Production của `29df9fd`. Trang trả HTTP 200. |
+| Đăng nhập và dữ liệu demo | BQL và Kế toán đăng nhập được trong các phiên riêng. Đọc được 20 căn, thống kê, xe và quỹ mẫu. A101 vẫn phải thu **490.000 đ**, đã thu **0 đ**. |
+| In báo cáo PDF | Cả hai vai trò in được báo cáo kỳ `2026-10` với bộ lọc A101 trên Chromium. Kiểm tiêu đề dành cho bản in, bộ lọc và nội dung tệp PDF được tạo. |
+
+Các lượt kiểm trên demo chỉ đọc dữ liệu sau đăng nhập.
 
 ## Bản triển khai ngày 13/12/2026
 
