@@ -78,11 +78,17 @@ Hợp đồng chi tiết: [payment-api](../sprint-3/payment-api.md), [payment-re
 
 | Mẫu | Vị trí |
 | --- | --- |
-| MVC | Controller → Service → Repository ở backend; React dựng phần hiển thị. |
-| Repository | `ApartmentRepository`, `ResidentRepository`, `AppUserRepository` bọc truy vấn. |
-| Singleton | Bean Spring (Service, Controller, `TokenStore`) có một thể hiện trong ứng dụng. |
+| Layered Architecture | Controller → Service → Repository/`JdbcTemplate` ở 5 miền backend; React dựng phần hiển thị. |
+| Repository | `ApartmentRepository`, `ResidentRepository`, `AppUserRepository` bọc truy vấn JPA. |
+| DTO | 61 Java `record` cho request/response, gồm khuôn lỗi `ErrorResponse`. |
+| Dependency Injection | 22 lớp nhận phụ thuộc qua constructor do Spring tiêm. |
+| Singleton | Bean Spring; `TokenStore`, `LoginAttemptLimiter` giữ trạng thái chung. |
 | Strategy | `FeeCalculation.STRATEGIES` cho `fixed` và `per_m2`. |
-| Observer | `frontend/src/auth/authSession.js`: các màn hình đăng ký nghe thay đổi phiên. |
+| Chain of Responsibility | Spring Security filter chain có `BearerTokenFilter`. |
+| Template Method | `BearerTokenFilter` kế thừa `OncePerRequestFilter`, chỉ viết `doFilterInternal`. |
+| Adapter | `apartmentApiAdapter` và `mockApartmentAdapter` cùng giao diện, chọn theo cấu hình. |
+| Facade | `authSession.request` che việc gắn token, gọi `fetch`, đổi lỗi cho 10 tệp frontend. |
+| Observer | `frontend/src/auth/authSession.js`: `App.jsx` đăng ký nghe thay đổi phiên. |
 
 Bằng chứng từng mẫu: [design-patterns](../closeout/design-patterns.md).
 
