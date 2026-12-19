@@ -50,4 +50,13 @@ class FeeCalculationTest {
         assertEquals(new BigDecimal("62"), FeeCalculation.amount("per_m2", BigDecimal.ONE, new BigDecimal("62.49")));
         assertThrows(ApiException.class, () -> FeeCalculation.amount("per_m2", BigDecimal.ONE, new BigDecimal("0.01")));
     }
+
+    @Test
+    void checksStorageLimitAfterRounding() {
+        var max = new BigDecimal("999999999999999999");
+        assertEquals(max, FeeCalculation.quantityAmount(BigDecimal.ONE, new BigDecimal("999999999999999999.49")));
+        assertEquals("amountVnd", assertThrows(ApiException.class,
+                () -> FeeCalculation.quantityAmount(BigDecimal.ONE, new BigDecimal("999999999999999999.50")))
+                .getField());
+    }
 }
