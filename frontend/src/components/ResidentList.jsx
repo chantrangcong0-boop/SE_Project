@@ -5,6 +5,7 @@ import {
   MIN_DATE_OF_BIRTH,
   editIdNumberHint,
   maskedIdNumber,
+  residentEditPatch,
   residentProfilePayload,
   validateResidentDates,
 } from './residentProfileForm.js'
@@ -113,6 +114,12 @@ export function ResidentList({
       return
     }
 
+    const editPatch = mode === 'edit' ? residentEditPatch(form, resident) : null
+    if (mode === 'edit' && Object.keys(editPatch).length === 0) {
+      setError('Chưa có thông tin nào thay đổi.')
+      return
+    }
+
     const controller = new AbortController()
     pending.current = controller
 
@@ -137,12 +144,7 @@ export function ResidentList({
       } else if (mode === 'edit') {
         await dataSource.updateResident(
           resident.id,
-          {
-            fullName: form.fullName.trim(),
-            phone: form.phone.trim() || null,
-            isHead: form.isHead,
-            ...residentProfilePayload(form, 'edit'),
-          },
+          editPatch,
           options,
         )
       } else if (mode === 'head') {
