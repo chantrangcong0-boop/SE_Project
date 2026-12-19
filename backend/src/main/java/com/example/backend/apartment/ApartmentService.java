@@ -29,7 +29,7 @@ public class ApartmentService {
     }
 
     private String normalizeCode(String code) {
-        String normalized = code == null ? "" : code.strip();
+        String normalized = stripCodeWhitespace(code == null ? "" : code);
         if (normalized.isEmpty()) {
             throw ApiException.validation("code", "Vui lòng nhập mã căn hộ.");
         }
@@ -37,6 +37,30 @@ public class ApartmentService {
             throw ApiException.validation("code", "Mã căn hộ tối đa 32 ký tự sau khi bỏ khoảng trắng đầu/cuối.");
         }
         return normalized;
+    }
+
+    private String stripCodeWhitespace(String value) {
+        int start = 0;
+        int end = value.length();
+        while (start < end) {
+            int codePoint = value.codePointAt(start);
+            if (!isCodeWhitespace(codePoint)) {
+                break;
+            }
+            start += Character.charCount(codePoint);
+        }
+        while (start < end) {
+            int codePoint = value.codePointBefore(end);
+            if (!isCodeWhitespace(codePoint)) {
+                break;
+            }
+            end -= Character.charCount(codePoint);
+        }
+        return value.substring(start, end);
+    }
+
+    private boolean isCodeWhitespace(int codePoint) {
+        return Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint) || codePoint == 0xfeff;
     }
 
     public ApartmentDto get(long apartmentId) {
