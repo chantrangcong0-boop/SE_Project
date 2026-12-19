@@ -55,11 +55,16 @@ public class ResidentService {
         }
 
         Profile profile = readProfile(body, null);
+        LocalDate today = events.today();
         LocalDate movedInOn = body.has("movedInOn")
                 && !body.get("movedInOn").isNull()
                 ? readDate(body.get("movedInOn"), "movedInOn",
                         "Ngày chuyển đến")
-                : events.today();
+                : today;
+        if (movedInOn.isAfter(today)) {
+            throw ApiException.validation("movedInOn",
+                    "Ngày chuyển đến không được sau hôm nay.");
+        }
         requireUniqueIdNumber(profile.idNumber(), null);
 
         Resident resident = new Resident(
@@ -185,6 +190,10 @@ public class ResidentService {
                 && movedOutOn.isBefore(resident.getMovedInOn())) {
             throw ApiException.validation("movedOutOn",
                     "Ngày chuyển đi không được trước ngày chuyển đến.");
+        }
+        if (movedOutOn.isAfter(events.today())) {
+            throw ApiException.validation("movedOutOn",
+                    "Ngày chuyển đi không được sau hôm nay.");
         }
 
         resident.moveOut(movedOutOn);
