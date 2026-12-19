@@ -1,12 +1,20 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { editIdNumberHint, maskedIdNumber, residentProfilePayload } from './residentProfileForm.js'
+import {
+  MIN_DATE_OF_BIRTH,
+  editIdNumberHint,
+  maskedIdNumber,
+  residentProfilePayload,
+  validateResidentDates,
+} from './residentProfileForm.js'
 
 const baseForm = {
   gender: 'FEMALE',
   dateOfBirth: '1990-05-20',
   idNumber: '',
   relationship: ' Con ',
+  movedInOn: '',
+  movedOutOn: '',
 }
 
 test('B-04: form sửa bỏ qua idNumber khi để trống để giữ nguyên CCCD đã lưu', () => {
@@ -39,4 +47,29 @@ test('B-04: hiển thị 4 số cuối CCCD và gợi ý giữ nguyên theo QĐ-
   assert.equal(maskedIdNumber(null), '')
   assert.equal(editIdNumberHint('1234'), 'Hiện tại: ••••1234, để trống nếu giữ nguyên')
   assert.equal(editIdNumberHint(null), '')
+})
+
+test('B-05: chặn ngày sinh ngoài [1900-01-01, hôm nay] và ngày chuyển đến/chuyển đi sau hôm nay', () => {
+  const today = '2026-12-19'
+  assert.equal(MIN_DATE_OF_BIRTH, '1900-01-01')
+
+  assert.equal(validateResidentDates({ ...baseForm, dateOfBirth: '1899-12-31' }, 'create', null, today),
+    'Ngày sinh phải từ năm 1900 đến hôm nay.')
+  assert.equal(validateResidentDates({ ...baseForm, dateOfBirth: '2026-12-20' }, 'edit', null, today),
+    'Ngày sinh phải từ năm 1900 đến hôm nay.')
+  assert.equal(validateResidentDates({ ...baseForm, dateOfBirth: '1900-01-01' }, 'create', null, today), '')
+  assert.equal(validateResidentDates({ ...baseForm, dateOfBirth: today }, 'create', null, today), '')
+
+  assert.equal(validateResidentDates({ ...baseForm, movedInOn: '2026-12-20' }, 'create', null, today),
+    'Ngày chuyển đến không được sau hôm nay.')
+  assert.equal(validateResidentDates({ ...baseForm, movedInOn: today }, 'create', null, today), '')
+
+  const active = { movedInOn: '2026-12-01' }
+  assert.equal(validateResidentDates({ ...baseForm, movedOutOn: '' }, 'move-out', active, today),
+    'Vui lòng chọn ngày chuyển đi.')
+  assert.equal(validateResidentDates({ ...baseForm, movedOutOn: '2026-11-30' }, 'move-out', active, today),
+    'Ngày chuyển đi không được trước ngày chuyển đến.')
+  assert.equal(validateResidentDates({ ...baseForm, movedOutOn: '2026-12-20' }, 'move-out', active, today),
+    'Ngày chuyển đi không được sau hôm nay.')
+  assert.equal(validateResidentDates({ ...baseForm, movedOutOn: today }, 'move-out', active, today), '')
 })
