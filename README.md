@@ -28,28 +28,56 @@ fullstack-project/
 
 - Node.js và npm
 - Java JDK 25
-- MySQL Server
+- MySQL 8.4
 - Git
 
 ## 5. Thiết lập Database
 
-Mở MySQL Workbench và chạy các file theo thứ tự:
+### Demo trên Windows
 
-1. database/01_schema.sql
-2. database/05_sprint2_receivables.sql
-3. database/07_account_active.sql
-4. database/08_sprint3_payments.sql
-5. database/10_ht3_completion.sql
+Chuẩn bị JDK 25, MySQL 8.4 cục bộ, JAR backend và phụ thuộc frontend. Đặt hai mật khẩu
+demo khác nhau trong `AN_CU_BQL_PASSWORD` và `AN_CU_ACCOUNTANT_PASSWORD` ở phiên PowerShell hiện tại.
+Mỗi mật khẩu có ít nhất 12 ký tự và tối đa 72 byte UTF-8. Từ gốc repo, chạy
+`.\scripts\start-local.ps1 -DbUser root`. Script dùng tài khoản quản trị để chuẩn bị
+DB riêng `an_cu_local_demo` và dùng tài khoản quyền giới hạn để chạy ứng dụng.
+Thêm `-Ht3DemoData` để nạp bộ demo 20 căn. Xem [cách chạy smoke test với Docker](docs/CI_CD.md#chạy-lại-trên-máy-có-docker).
 
-Database sử dụng: an_cu_sprint1
+### Cài thủ công trên MySQL 8.4
 
-Để chạy demo trên Windows, đặt `AN_CU_BQL_PASSWORD` và `AN_CU_ACCOUNTANT_PASSWORD` trong phiên PowerShell từ dữ liệu bạn tự đặt. Mỗi mật khẩu cần ít nhất 12 ký tự, tối đa 72 byte UTF-8. Sau khi build backend và cài npm dependencies, chạy `scripts/start-local.ps1 -DbUser root`. Script tạo DB riêng `an_cu_local_demo`, nạp dữ liệu mẫu và băm mật khẩu của hai tài khoản. [Chạy smoke test với Docker](docs/CI_CD.md#chạy-lại-trên-máy-có-docker)
+1. Dùng MySQL Workbench với tài khoản quản trị trên DB local riêng. Chạy theo thứ tự
+   [01](database/01_schema.sql) → [05](database/05_sprint2_receivables.sql)
+   → [07](database/07_account_active.sql) → [08](database/08_sprint3_payments.sql)
+   → [10](database/10_ht3_completion.sql) → [12](database/12_ht3_bluemoon_tables.sql)
+   → [13](database/13_ht3_bluemoon_alter.sql). File 01 tạo `an_cu_sprint1`.
+   Chọn đúng schema cho các migration tiếp theo. Với DB hiện có, chỉ áp migration còn thiếu.
+   Chạy 07 một lần và đổi mật khẩu demo cũ trước khi kích hoạt lại.
+2. Trên DB demo rỗng, nạp [seed 02](database/02_seed_demo.sql) để tạo cả hai vai trò
+   và ba căn mẫu, rồi có thể nạp [seed 06](database/06_seed_sprint2_demo.sql) để thử thu phí.
+   Nếu bỏ dữ liệu demo, tạo hai vai trò `BQL` và `ACCOUNTANT` trong bảng `roles`
+   trước khi tạo tài khoản ứng dụng.
+3. Tạo hai tài khoản demo qua `DemoAccountSql` bằng mật khẩu riêng của bước trên.
+   Từ thư mục `backend`, sau khi chạy `.\mvnw.cmd -B verify`, sinh SQL bằng lệnh sau.
+   Chạy phần SQL trả về trong Workbench trên schema demo mới có sẵn vai trò. Giữ SQL chứa
+   hash trong máy, không chia sẻ hoặc ghi vào repo.
 
-Với DB hiện có, chọn đúng schema và áp dụng migration 07 một lần trước khi chạy bản backend mới. Hai tài khoản demo cũ cần đổi mật khẩu trước khi kích hoạt lại.
+   ```powershell
+   java '-Dloader.main=com.example.backend.auth.DemoAccountSql' -cp target/backend-0.0.1-SNAPSHOT.jar org.springframework.boot.loader.launch.PropertiesLauncher
+   ```
 
-Với DB đã có schema Sprint 2, áp dụng migration 08 sau 05 và 07, rồi chạy migration 10. Với DB đã có 08, chạy trực tiếp 10 trên schema đã chọn. Chạy migration 10 bằng tài khoản quản trị MySQL 8.4 và có thể chạy lại nếu lượt trước bị ngắt.
+4. Tạo một tài khoản MySQL riêng cho backend, ví dụ `an_cu_app` giới hạn ở máy local,
+   và cấp quyền theo [ma trận quyền runtime](agent.team/rules/database.md#runtime-privileges).
+   Dùng tài khoản quản trị cho DDL, seed và GRANT. Backend chỉ dùng tài khoản runtime.
 
-Để dựng demo HT3 với 20 căn, dùng `scripts/start-local.ps1 -DbUser root -Ht3DemoData` trên DB demo hoặc `bash scripts/start-sprint3-demo.sh ancu:ci 18080 ht3` với Docker. [Thiết kế dữ liệu, quyền và fixture HT3](docs/sprint-3/data-design.md#ht3--migration-10)
+   ```sql
+   CREATE USER 'an_cu_app'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+   GRANT SELECT ON an_cu_sprint1.* TO 'an_cu_app'@'localhost';
+   GRANT INSERT, UPDATE, DELETE ON an_cu_sprint1.apartments TO 'an_cu_app'@'localhost';
+   ```
+
+   Lưu riêng mật khẩu do MySQL trả về. Dòng GRANT cuối là mẫu cho một bảng. Áp dụng
+   cùng cú pháp cho mỗi bảng còn lại trong ma trận.
+
+Xem [thứ tự seed 09, 11 và 14](agent.team/rules/database.md#scripts-and-order) nếu cần thêm dữ liệu HT3.
 
 ## 6. Chạy Backend
 
@@ -60,8 +88,9 @@ Thiết lập JDK 25 nếu máy đang dùng phiên bản Java khác:
     $env:JAVA_HOME="C:\Program Files\Java\jdk-25.0.5.0.2"
     $env:Path="$env:JAVA_HOME\bin;$env:Path"
 
-Khai báo tài khoản MySQL có quyền `SELECT` trên database và quyền `INSERT`, `UPDATE`, `DELETE` trên bảng `apartments`:
+Khai báo JDBC URL và tài khoản MySQL runtime đã cấp quyền ở mục 5:
 
+    $env:DB_URL="jdbc:mysql://127.0.0.1:3306/an_cu_sprint1"
     $env:DB_USER="an_cu_app"
 
 Nhập mật khẩu MySQL:
@@ -98,6 +127,9 @@ Các màn thu phí dùng API thật trong chế độ `api`. Xem [hướng dẫn
 GitHub Actions kiểm tra pull request và phát hành image Docker từ `main`. Xem [hướng dẫn CI/CD và triển khai](docs/CI_CD.md).
 
 ## 8. API thử nghiệm
+
+Sau khi đăng nhập bằng [API đăng nhập](docs/T6_AUTH_API.md), dùng header
+`Authorization: Bearer <accessToken>` cho các yêu cầu dưới đây.
 
 Lấy danh sách căn hộ:
 
