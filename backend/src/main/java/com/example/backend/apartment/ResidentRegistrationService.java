@@ -76,7 +76,8 @@ public class ResidentRegistrationService {
             throw ApiException.validation("endsOn", "Ngày kết thúc không được trước ngày bắt đầu.");
         }
         String address = optionalText(body.get("address"), "address", 255, "Địa chỉ tối đa 255 ký tự.");
-        String reason = optionalText(body.get("reason"), "reason", 500, "Lý do tối đa 500 ký tự.");
+        String reason = optionalText(body.get("reason"), "reason", ResidentEventLog.MAX_DETAIL_LENGTH,
+                "Lý do tối đa " + ResidentEventLog.MAX_DETAIL_LENGTH + " ký tự.");
         if (reason == null) {
             throw ApiException.validation("reason", "Vui lòng nhập lý do.");
         }

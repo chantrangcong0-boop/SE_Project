@@ -45,7 +45,8 @@ class ResidentRecordsApiTest {
     void migrate() {
         new ResourceDatabasePopulator(
                 new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
-                new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")))
+                new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
+                new FileSystemResource(Path.of("..", "database", "15_v2_resident_event_detail.sql")))
                 .execute(dataSource);
     }
 
@@ -147,6 +148,24 @@ class ResidentRecordsApiTest {
                 "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"x\"}", 1)
                 .andExpect(status().isNotFound());
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM resident_registrations", Integer.class));
+    }
+
+    @Test
+    void registrationAcceptsLongReasonUpTo500CharactersAndRecordsFullEventDetail() throws Exception {
+        String reason500 = "L".repeat(500);
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"" + reason500 + "\"}", 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reason").value(reason500));
+        mvc.perform(get("/api/v1/apartments/101/resident-events").header("Authorization", bearer(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].eventType").value("TEMP_ABSENCE"))
+                .andExpect(jsonPath("$[0].detail").value(reason500));
+        String reason501 = "L".repeat(501);
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"" + reason501 + "\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("reason"));
     }
 
     private ResultActions write(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
