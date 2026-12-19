@@ -292,6 +292,43 @@ class ResidentRecordsApiTest {
         }
     }
 
+    @Test
+    void moveOutEndsOpenRegistrationsAndRecordsEventsInSameTransaction() throws Exception {
+        long openAbsence = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"Công tác\"}", 1)
+                .andExpect(status().isCreated()));
+        long futureEndResidence = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-01\",\"endsOn\":\"2026-12-31\",\"reason\":\"Ở nhờ\"}", 1)
+                .andExpect(status().isCreated()));
+        long pastAbsence = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-11-01\",\"endsOn\":\"2026-11-15\",\"reason\":\"Đã xong\"}", 1)
+                .andExpect(status().isCreated()));
+        long upcomingResidence = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2027-01-10\",\"reason\":\"Dự kiến\"}", 1)
+                .andExpect(status().isCreated()));
+
+        write(post("/api/v1/residents/1001/move-out"), "{\"movedOutOn\":\"2026-12-10\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("MOVED_OUT"))
+                .andExpect(jsonPath("$.movedOutOn").value("2026-12-10"));
+
+        assertEquals(java.time.LocalDate.of(2026, 12, 10), jdbc.queryForObject(
+                "SELECT ends_on FROM resident_registrations WHERE id = ?", java.time.LocalDate.class, openAbsence));
+        assertEquals(java.time.LocalDate.of(2026, 12, 10), jdbc.queryForObject(
+                "SELECT ends_on FROM resident_registrations WHERE id = ?", java.time.LocalDate.class, futureEndResidence));
+        assertEquals(java.time.LocalDate.of(2026, 11, 15), jdbc.queryForObject(
+                "SELECT ends_on FROM resident_registrations WHERE id = ?", java.time.LocalDate.class, pastAbsence));
+        assertEquals(java.time.LocalDate.of(2027, 1, 10), jdbc.queryForObject(
+                "SELECT ends_on FROM resident_registrations WHERE id = ?", java.time.LocalDate.class, upcomingResidence));
+
+        assertEquals(3, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001 AND event_type = 'REGISTRATION_ENDED'",
+                Integer.class));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001 AND event_type = 'MOVED_OUT'",
+                Integer.class));
+    }
+
     private ResultActions write(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
             String body, long userId) throws Exception {
         return mvc.perform(request.header("Authorization", bearer(userId))

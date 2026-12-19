@@ -159,6 +159,33 @@ public class ResidentRegistrationService {
         return find(registrationId);
     }
 
+    /** QĐ-V2-06: tự kết thúc mọi khai báo đang mở của cư dân khi chuyển đi, trong cùng giao dịch. */
+    void endOpenForMoveOut(Resident resident, LocalDate movedOutOn, long actorId) {
+        List<LockedRegistration> open = jdbc.query("""
+                SELECT id, resident_id, kind, starts_on, ends_on
+                FROM resident_registrations
+                WHERE resident_id = ? AND (ends_on IS NULL OR ends_on > ?)
+                ORDER BY id ASC
+                FOR UPDATE
+                """, (rs, row) -> new LockedRegistration(
+                        rs.getLong("id"), rs.getLong("resident_id"), rs.getString("kind"),
+                        rs.getObject("starts_on", LocalDate.class), rs.getObject("ends_on", LocalDate.class)),
+                resident.getId(), movedOutOn);
+        for (LockedRegistration registration : open) {
+            LocalDate closedOn = movedOutOn.isBefore(registration.startsOn())
+                    ? registration.startsOn()
+                    : movedOutOn;
+            if (registration.endsOn() != null && !registration.endsOn().isAfter(closedOn)) {
+                continue;
+            }
+            jdbc.update("UPDATE resident_registrations SET ends_on = ? WHERE id = ?",
+                    closedOn, registration.id());
+            events.record(resident, "REGISTRATION_ENDED", movedOutOn,
+                    "TEMP_RESIDENCE".equals(registration.kind()) ? "Kết thúc tạm trú" : "Kết thúc tạm vắng",
+                    actorId);
+        }
+    }
+
     private Registration find(long id) {
         return jdbc.query(SELECT + " WHERE g.id = ?", ROW, id).getFirst();
     }
