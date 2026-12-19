@@ -22,6 +22,32 @@ test('HT3.16: ghi nhận đóng góp có mã yêu cầu và số tiền chính x
   assert.equal(calls.length, 2)
 })
 
+test('A-01: báo lỗi tại ô số tiền trước khi tạo mã yêu cầu hoặc gửi đóng góp sai', async () => {
+  let requests = 0
+  let ids = 0
+  const api = createDonationApi(async () => {
+    requests++
+    return donation
+  }, () => `req-${++ids}`)
+  for (const amountVndExact of [
+    '500000.00', '1.5', '100.50', '30,5', '1.00.0', '500 000', '0', '0100', '1.000.000.000.000.000.000',
+  ]) {
+    await assert.rejects(api.record(5, { apartmentId: 101, amountVndExact, paymentMethod: 'CASH' }),
+      { status: 400, code: 'VALIDATION_ERROR', field: 'amountVndExact' }, amountVndExact)
+  }
+  assert.equal(requests, 0)
+  assert.equal(ids, 0)
+})
+
+test('A-01: gửi số tiền 18 chữ số dưới dạng chuỗi chính xác', async () => {
+  const api = createDonationApi(async (path, { body }) => {
+    const { amountVndExact } = JSON.parse(body)
+    assert.equal(amountVndExact, '999999999999999999')
+    return { ...donation, amountVndExact }
+  }, () => 'req-1')
+  await api.record(5, { apartmentId: 101, amountVndExact: '999.999.999.999.999.999', paymentMethod: 'CASH' })
+})
+
 test('HT3.16: gửi lại khi chưa rõ kết quả dùng đúng mã yêu cầu cũ', async () => {
   const ids = []
   const outcomes = [new TypeError('mất mạng'), { status: 409, code: 'DUPLICATE_REQUEST' }, null, null]
