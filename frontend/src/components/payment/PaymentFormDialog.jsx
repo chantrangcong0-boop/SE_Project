@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { BillingNotice } from '../BillingFields.jsx'
 import { money } from '../billingPresentation.js'
 import {
-  isAlreadyRecorded, isOverBalance, isUnresolvedFailure, PAYMENT_METHODS, settleAttempt, startPaymentAttempt,
-  validatePaymentAmount, validatePaymentMethod,
+  isAlreadyRecorded, isOverBalance, isUnresolvedFailure, PAYMENT_METHODS, paymentAttempts, validatePaymentAmount,
+  validatePaymentMethod,
 } from './paymentAmount.js'
 
 // ReceivablesPage submits the accountant's payment and resolves only after the server confirms it.
@@ -18,7 +18,6 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
   const methodSelect = useRef(null)
   const closeButton = useRef(null)
   const inFlight = useRef(null)
-  const attempt = useRef(null)
   const [amount, setAmount] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('')
   const [problem, setProblem] = useState(null)
@@ -64,22 +63,22 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
     const controller = new AbortController()
     inFlight.current = controller
     setPending(true)
+    const target = receivable
     let current = null
     try {
-      current = startPaymentAttempt(attempt.current, checked.amountVndExact)
-      attempt.current = current
+      current = paymentAttempts.start(target, checked.amountVndExact)
       await onSubmit({
         amountVndExact: current.amountVndExact,
         paymentMethod,
         clientRequestId: current.clientRequestId,
         signal: controller.signal,
       })
+      paymentAttempts.finish(target, current)
       if (controller.signal.aborted) return
-      attempt.current = null
       closeDialog()
     } catch (error) {
+      if (current) paymentAttempts.finish(target, current, error)
       if (controller.signal.aborted) return
-      attempt.current = settleAttempt(current, error)
       // A 400 that names one of the two fields is shown under it; anything else keeps the general notice.
       if (error?.status === 400 && error.field === 'paymentMethod') setMethodProblem({ message: error.message })
       else if (error?.status === 400 && error.field === 'amountVndExact') setProblem({ message: error.message })
