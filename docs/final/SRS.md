@@ -138,7 +138,7 @@ Tổng cộng 27 user story qua 3 sprint (11 + 5 + 11) và 7 quyết định m�
 | NFR-02 | Bảo mật | Không lưu mật khẩu và token dạng rõ. | Mật khẩu băm BCrypt. Token ngẫu nhiên, máy chủ chỉ giữ SHA-256, hết hạn sau 30 phút (mặc định). Đăng nhập giới hạn 30 lần/phút cho mỗi máy khách. |
 | NFR-03 | Toàn vẹn | Không mất hoặc ghi trùng tiền khi gửi lặp hay thao tác đồng thời. | Khóa duy nhất, `SELECT … FOR UPDATE`, `clientRequestId`. Ca hai luồng ghi thu đồng thời được chạy trên MySQL. |
 | NFR-04 | Toàn vẹn | Lịch sử tài chính và biến động không bị sửa, xóa. | Lần thu, lần hủy, biến động nhân khẩu chỉ thêm. Không xóa cascade khoản thu. |
-| NFR-05 | Chính xác | Tiền không sai do số thực. | Lưu `BIGINT` VNĐ; giao diện dùng `BigInt` khi cộng trừ. |
+| NFR-05 | Chính xác | Tiền không sai do số thực. | MySQL lưu tiền bằng `DECIMAL` với scale 0. Giao diện dùng `BigInt` khi cộng trừ. |
 | NFR-06 | Khả dụng | Dùng được trên máy tính và điện thoại, có chế độ tối. | Bố cục co giãn; ảnh minh chứng desktop, mobile và chế độ tối trong `docs/sprint-3/evidence`. |
 | NFR-07 | Bảo trì | Mỗi thay đổi đi qua PR và kiểm thử tự động. | CI chạy test backend, lint/test/build frontend, smoke Docker với MySQL và trình duyệt. |
 | NFR-08 | Triển khai | Dựng lại được từ đầu. | Migration 01–14 chạy theo thứ tự, image Docker từ CI, [runbook](../closeout/demo-runbook.md). |
