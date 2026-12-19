@@ -68,9 +68,26 @@ def check_sql_fixture(mysql):
     print("PASS SQL fixture only | " + " | ".join(results), flush=True)
 
 
+def provision_payments_database(mysql, database, account_sql, app_pwd, mode):
+    # Match the payments fixture in scripts/provision-docker-demo.sh.
+    for number in ("01", "02", "05", "06", "07", "08", "10", "12", "13"):
+        migration = next(database.glob(number + "_*.sql")).read_text(encoding="utf-8")
+        mysql(migration if number == "01" else "USE an_cu_sprint1;\n" + migration)
+    payment_seed = next(database.glob("09_*.sql")).read_text(encoding="utf-8")
+    mysql("USE an_cu_sprint1;\n" + account_sql + "\n" + payment_seed)
+    mysql(f"CREATE USER 'ancu_s3'@'localhost' IDENTIFIED BY '{app_pwd}';"
+          "GRANT SELECT ON an_cu_sprint1.* TO 'ancu_s3'@'localhost';")
+    if mode in ("flow", "race"):
+        mysql("GRANT UPDATE ON an_cu_sprint1.billing_period_fees TO 'ancu_s3'@'localhost';"
+              "GRANT INSERT ON an_cu_sprint1.receivable_payments TO 'ancu_s3'@'localhost';"
+              "GRANT INSERT ON an_cu_sprint1.payment_voids TO 'ancu_s3'@'localhost';")
+    if mode == "flow":
+        mysql("GRANT UPDATE ON an_cu_sprint1.billing_periods TO 'ancu_s3'@'localhost';")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("candidate", type=Path, help="checkout with migrations 08/09, verified JAR and API-mode frontend/dist")
+    parser.add_argument("candidate", type=Path, help="checkout with current migrations, verified JAR and API-mode frontend/dist")
     parser.add_argument("--mysql-bin", type=Path, required=True, help="directory containing mysqld and mysql")
     parser.add_argument("--mode", choices=["probe", "flow", "race"], default="probe")
     args = parser.parse_args()
@@ -79,7 +96,6 @@ def main():
     dist = candidate / "frontend/dist"
     if not (dist / "index.html").is_file():
         parser.error("build the API-mode frontend first")
-    migrations = [next((candidate / "database").glob(n + "_*.sql")) for n in ("01", "02", "05", "06", "07", "08", "09")]
     mysql_bin = args.mysql_bin.resolve()
     suffix = ".exe" if os.name == "nt" else ""
     server, client = (str(mysql_bin / (name + suffix)) for name in ("mysqld", "mysql"))
@@ -89,6 +105,7 @@ def main():
            "DB_USER": "ancu_s3", "DB_PASSWORD": app_pwd, "ANCU_DISPOSABLE_DEMO": "1",
            "DB_URL": f"jdbc:mysql://127.0.0.1:{port}/an_cu_sprint1?allowPublicKeyRetrieval=true&useSSL=false",
            "AN_CU_BQL_PASSWORD": secrets.token_hex(24), "AN_CU_ACCOUNTANT_PASSWORD": secrets.token_hex(24)}
+    env.pop("S3_MYSQL_CONTAINER", None)
 
     def mysql(query):
         result = subprocess.run([client, "--no-defaults", "--protocol=TCP", "-h127.0.0.1", "-P" + port,
@@ -115,14 +132,7 @@ def main():
         account_sql = subprocess.check_output(["java", "-Dloader.main=com.example.backend.auth.DemoAccountSql",
                                                "-cp", str(jar), "org.springframework.boot.loader.launch.PropertiesLauncher"],
                                               env=env, text=True, encoding="utf-8")
-        for path in migrations[:-1]:
-            mysql(("" if path == migrations[0] else "USE an_cu_sprint1;\n") + path.read_text(encoding="utf-8"))
-        mysql("USE an_cu_sprint1;\n" + account_sql + migrations[-1].read_text(encoding="utf-8"))
-        mysql(f"CREATE USER 'ancu_s3'@'localhost' IDENTIFIED BY '{app_pwd}';"
-              "GRANT SELECT ON an_cu_sprint1.* TO 'ancu_s3'@'localhost';")
-        if args.mode != "probe":
-            mysql("GRANT UPDATE ON an_cu_sprint1.billing_period_fees TO 'ancu_s3'@'localhost';"
-                  "GRANT INSERT ON an_cu_sprint1.receivable_payments TO 'ancu_s3'@'localhost';")
+        provision_payments_database(mysql, candidate / "database", account_sql, app_pwd, args.mode)
         web_port = free_port()
         url = env["AN_CU_API_URL"] = "http://127.0.0.1:" + web_port
         log = stack.enter_context((folder / "app.log").open("w"))
