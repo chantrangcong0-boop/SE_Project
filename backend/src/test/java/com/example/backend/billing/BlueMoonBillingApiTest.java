@@ -151,6 +151,24 @@ class BlueMoonBillingApiTest {
     }
 
     @Test
+    void oversizedMeteredAmountIsAnIssueBeforeIssuing() throws Exception {
+        String auth = bearer(2, "bm_kt", "ACCOUNTANT");
+        jdbc.update("UPDATE fee_rates SET unit_price_vnd=999999999999 WHERE fee_type_id=3");
+        readings("""
+                {"readings":[{"apartmentId":101,"quantity":"1"},
+                             {"apartmentId":102,"quantity":"1000001"},
+                             {"apartmentId":103,"quantity":"0"}]}
+                """, auth).andExpect(status().isOk());
+        receivables("/preview", 3, auth).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.issues[0].apartmentCode").value("A102"))
+                .andExpect(jsonPath("$.issues[0].field").value("amountVnd"));
+        receivables("/issue", 3, auth).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_RECEIVABLES"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM receivables", Integer.class));
+    }
+
+    @Test
     void donationCampaignLifecycle() throws Exception {
         String bql = bearer(1, "bm_bql", "BQL");
         String accountant = bearer(2, "bm_kt", "ACCOUNTANT");

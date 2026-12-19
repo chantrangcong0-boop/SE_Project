@@ -6,6 +6,8 @@ import java.util.Map;
 import com.example.backend.common.ApiException;
 
 final class FeeCalculation {
+    private static final BigDecimal MAX_RECEIVABLE_VND = new BigDecimal("999999999999999999");
+
     @FunctionalInterface
     private interface CalculationStrategy {
         BigDecimal calculate(BigDecimal unitPrice, BigDecimal area);
@@ -29,11 +31,7 @@ final class FeeCalculation {
         if (quantity == null || quantity.signum() <= 0) {
             throw ApiException.validation("quantity", "Số lượng tính phí phải lớn hơn 0.");
         }
-        BigDecimal rounded = quantity.multiply(unitPrice).setScale(0, RoundingMode.HALF_UP);
-        if (rounded.signum() == 0) {
-            throw ApiException.validation("amountVnd", "Số tiền sau làm tròn phải lớn hơn 0.");
-        }
-        return rounded;
+        return roundedAmount(quantity.multiply(unitPrice));
     }
 
     static BigDecimal amount(String method, BigDecimal unitPrice, BigDecimal area) {
@@ -46,17 +44,28 @@ final class FeeCalculation {
         }
         BigDecimal amount = strategy.calculate(unitPrice, area);
         if ("per_m2".equals(method)) {
-            BigDecimal rounded = amount.setScale(0, RoundingMode.HALF_UP);
-            if (rounded.signum() == 0) {
-                throw ApiException.validation("amountVnd", "Số tiền sau làm tròn phải lớn hơn 0.");
-            }
-            return rounded;
+            return roundedAmount(amount);
         }
         try {
-            return amount.setScale(0, RoundingMode.UNNECESSARY);
+            return storedAmount(amount.setScale(0, RoundingMode.UNNECESSARY));
         } catch (ArithmeticException ex) {
             throw ApiException.validation("amountVnd", "Phí cố định phải là số nguyên đồng.");
         }
+    }
+
+    private static BigDecimal roundedAmount(BigDecimal amount) {
+        BigDecimal rounded = amount.setScale(0, RoundingMode.HALF_UP);
+        if (rounded.signum() == 0) {
+            throw ApiException.validation("amountVnd", "Số tiền sau làm tròn phải lớn hơn 0.");
+        }
+        return storedAmount(rounded);
+    }
+
+    private static BigDecimal storedAmount(BigDecimal amount) {
+        if (amount.compareTo(MAX_RECEIVABLE_VND) > 0) {
+            throw ApiException.validation("amountVnd", "Số tiền của căn hộ vượt giới hạn 18 chữ số.");
+        }
+        return amount;
     }
 
     private static BigDecimal calculateByArea(BigDecimal unitPrice, BigDecimal area) {
