@@ -6,6 +6,8 @@
 - Ngày: 09/12/2026
 - Baseline: 4fde39d255ebb8559d3ca53ba94d984cb6b53f20
 - Trạng thái: Dự thảo, chờ xác nhận contract cuối.
+- Cập nhật 19/12/2026 (A-11): bổ sung phương thức thu và hủy lần thu theo code tại `cf37e28`
+  và [Q-S3-03](decision-log.md#q-s3-03).
 
 ## 1. Nguồn đối chiếu
 
@@ -29,10 +31,12 @@ vẫn cần được xác nhận theo Q-S3-02, Q-S3-03 và Q-S2-06.
 | Xem lịch sử thanh toán | Có | Có |
 | Xem biên nhận | Có | Có |
 | Ghi nhận thanh toán | Không | Có |
+| Hủy lần thu | Không | Có |
 
 - Chỉ đọc dữ liệu đã ghi thành công.
 - Không tạo biên nhận mới khi mở lại biên nhận.
-- Không sửa, xóa hoặc hoàn thu trong phạm vi hiện tại.
+- Không sửa, xóa hoặc hoàn thu. Lần thu ghi nhầm được hủy bằng một bản ghi hủy riêng,
+  giữ nguyên giao dịch gốc và mã biên nhận; xem [API hủy](payment-api.md#hủy-lần-thu).
 - Không thay đổi snapshot khoản phải thu Sprint 2.
 - Quyền trên là phạm vi demo đề xuất, chưa phải chính sách cuối.
 
@@ -98,6 +102,15 @@ Không ghi đè receivables.status của Sprint 2.
 | recordedAt | String | Thời điểm ghi thu, ISO 8601 UTC |
 | recordedBy | Integer | ID tài khoản ghi thu |
 | recordedByUsername | String | Tên tài khoản tại thời điểm truy vấn |
+| paymentMethod | String | `CASH` hoặc `TRANSFER` |
+| voided | Boolean | `true` nếu lần thu đã bị hủy |
+| voidedAt | String hoặc null | Thời điểm hủy, ISO 8601 UTC |
+| voidedBy | Integer hoặc null | ID tài khoản hủy |
+| voidReason | String hoặc null | Lý do hủy |
+
+Lần thu đã hủy vẫn nằm trong lịch sử và biên nhận vẫn mở được. `paidAfterVndExact` và
+`remainingAfterVndExact` giữ giá trị tại thời điểm thu, kể cả khi lần này hoặc lần trước đó
+bị hủy sau này. Số dư hiện tại (mục 4.2) chỉ cộng các lần thu chưa hủy.
 
 Lịch sử sắp tăng dần theo recordedAt, sau đó paymentId.
 Khoản chưa thu trả mảng rỗng [].
@@ -179,7 +192,12 @@ là dữ liệu minh họa theo PR #21, không phải dữ liệu chạy thật.
     "remainingAfterVndExact": "190000",
     "recordedAt": "2026-10-20T03:00:00Z",
     "recordedBy": 2,
-    "recordedByUsername": "demo_ketoan"
+    "recordedByUsername": "demo_ketoan",
+    "paymentMethod": "CASH",
+    "voided": false,
+    "voidedAt": null,
+    "voidedBy": null,
+    "voidReason": null
   },
   {
     "paymentId": 22,
@@ -190,7 +208,12 @@ là dữ liệu minh họa theo PR #21, không phải dữ liệu chạy thật.
     "remainingAfterVndExact": "0",
     "recordedAt": "2026-10-20T03:10:00Z",
     "recordedBy": 2,
-    "recordedByUsername": "demo_ketoan"
+    "recordedByUsername": "demo_ketoan",
+    "paymentMethod": "CASH",
+    "voided": false,
+    "voidedAt": null,
+    "voidedBy": null,
+    "voidReason": null
   }
 ]
 ```
@@ -217,7 +240,12 @@ GET /api/v1/payments/21/receipt
   "recordedAt": "2026-10-20T03:00:00Z",
   "recordedBy": 2,
   "recordedByUsername": "demo_ketoan",
-  "note": "Thu lần 1"
+  "note": "Thu lần 1",
+  "paymentMethod": "CASH",
+  "voided": false,
+  "voidedAt": null,
+  "voidedBy": null,
+  "voidReason": null
 }
 ```
 
@@ -243,7 +271,12 @@ GET /api/v1/payments/22/receipt
   "recordedAt": "2026-10-20T03:10:00Z",
   "recordedBy": 2,
   "recordedByUsername": "demo_ketoan",
-  "note": "Thu lần 2"
+  "note": "Thu lần 2",
+  "paymentMethod": "CASH",
+  "voided": false,
+  "voidedAt": null,
+  "voidedBy": null,
+  "voidReason": null
 }
 ```
 
@@ -285,6 +318,8 @@ ReceiptModal:
 - Hiển thị căn hộ, kỳ thu, loại phí, mã biên nhận.
 - Hiển thị số gốc, tiền lần thu, đã thu và còn nợ sau lần thu.
 - Hiển thị thời điểm, người ghi và ghi chú nếu có.
+- Hiển thị phương thức thu. Biên nhận đã hủy có nhãn **ĐÃ HỦY**, tài khoản hủy (theo ID),
+  thời điểm và lý do; ghi rõ các số bên dưới là số tại thời điểm thu.
 - Đóng hộp thoại không thay đổi dữ liệu.
 
 Sau khi ghi thu thành công, trang chung tải lại số dư
@@ -308,7 +343,8 @@ và lịch sử. Việc tích hợp trang ReceivablesPage.jsx thuộc Huấn.
 - Quyền demo chờ xác nhận theo PR #18.
 - Matcher GET dùng chung chưa được tích hợp tại mốc nguồn.
 - JSON mẫu dùng cho wireframe và phát triển frontend độc lập.
-- Không bổ sung chức năng xuất PDF biên nhận, hủy hoặc hoàn thu.
+- Không bổ sung chức năng xuất PDF riêng cho biên nhận (dùng lệnh in của trình duyệt) hoặc hoàn thu.
+  Hủy lần thu đã có, theo cập nhật ở đầu tài liệu.
 - Chưa chạy API/UI trong bước soạn contract này.
 
 Các ví dụ là dữ liệu mong đợi, không phải kết quả kiểm thử.
