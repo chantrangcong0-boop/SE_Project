@@ -66,6 +66,53 @@ test('HT3.16: gửi lại khi chưa rõ kết quả dùng đúng mã yêu cầu 
   assert.deepEqual(ids, ['req-1', 'req-1', 'req-2', 'req-3'])
 })
 
+for (const status of [201, 400, 503]) {
+  test(`A-02: gửi lại A giữ mã cũ khi khoản B xen giữa trả HTTP ${status}`, async () => {
+    const ids = []
+    let made = 0
+    const api = createDonationApi(async (path, { body }) => {
+      const { clientRequestId, apartmentId } = JSON.parse(body)
+      ids.push(clientRequestId)
+      if (ids.length === 1) throw new TypeError('mất phản hồi sau khi lưu A')
+      if (ids.length === 2 && status !== 201) throw { status }
+      if (clientRequestId === ids[0]) throw { status: 409, code: 'DUPLICATE_REQUEST' }
+      return { ...donation, apartmentId, apartmentCode: `A${apartmentId}` }
+    }, () => `req-${++made}`)
+    const a = { apartmentId: 101, amountVndExact: '500000', paymentMethod: 'CASH' }
+    const b = { ...a, apartmentId: 102 }
+
+    await assert.rejects(api.record(5, a), TypeError)
+    if (status === 201) await api.record(5, b)
+    else await assert.rejects(api.record(5, b), { status })
+    await assert.rejects(api.record(5, { ...a, amountVndExact: '500.000', note: ' ' }),
+      { status: 409, code: 'DUPLICATE_REQUEST' })
+    await api.record(5, b)
+    assert.deepEqual(ids, ['req-1', 'req-2', 'req-1', status === 503 ? 'req-2' : 'req-3'])
+  })
+}
+
+test('A-02: phản hồi đến muộn không xóa mã của lần ghi mới cùng nội dung', async () => {
+  const ids = []
+  let made = 0
+  let finishFirst
+  const api = createDonationApi(async (path, { body }) => {
+    ids.push(JSON.parse(body).clientRequestId)
+    if (ids.length === 1) return new Promise((resolve) => { finishFirst = resolve })
+    if (ids.length === 2) throw { status: 409, code: 'DUPLICATE_REQUEST' }
+    if (ids.length === 3) throw new TypeError('mất mạng')
+    return donation
+  }, () => `req-${++made}`)
+  const input = { apartmentId: 101, amountVndExact: '500000', paymentMethod: 'CASH' }
+
+  const first = api.record(5, input)
+  await assert.rejects(api.record(5, input), { status: 409, code: 'DUPLICATE_REQUEST' })
+  await assert.rejects(api.record(5, input), TypeError)
+  finishFirst(donation)
+  await first
+  await api.record(5, input)
+  assert.deepEqual(ids, ['req-1', 'req-1', 'req-2', 'req-2'])
+})
+
 test('HT3.16: từ chối phản hồi đợt đóng góp sai kiểu', async () => {
   for (const row of [{ ...campaign, status: 'DRAFT' }, { ...campaign, totalVndExact: 0 }]) {
     const api = createDonationApi(async () => [row])
