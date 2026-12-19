@@ -25,14 +25,17 @@ public class ResidentService {
     private final ApartmentRepository apartments;
     private final ResidentRepository residents;
     private final ResidentEventLog events;
+    private final ResidentRegistrationService registrations;
 
     public ResidentService(
             ApartmentRepository apartments,
             ResidentRepository residents,
-            ResidentEventLog events) {
+            ResidentEventLog events,
+            ResidentRegistrationService registrations) {
         this.apartments = apartments;
         this.residents = residents;
         this.events = events;
+        this.registrations = registrations;
     }
 
     @Transactional
@@ -199,6 +202,7 @@ public class ResidentService {
         resident.moveOut(movedOutOn);
 
         ResidentDto saved = save(resident);
+        registrations.endOpenForMoveOut(resident, movedOutOn, actorId);
         events.record(resident, "MOVED_OUT", movedOutOn, null, actorId);
         return saved;
     }
