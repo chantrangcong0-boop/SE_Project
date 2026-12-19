@@ -62,6 +62,30 @@ export function settleAttempt(attempt, error) {
   return attempt && isUnresolvedFailure(error) ? { ...attempt, unresolved: true } : null
 }
 
+// Sends whose outcome is unknown, kept per receivable and amount: paying another receivable, closing the dialog or
+// leaving the page must not give the retry a new id. A send counts as unknown from the moment it starts, so one
+// that is aborted midway is remembered too; only success or a definite refusal forgets it.
+export function createPaymentAttempts(makeId = newPaymentRequestId) {
+  const unknown = new Map()
+  const keyOf = ({ apartmentCode, periodCode, feeCode }, amountVndExact) =>
+    JSON.stringify([apartmentCode, periodCode, feeCode, amountVndExact])
+  return {
+    start(receivable, amountVndExact) {
+      const key = keyOf(receivable, amountVndExact)
+      const attempt = { ...startPaymentAttempt(unknown.get(key), amountVndExact, makeId), unresolved: true }
+      unknown.set(key, attempt)
+      return attempt
+    },
+    // No error means the server confirmed the payment.
+    finish(receivable, attempt, error) {
+      if (!error || !settleAttempt(attempt, error)) unknown.delete(keyOf(receivable, attempt.amountVndExact))
+    },
+  }
+}
+
+// Shared by every payment dialog for as long as the page is loaded, like the session token.
+export const paymentAttempts = createPaymentAttempts()
+
 // 409 DUPLICATE_PAYMENT_REQUEST: the server already holds a payment with this request id, so an earlier
 // attempt of the same payment went through (typically its response was lost). It must not be sent again.
 export function isAlreadyRecorded(error) {

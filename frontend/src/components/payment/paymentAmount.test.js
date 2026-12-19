@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  isAlreadyRecorded, isOverBalance, isUnresolvedFailure, newPaymentRequestId, settleAttempt, startPaymentAttempt,
+  createPaymentAttempts, isAlreadyRecorded, isOverBalance, isUnresolvedFailure, newPaymentRequestId, settleAttempt, startPaymentAttempt,
   validatePaymentAmount, validatePaymentMethod, paymentMethodLabel,
 } from './paymentAmount.js'
 
@@ -164,4 +164,40 @@ test('a payment needs a method, cash or bank transfer', () => {
   assert.equal(paymentMethodLabel('CASH'), 'Tiền mặt')
   assert.equal(paymentMethodLabel('TRANSFER'), 'Chuyển khoản')
   assert.equal(paymentMethodLabel('CARD'), '—')
+})
+
+test('an unknown send keeps its id after another receivable is paid', () => {
+  let counter = 0
+  const attempts = createPaymentAttempts(() => `req-test-${++counter}`)
+  const a = { apartmentCode: 'A101', periodCode: '2026-10', feeCode: 'DEMO-AREA' }
+  const b = { ...a, apartmentCode: 'A102' }
+
+  const lost = attempts.start(a, '100000')
+  attempts.finish(a, lost, new TypeError('Failed to fetch'))
+  const other = attempts.start(b, '100000')
+  assert.notEqual(other.clientRequestId, lost.clientRequestId)
+  attempts.finish(b, other)
+  const retry = attempts.start(a, '100000')
+  assert.equal(retry.clientRequestId, lost.clientRequestId)
+
+  // A different amount on the same receivable is a different payment and does not erase the unknown one.
+  const partial = attempts.start(a, '50000')
+  assert.notEqual(partial.clientRequestId, lost.clientRequestId)
+  attempts.finish(a, partial, { status: 400 })
+  assert.equal(attempts.start(a, '100000').clientRequestId, lost.clientRequestId)
+})
+
+test('a send that never finishes is remembered, a confirmed or refused one is not', () => {
+  let counter = 0
+  const attempts = createPaymentAttempts(() => `req-test-${++counter}`)
+  const a = { apartmentCode: 'A101', periodCode: '2026-10', feeCode: 'DEMO-AREA' }
+
+  const abandoned = attempts.start(a, '100000')
+  assert.equal(attempts.start(a, '100000').clientRequestId, abandoned.clientRequestId)
+
+  for (const error of [undefined, { status: 409, code: 'DUPLICATE_PAYMENT_REQUEST' }, { status: 403 }]) {
+    const sent = attempts.start(a, '100000')
+    attempts.finish(a, sent, error)
+    assert.notEqual(attempts.start(a, '100000').clientRequestId, sent.clientRequestId, JSON.stringify(error))
+  }
 })
