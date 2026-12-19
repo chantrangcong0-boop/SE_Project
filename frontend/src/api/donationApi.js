@@ -46,9 +46,8 @@ export function createDonationApi(request = (...args) => authSession.request(...
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   })
   const root = '/api/v1/donations/campaigns'
-  // The send whose outcome is still unknown. Sending the same donation again reuses its id, so the server
-  // can refuse the repeat; a donation cannot be voided.
-  let unresolved = null
+  // Keep each donation's id until its outcome is known, even if another donation is sent in between.
+  const pendingIds = new Map()
   return {
     async campaigns(signal) {
       return list(await request(root, { signal }), parseCampaign)
@@ -80,13 +79,18 @@ export function createDonationApi(request = (...args) => authSession.request(...
         contributorName: contributorName?.trim() || null, note: note?.trim() || null,
       }
       const key = JSON.stringify([campaignId, body])
-      const clientRequestId = unresolved?.key === key ? unresolved.clientRequestId : newRequestId()
+      const clientRequestId = pendingIds.get(key) ?? newRequestId()
+      pendingIds.set(key, clientRequestId)
+      const clearIfCurrent = () => {
+        // A late response must not clear a newer request for the same donation details.
+        if (pendingIds.get(key) === clientRequestId) pendingIds.delete(key)
+      }
       try {
         const saved = parseDonation(await post(`${root}/${campaignId}/donations`, { ...body, clientRequestId }))
-        unresolved = null
+        clearIfCurrent()
         return saved
       } catch (error) {
-        unresolved = isDonationOutcomeUnknown(error) ? { key, clientRequestId } : null
+        if (!isDonationOutcomeUnknown(error)) clearIfCurrent()
         throw error
       }
     },
