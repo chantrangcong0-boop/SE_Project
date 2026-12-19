@@ -3,6 +3,7 @@ import { eventLabels, registrationKinds, residentRecordsApi } from '../api/resid
 import { BillingNotice, Field } from './BillingFields.jsx'
 import { dateLabel } from './billingPresentation.js'
 import { Icon } from './Icon.jsx'
+import { canEndRegistrationToday, isRegistrationOpen } from './registrationStatus.js'
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
 
@@ -106,14 +107,14 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
             <thead><tr><th scope="col">Cư dân</th><th scope="col">Loại</th><th scope="col">Thời gian</th>
               <th scope="col">Nơi đến / lý do</th><th scope="col">Trạng thái</th></tr></thead>
             <tbody>{records.registrations.map((row) => {
-              const open = row.endsOn === null || row.endsOn >= current
+              const open = isRegistrationOpen(row, current)
               return <tr key={row.id}>
                 <th scope="row">{row.residentName}</th>
                 <td data-label="Loại">{registrationKinds[row.kind]}</td>
                 <td data-label="Thời gian">{dateLabel(row.startsOn)} → {row.endsOn ? dateLabel(row.endsOn) : 'chưa rõ'}</td>
                 <td data-label="Nơi đến / lý do">{[row.address, row.reason].filter(Boolean).join(' · ')}</td>
                 <td data-label="Trạng thái">{open ? 'Đang hiệu lực' : 'Đã kết thúc'}
-                  {canManage && open && row.startsOn <= current && <button className="button button--secondary" type="button"
+                  {canManage && canEndRegistrationToday(row, current) && <button className="button button--secondary" type="button"
                     disabled={busy} onClick={() => run(() => api.end(row.id, current), 'Đã kết thúc khai báo.')}>
                     Kết thúc hôm nay</button>}</td>
               </tr>
