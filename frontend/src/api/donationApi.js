@@ -1,5 +1,6 @@
 import { ApiError } from './auth.js'
 import { authSession } from '../auth/authSession.js'
+import { newPaymentRequestId } from '../components/payment/paymentAmount.js'
 import { parseVndInput } from '../utils/vndInput.js'
 
 // HT3.16: đợt đóng góp tự nguyện (docs/sprint-3/bluemoon-api.md).
@@ -41,7 +42,7 @@ export const isDonationRecorded = (error) => error?.status === 409 && error?.cod
 export const isDonationOutcomeUnknown = (error) => !(error?.status >= 400 && error?.status < 500)
 
 export function createDonationApi(request = (...args) => authSession.request(...args),
-  newRequestId = () => crypto.randomUUID()) {
+  newRequestId = newPaymentRequestId) {
   const post = (path, body) => request(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   })
@@ -79,8 +80,16 @@ export function createDonationApi(request = (...args) => authSession.request(...
         contributorName: contributorName?.trim() || null, note: note?.trim() || null,
       }
       const key = JSON.stringify([campaignId, body])
-      const clientRequestId = pendingIds.get(key) ?? newRequestId()
-      pendingIds.set(key, clientRequestId)
+      let clientRequestId = pendingIds.get(key)
+      if (clientRequestId === undefined) {
+        try {
+          clientRequestId = newRequestId()
+        } catch {
+          throw new ApiError(400, { code: 'REQUEST_ID_UNAVAILABLE',
+            message: 'Trình duyệt không tạo được mã yêu cầu. Khoản đóng góp chưa được gửi.' })
+        }
+        pendingIds.set(key, clientRequestId)
+      }
       const clearIfCurrent = () => {
         // A late response must not clear a newer request for the same donation details.
         if (pendingIds.get(key) === clientRequestId) pendingIds.delete(key)

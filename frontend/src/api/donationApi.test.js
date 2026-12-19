@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createDonationApi } from './donationApi.js'
+import { createDonationApi, isDonationOutcomeUnknown } from './donationApi.js'
 
 const campaign = { id: 5, code: 'QUY', name: 'Quỹ', description: null, startsOn: '2026-12-01', endsOn: null,
   status: 'OPEN', donationCount: 0, apartmentCount: 0, totalVndExact: '0' }
@@ -111,6 +111,39 @@ test('A-02: phản hồi đến muộn không xóa mã của lần ghi mới cù
   await first
   await api.record(5, input)
   assert.deepEqual(ids, ['req-1', 'req-1', 'req-2', 'req-2'])
+})
+
+test('A-03: thiếu randomUUID thì dùng getRandomValues và giữ mã khi gửi lại', async (t) => {
+  let generated = 0
+  t.mock.getter(globalThis, 'crypto', () => ({ getRandomValues: (bytes) => bytes.fill(++generated) }))
+  const ids = []
+  const api = createDonationApi(async (path, { body }) => {
+    ids.push(JSON.parse(body).clientRequestId)
+    if (ids.length === 1) throw new TypeError('mất mạng')
+    return donation
+  })
+
+  await assert.rejects(api.record(5, donation), isDonationOutcomeUnknown)
+  await api.record(5, donation)
+  await api.record(5, donation)
+  assert.equal(generated, 2)
+  assert.match(ids[0], /^[A-Za-z0-9_-]{1,128}$/)
+  assert.ok(ids[0].endsWith('01'.repeat(16)))
+  assert.equal(ids[1], ids[0])
+  assert.notEqual(ids[2], ids[0])
+})
+
+test('A-03: không tạo được mã thì báo chưa gửi, không gọi POST', async (t) => {
+  t.mock.getter(globalThis, 'crypto', () => ({}))
+  const send = t.mock.fn()
+  const api = createDonationApi(send)
+
+  await assert.rejects(api.record(5, donation), (error) => {
+    assert.equal(isDonationOutcomeUnknown(error), false)
+    assert.match(error.message, /chưa được gửi/i)
+    return true
+  })
+  assert.equal(send.mock.callCount(), 0)
 })
 
 test('HT3.16: từ chối phản hồi đợt đóng góp sai kiểu', async () => {
