@@ -6,29 +6,45 @@ START TRANSACTION;
 SET @ht3_actor = (SELECT MIN(id) FROM app_users WHERE role_code = 'BQL');
 SET @ht3_accountant = (SELECT MIN(id) FROM app_users WHERE role_code = 'ACCOUNTANT');
 
--- Hồ sơ nhân khẩu cho cư dân mẫu còn trống thông tin.
-UPDATE residents
-SET gender = IF(MOD(id, 2) = 0, 'FEMALE', 'MALE'),
-    date_of_birth = DATE_SUB('1990-06-15', INTERVAL MOD(id * 7, 40) YEAR),
-    id_number = CONCAT('000000', LPAD(id, 6, '0')),
-    relationship = IF(is_head, 'Chủ hộ', 'Thành viên'),
-    moved_in_on = '2023-01-01'
-WHERE status = 'ACTIVE' AND id_number IS NULL;
+-- Chỉ chọn hồ sơ trống do seed 02/04/11 tạo theo tên mẫu của từng căn.
+-- Cư dân được thêm qua ứng dụng đã có sự kiện chuyển đến, kể cả khi bỏ trống CCCD.
+CREATE TEMPORARY TABLE ht3_resident_fixtures (resident_id BIGINT NOT NULL PRIMARY KEY);
+INSERT INTO ht3_resident_fixtures (resident_id)
+SELECT r.id
+FROM residents r JOIN apartments a ON a.id = r.apartment_id
+WHERE @ht3_actor IS NOT NULL
+  AND a.code REGEXP '^(A10[1-9]|A110|B20[1-9]|B210)$'
+  AND CAST(r.full_name AS BINARY) IN (
+      CAST(CONCAT('Cư dân mẫu ', a.code, '-01') AS BINARY),
+      CAST(CONCAT('Cư dân mẫu ', a.code, '-02') AS BINARY),
+      CAST(CONCAT('Cư dân mẫu ', a.code, '-03') AS BINARY))
+  AND r.status = 'ACTIVE' AND r.id_number IS NULL AND r.phone IS NULL
+  AND r.gender IS NULL AND r.date_of_birth IS NULL AND r.relationship IS NULL AND r.moved_in_on IS NULL
+  AND NOT EXISTS (SELECT 1 FROM resident_events e WHERE e.resident_id = r.id);
 
--- Lịch sử chuyển đến cho cư dân chưa có sự kiện nào.
+UPDATE residents r JOIN ht3_resident_fixtures f ON f.resident_id = r.id
+SET r.gender = IF(MOD(r.id, 2) = 0, 'FEMALE', 'MALE'),
+    r.date_of_birth = DATE_SUB('1990-06-15', INTERVAL MOD(r.id * 7, 40) YEAR),
+    r.id_number = CONCAT('000000', LPAD(r.id, 6, '0')),
+    r.relationship = IF(r.is_head, 'Chủ hộ', 'Thành viên'),
+    r.moved_in_on = '2023-01-01';
+
+-- Lịch sử chuyển đến cho đúng các hồ sơ vừa được bổ sung từ seed.
 INSERT INTO resident_events (resident_id, apartment_id, event_type, occurred_on, detail, actor_id, recorded_at_utc)
 SELECT r.id, r.apartment_id, 'MOVED_IN', COALESCE(r.moved_in_on, '2023-01-01'), 'Dữ liệu mẫu', @ht3_actor, UTC_TIMESTAMP(6)
-FROM residents r
-WHERE @ht3_actor IS NOT NULL
-  AND NOT EXISTS (SELECT 1 FROM resident_events e WHERE e.resident_id = r.id);
+FROM residents r JOIN ht3_resident_fixtures f ON f.resident_id = r.id
+WHERE @ht3_actor IS NOT NULL;
 
 -- Một trường hợp tạm vắng (A102) để minh họa.
 INSERT INTO resident_registrations (resident_id, kind, starts_on, ends_on, address, reason, created_by, created_at_utc)
 SELECT r.id, 'TEMP_ABSENCE', '2026-11-01', '2027-02-28', 'TP. Hồ Chí Minh', 'Công tác dài ngày', @ht3_actor, UTC_TIMESTAMP(6)
 FROM residents r JOIN apartments a ON a.id = r.apartment_id
+JOIN ht3_resident_fixtures f ON f.resident_id = r.id
 WHERE a.code = 'A102' AND r.status = 'ACTIVE' AND @ht3_actor IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM resident_registrations x WHERE x.resident_id = r.id)
 ORDER BY r.id LIMIT 1;
+
+DROP TEMPORARY TABLE ht3_resident_fixtures;
 
 -- Phương tiện: căn tầng 1 có một xe máy, căn chẵn tòa B có thêm ô tô.
 INSERT INTO vehicles (apartment_id, vehicle_type, plate_number, description, status, registered_on, created_by)
