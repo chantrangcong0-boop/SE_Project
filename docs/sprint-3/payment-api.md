@@ -30,7 +30,9 @@ HTTP 200 trả số dư hiện tại sau khi loại lần thu đã hủy.
 
 Lý do thiếu, trống hoặc vượt 65.535 byte UTF-8 (cột TEXT) trả 400, không tìm thấy trả 404 `PAYMENT_NOT_FOUND`,
 hủy lại trả 409 `PAYMENT_ALREADY_VOIDED`. Giữ nguyên giao dịch gốc và mã yêu cầu.
-Ghi lại dùng `clientRequestId` mới. Lịch sử và biên nhận cần bản đọc HT3.04.
+Ghi lại dùng `clientRequestId` mới. Lịch sử và biên nhận vẫn giữ lần thu đã hủy, kèm
+`voided`, `voidedAt`, `voidedBy`, `voidReason`; số dư không cộng lần này. Xem
+[hợp đồng biên nhận](receipt-contract.md). Lý do được cắt khoảng trắng hai đầu trước khi lưu.
 
 ### Đóng kỳ
 
@@ -185,9 +187,8 @@ vì Docker Engine trả HTTP 500. Ca A102 được kiểm bằng H2.
   GET báo cáo kỳ, CSV và công nợ căn. Công nợ căn dùng quyền GET căn hộ sẵn có.
   Cần kiểm lại với các controller tương ứng khi ghép.
 - Form ghi thu yêu cầu chọn tiền mặt hoặc chuyển khoản cho từng lần thu
-  và gửi `paymentMethod`. API đọc hiện chưa loại lần thu đã
-  hủy khỏi số dư, chờ HT3.04 theo bảng phân công. Chưa dùng bản này độc lập
-  để đối chiếu công nợ sau hủy.
+  và gửi `paymentMethod`. Tại thời điểm ghép HT3.03, API đọc chưa loại lần thu đã
+  hủy khỏi số dư; HT3.04 đã bổ sung, số dư hiện chỉ cộng các lần thu chưa hủy.
 
 ## Kiểm thử cục bộ
 
