@@ -89,7 +89,9 @@ public class ResidentRegistrationService {
             throw new ApiException(HttpStatus.CONFLICT, "RESIDENT_ALREADY_MOVED_OUT", "Cư dân đã chuyển đi.", null);
         }
         boolean overlaps = jdbc.query("""
-                SELECT starts_on, ends_on FROM resident_registrations WHERE resident_id = ? AND kind = ?
+                SELECT starts_on, ends_on FROM resident_registrations
+                WHERE resident_id = ? AND kind = ?
+                FOR UPDATE
                 """, (rs, row) -> {
                     LocalDate otherStart = rs.getObject("starts_on", LocalDate.class);
                     LocalDate otherEnd = rs.getObject("ends_on", LocalDate.class);
@@ -128,11 +130,22 @@ public class ResidentRegistrationService {
     public Registration end(long registrationId, JsonNode body, long actorId) {
         validateBody(body, Set.of("endedOn"));
         LocalDate endedOn = ResidentService.readDate(body.get("endedOn"), "endedOn", "Ngày kết thúc");
-        Registration current = jdbc.query(SELECT + " WHERE g.id = ?", ROW, registrationId).stream().findFirst()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "REGISTRATION_NOT_FOUND",
-                        "Không tìm thấy đăng ký tạm trú/tạm vắng.", "registrationId"));
-        Resident resident = residents.findLockedById(current.residentId())
+        Registration initial = jdbc.query(SELECT + " WHERE g.id = ?", ROW, registrationId).stream().findFirst()
+                .orElseThrow(ResidentRegistrationService::registrationNotFound);
+        apartments.findOneById(initial.apartmentId()).orElseThrow(ResidentRegistrationService::residentNotFound);
+        Resident resident = residents.findLockedById(initial.residentId())
                 .orElseThrow(ResidentRegistrationService::residentNotFound);
+        // Re-read the registration with a locking current read after locking apartment -> resident.
+        LockedRegistration current = jdbc.query("""
+                SELECT id, resident_id, kind, starts_on, ends_on
+                FROM resident_registrations
+                WHERE id = ?
+                FOR UPDATE
+                """, (rs, row) -> new LockedRegistration(
+                        rs.getLong("id"), rs.getLong("resident_id"), rs.getString("kind"),
+                        rs.getObject("starts_on", LocalDate.class), rs.getObject("ends_on", LocalDate.class)),
+                registrationId).stream().findFirst()
+                .orElseThrow(ResidentRegistrationService::registrationNotFound);
         if (endedOn.isBefore(current.startsOn())) {
             throw ApiException.validation("endedOn", "Ngày kết thúc không được trước ngày bắt đầu.");
         }
@@ -181,6 +194,13 @@ public class ResidentRegistrationService {
     private static ApiException residentNotFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "RESIDENT_NOT_FOUND", "Không tìm thấy cư dân.", null);
     }
+
+    private static ApiException registrationNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "REGISTRATION_NOT_FOUND",
+                "Không tìm thấy đăng ký tạm trú/tạm vắng.", "registrationId");
+    }
+
+    private record LockedRegistration(long id, long residentId, String kind, LocalDate startsOn, LocalDate endsOn) { }
 
     public record Registration(long id, long residentId, String residentName, long apartmentId, String kind,
                                LocalDate startsOn, LocalDate endsOn, String address, String reason,
