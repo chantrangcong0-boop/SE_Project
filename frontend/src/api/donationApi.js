@@ -1,6 +1,5 @@
 import { ApiError } from './auth.js'
 import { authSession } from '../auth/authSession.js'
-import { parseVndInput } from '../utils/vndInput.js'
 
 // HT3.16: đợt đóng góp tự nguyện (docs/sprint-3/bluemoon-api.md).
 const id = (value) => Number.isSafeInteger(value) && value > 0
@@ -70,10 +69,10 @@ export function createDonationApi(request = (...args) => authSession.request(...
       return rows
     },
     async record(campaignId, { apartmentId, amountVndExact, paymentMethod, contributorName, note }) {
-      const amount = parseVndInput(amountVndExact)
-      if (amount === null || !/^[1-9]\d{0,17}$/.test(amount)) {
+      const amount = String(amountVndExact ?? '').replace(/[.\s]/g, '')
+      if (!/^[1-9]\d{0,17}$/.test(amount)) {
         throw new ApiError(400, { code: 'VALIDATION_ERROR', field: 'amountVndExact',
-          message: 'Nhập số tiền nguyên dương tối đa 18 chữ số, ví dụ 500000 hoặc 500.000.' })
+          message: 'Số tiền là số nguyên dương, tối đa 18 chữ số.' })
       }
       const body = {
         apartmentId: Number(apartmentId), amountVndExact: amount, paymentMethod,
