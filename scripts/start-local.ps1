@@ -222,7 +222,9 @@ try {
     @{ BackendPid=$backend.Id; FrontendPid=$frontend.Id; RuntimeDirectory=$runtime } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $runtime 'processes.json')
     Write-Output "RUNNING: http://localhost:5173 -> http://127.0.0.1:8080 -> MySQL:3306"
     Write-Output "LOCAL LOGS (not in Git): $runtime"
-    & node (Join-Path $PSScriptRoot 'verify-local.mjs') --report (Join-Path $runtime 'verification.json')
+    $verifyArgs = @('--report', (Join-Path $runtime 'verification.json'))
+    if ($Ht3DemoData) { $verifyArgs += '--ht3-demo-data' }
+    & node (Join-Path $PSScriptRoot 'verify-local.mjs') @verifyArgs
     if ($LASTEXITCODE -ne 0) { throw 'HTTP verification has failures. Services remain running for diagnosis.' }
 } finally {
     foreach ($key in $saved.Keys) { [Environment]::SetEnvironmentVariable($key, $saved[$key], 'Process') }

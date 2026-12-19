@@ -100,6 +100,9 @@ Sau khi hai dịch vụ chạy:
 node scripts\verify-local.mjs
 ```
 
+Thêm `--ht3-demo-data` khi kiểm bộ demo đã nạp seed HT3. Chế độ này yêu cầu
+A102 có cư dân. Chế độ mặc định cũng chấp nhận cư dân đã thêm vào A102 trên DB demo lưu lại.
+
 Checker lấy hai mật khẩu từ biến môi trường và kiểm tra hai vai trò, tìm căn, lỗi 400/401/403 và luồng xóa phiên trên trình duyệt.
 Ca PATCH chỉ thực hiện bằng ACCOUNTANT và phải bị chặn 403 trước nghiệp vụ; không ghi dữ liệu.
 Nếu tài khoản demo đã được đổi mật khẩu trên DB, checker sẽ FAIL; không ghi đè tài khoản đó.
