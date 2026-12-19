@@ -1,6 +1,15 @@
 import { useRef, useState, useEffect } from 'react'
 import { Icon } from './Icon.jsx'
 import { errorPresentation } from '../api/errorPresentation.js'
+import {
+  MIN_DATE_OF_BIRTH,
+  editIdNumberHint,
+  maskedIdNumber,
+  residentProfilePayload,
+  validateResidentDates,
+} from './residentProfileForm.js'
+
+const todayVn = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
 
 const emptyForm = {
   fullName: '',
@@ -17,21 +26,8 @@ const emptyForm = {
 // HT3.13: hồ sơ nhân khẩu.
 const genderLabels = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' }
 
-function profilePayload(form) {
-  return {
-    gender: form.gender || null,
-    dateOfBirth: form.dateOfBirth || null,
-    idNumber: form.idNumber.trim() || null,
-    relationship: form.relationship.trim() || null,
-  }
-}
-
 function dayLabel(value) {
   return value ? value.split('-').reverse().join('/') : ''
-}
-
-function maskedIdNumber(value) {
-  return value ? '•'.repeat(8) + value.slice(-4) : ''
 }
 
 export function ResidentList({
@@ -71,7 +67,7 @@ export function ResidentList({
       movedOutOn: '',
       gender: resident?.gender ?? '',
       dateOfBirth: resident?.dateOfBirth ?? '',
-      idNumber: resident?.idNumber ?? '',
+      idNumber: '',
       relationship: resident?.relationship ?? '',
       movedInOn: '',
     })
@@ -111,14 +107,9 @@ export function ResidentList({
       return
     }
 
-    if (mode === 'move-out' && !form.movedOutOn) {
-      setError('Vui lòng chọn ngày chuyển đi.')
-      return
-    }
-
-    if (mode === 'move-out' && resident.movedInOn &&
-        form.movedOutOn < resident.movedInOn) {
-      setError('Ngày chuyển đi không được trước ngày chuyển đến.')
+    const dateError = validateResidentDates(form, mode, resident, todayVn())
+    if (dateError) {
+      setError(dateError)
       return
     }
 
@@ -138,7 +129,7 @@ export function ResidentList({
             fullName: form.fullName.trim(),
             phone: form.phone.trim() || null,
             isHead: form.isHead,
-            ...profilePayload(form),
+            ...residentProfilePayload(form, 'create'),
             movedInOn: form.movedInOn || null,
           },
           options,
@@ -150,7 +141,7 @@ export function ResidentList({
             fullName: form.fullName.trim(),
             phone: form.phone.trim() || null,
             isHead: form.isHead,
-            ...profilePayload(form),
+            ...residentProfilePayload(form, 'edit'),
           },
           options,
         )
@@ -315,6 +306,8 @@ export function ResidentList({
     )
   }
 
+  const today = todayVn()
+
   return (
     <>
       <div className="card-header section-heading">
@@ -405,6 +398,8 @@ export function ResidentList({
                 Ngày sinh
                 <input
                   type="date"
+                  min={MIN_DATE_OF_BIRTH}
+                  max={today}
                   value={form.dateOfBirth}
                   disabled={saving}
                   onChange={(event) =>
@@ -424,6 +419,11 @@ export function ResidentList({
                     changeField('idNumber', event.target.value)
                   }
                 />
+                {editor.mode === 'edit' && editor.resident?.idNumber && (
+                  <span className="resident-meta">
+                    {editIdNumberHint(editor.resident.idNumber)}
+                  </span>
+                )}
               </label>
 
               <label>
@@ -444,6 +444,7 @@ export function ResidentList({
                   Ngày chuyển đến (mặc định hôm nay)
                   <input
                     type="date"
+                    max={today}
                     value={form.movedInOn}
                     disabled={saving}
                     onChange={(event) =>
@@ -482,6 +483,7 @@ export function ResidentList({
                   type="date"
                   required
                   min={editor.resident.movedInOn || undefined}
+                  max={today}
                   value={form.movedOutOn}
                   disabled={saving}
                   onChange={(event) =>

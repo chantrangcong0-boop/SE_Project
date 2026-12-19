@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ResidentEventLog {
 
     static final ZoneId LOCAL_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    static final int MAX_DETAIL_LENGTH = 500;
 
     private final JdbcTemplate jdbc;
     private final Clock clock;

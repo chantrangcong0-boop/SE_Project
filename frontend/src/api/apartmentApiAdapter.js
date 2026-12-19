@@ -30,7 +30,7 @@ const optional = (value, valid) => value === undefined || value === null || vali
 function residentProfile(value) {
   if (!optional(value.gender, (item) => ['MALE', 'FEMALE', 'OTHER'].includes(item)) ||
       !optional(value.dateOfBirth, isoDay) ||
-      !optional(value.idNumber, (item) => typeof item === 'string' && /^\d{12}$/.test(item)) ||
+      !optional(value.idNumber, (item) => typeof item === 'string' && /^\d{4}$/.test(item)) ||
       !optional(value.relationship, (item) => typeof item === 'string') ||
       !optional(value.movedInOn, isoDay)) {
     throw invalidResponse()

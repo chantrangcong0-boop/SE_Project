@@ -45,7 +45,8 @@ class ResidentRecordsApiTest {
     void migrate() {
         new ResourceDatabasePopulator(
                 new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
-                new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")))
+                new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
+                new FileSystemResource(Path.of("..", "database", "15_v2_resident_event_detail.sql")))
                 .execute(dataSource);
     }
 
@@ -74,9 +75,15 @@ class ResidentRecordsApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.gender").value("MALE"))
                 .andExpect(jsonPath("$.dateOfBirth").value("1990-05-20"))
-                .andExpect(jsonPath("$.idNumber").value("001090000001"))
+                .andExpect(jsonPath("$.idNumber").value("0001"))
                 .andExpect(jsonPath("$.relationship").value("Con"))
                 .andExpect(jsonPath("$.movedInOn").value("2026-12-01")));
+        String listJson = mvc.perform(get("/api/v1/apartments/101/residents").header("Authorization", bearer(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].id").value(id))
+                .andExpect(jsonPath("$[1].idNumber").value("0001"))
+                .andReturn().getResponse().getContentAsString();
+        assertEquals(false, listJson.contains("001090000001"));
         mvc.perform(get("/api/v1/apartments/101/resident-events").header("Authorization", bearer(2)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].residentId").value(id))
@@ -94,9 +101,34 @@ class ResidentRecordsApiTest {
         write(post("/api/v1/apartments/101/residents"), base + "\"dateOfBirth\":\"2999-01-01\"}", 1)
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("dateOfBirth"));
         write(post("/api/v1/apartments/101/residents"), base + "\"idNumber\":\"001090000009\"}", 1)
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.idNumber").value("0009"));
         write(post("/api/v1/apartments/102/residents"), base + "\"idNumber\":\"001090000009\"}", 1)
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ID_NUMBER_EXISTS"));
+    }
+
+    @Test
+    void patchWithoutIdNumberPreservesStoredCccdAndStillMasksResponse() throws Exception {
+        long id = idOf(write(post("/api/v1/apartments/101/residents"),
+                "{\"fullName\":\"Cư dân CCCD\",\"isHead\":false,\"idNumber\":\"001090000077\"}", 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.idNumber").value("0077")));
+
+        write(patch("/api/v1/residents/" + id), "{\"relationship\":\"Vợ\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idNumber").value("0077"));
+        assertEquals("001090000077",
+                jdbc.queryForObject("SELECT id_number FROM residents WHERE id = ?", String.class, id));
+        write(post("/api/v1/apartments/102/residents"),
+                "{\"fullName\":\"Trùng CCCD\",\"isHead\":false,\"idNumber\":\"001090000077\"}", 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ID_NUMBER_EXISTS"));
+
+        write(patch("/api/v1/residents/" + id), "{\"idNumber\":\"001090000088\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idNumber").value("0088"));
+        assertEquals("001090000088",
+                jdbc.queryForObject("SELECT id_number FROM residents WHERE id = ?", String.class, id));
     }
 
     @Test
@@ -147,6 +179,117 @@ class ResidentRecordsApiTest {
                 "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"x\"}", 1)
                 .andExpect(status().isNotFound());
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM resident_registrations", Integer.class));
+    }
+
+    @Test
+    void registrationAcceptsLongReasonUpTo500CharactersAndRecordsFullEventDetail() throws Exception {
+        String reason500 = "L".repeat(500);
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"" + reason500 + "\"}", 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reason").value(reason500));
+        mvc.perform(get("/api/v1/apartments/101/resident-events").header("Authorization", bearer(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].eventType").value("TEMP_ABSENCE"))
+                .andExpect(jsonPath("$[0].detail").value(reason500));
+        String reason501 = "L".repeat(501);
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"" + reason501 + "\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("reason"));
+    }
+
+    @Test
+    void concurrentOverlappingRegistrationsAllowOnlyOne() throws Exception {
+        String auth1 = bearer(1);
+        String auth2 = bearer(1);
+        var ready = new java.util.concurrent.CountDownLatch(2);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var first = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Start timeout");
+                }
+                return mvc.perform(post("/api/v1/residents/1001/registrations")
+                        .header("Authorization", auth1)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"A\"}"))
+                        .andReturn().getResponse();
+            });
+            var second = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Start timeout");
+                }
+                return mvc.perform(post("/api/v1/residents/1001/registrations")
+                        .header("Authorization", auth2)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-05\",\"reason\":\"B\"}"))
+                        .andReturn().getResponse();
+            });
+            org.junit.jupiter.api.Assertions.assertTrue(ready.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            start.countDown();
+            var r1 = first.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            var r2 = second.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            var statuses = java.util.stream.Stream.of(r1.getStatus(), r2.getStatus()).sorted().toList();
+            assertEquals(java.util.List.of(201, 409), statuses);
+            var rejected = r1.getStatus() == 409 ? r1 : r2;
+            assertEquals("REGISTRATION_OVERLAP", mapper.readTree(rejected.getContentAsString()).get("code").asString());
+            assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM resident_registrations", Integer.class));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void concurrentEndRegistrationAllowsOnlyOneEvent() throws Exception {
+        long regId = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"Công tác\"}", 1)
+                .andExpect(status().isCreated()));
+        String auth1 = bearer(1);
+        String auth2 = bearer(1);
+        var ready = new java.util.concurrent.CountDownLatch(2);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var first = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Start timeout");
+                }
+                return mvc.perform(post("/api/v1/registrations/" + regId + "/end")
+                        .header("Authorization", auth1)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"endedOn\":\"2026-12-20\"}"))
+                        .andReturn().getResponse();
+            });
+            var second = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Start timeout");
+                }
+                return mvc.perform(post("/api/v1/registrations/" + regId + "/end")
+                        .header("Authorization", auth2)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"endedOn\":\"2026-12-20\"}"))
+                        .andReturn().getResponse();
+            });
+            org.junit.jupiter.api.Assertions.assertTrue(ready.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            start.countDown();
+            var r1 = first.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            var r2 = second.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            var statuses = java.util.stream.Stream.of(r1.getStatus(), r2.getStatus()).sorted().toList();
+            assertEquals(java.util.List.of(200, 409), statuses);
+            var rejected = r1.getStatus() == 409 ? r1 : r2;
+            assertEquals("REGISTRATION_ALREADY_ENDED",
+                    mapper.readTree(rejected.getContentAsString()).get("code").asString());
+            assertEquals(1, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM resident_events WHERE event_type = 'REGISTRATION_ENDED'", Integer.class));
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     private ResultActions write(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,

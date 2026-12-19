@@ -27,9 +27,18 @@ public record ResidentDto(
                 resident.getMovedOutOn(),
                 resident.getGender(),
                 resident.getDateOfBirth(),
-                resident.getIdNumber(),
+                lastFour(resident.getIdNumber()),
                 resident.getRelationship(),
                 resident.getMovedInOn()
         );
+    }
+
+    private static String lastFour(String idNumber) {
+        if (idNumber == null) {
+            return null;
+        }
+        return idNumber.length() > 4
+                ? idNumber.substring(idNumber.length() - 4)
+                : idNumber;
     }
 }
