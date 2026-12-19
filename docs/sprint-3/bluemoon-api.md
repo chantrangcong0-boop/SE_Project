@@ -6,9 +6,9 @@
 
 | Phương thức, đường dẫn | Vai trò | Ghi chú |
 | --- | --- | --- |
-| `POST /api/v1/apartments/{id}/residents` | BQL | Thêm các trường không bắt buộc `gender`, `dateOfBirth`, `idNumber`, `relationship`, `movedInOn`. |
-| `PATCH /api/v1/residents/{id}` | BQL | Sửa được `gender`, `dateOfBirth`, `idNumber`, `relationship`. |
-| `GET /api/v1/apartments/{id}/residents` | Cả hai | Mỗi cư dân trả thêm 5 trường trên (null khi chưa khai). |
+| `POST /api/v1/apartments/{id}/residents` | BQL | Thêm các trường không bắt buộc `gender`, `dateOfBirth`, `idNumber` (12 chữ số), `relationship`, `movedInOn`. |
+| `PATCH /api/v1/residents/{id}` | BQL | Sửa được `gender`, `dateOfBirth`, `idNumber` (bỏ qua trường để giữ nguyên CCCD cũ, gửi 12 chữ số để đổi, gửi `null` để xóa), `relationship`. |
+| `GET /api/v1/apartments/{id}/residents` | Cả hai | Mỗi cư dân trả thêm 5 trường trên (null khi chưa khai). Riêng `idNumber` trong mọi phản hồi `ResidentDto` chỉ trả **4 số cuối** (hoặc `null`) theo QĐ-03 / QĐ-V2-03, không trả đủ 12 số. |
 | `GET /api/v1/apartments/{id}/resident-events` | Cả hai | Lịch sử biến động: `id, residentId, residentName, eventType, occurredOn, detail, recordedAt`. |
 | `GET /api/v1/apartments/{id}/registrations` | Cả hai | Danh sách tạm trú/tạm vắng của căn. |
 | `POST /api/v1/residents/{id}/registrations` | BQL | `{ kind, startsOn, endsOn?, address?, reason }` → 201. `kind` là `TEMP_RESIDENCE` hoặc `TEMP_ABSENCE`. |

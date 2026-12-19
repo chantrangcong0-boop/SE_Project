@@ -212,7 +212,7 @@ test('HT3.05: resident reads preserve household and movement fields', async () =
 })
 
 test('HT3.13: resident profile fields are kept and missing fields read as null', async () => {
-  const profiled = { ...resident, gender: 'FEMALE', dateOfBirth: '1990-05-20', idNumber: '001090000001',
+  const profiled = { ...resident, gender: 'FEMALE', dateOfBirth: '1990-05-20', idNumber: '0001',
     relationship: 'Con', movedInOn: '2026-12-01' }
   const { gender, dateOfBirth, idNumber, relationship, movedInOn, ...legacy } = resident
   void gender; void dateOfBirth; void idNumber; void relationship; void movedInOn
@@ -224,6 +224,7 @@ test('HT3.05: rejects invalid resident responses', async () => {
   for (const body of [
     { ...resident, gender: 'M' },
     { ...resident, idNumber: '123' },
+    { ...resident, idNumber: '001090000001' },
     { ...resident, dateOfBirth: '20-05-1990' },
     { ...resident, status: 'UNKNOWN' },
     { ...resident, isHead: 'true' },

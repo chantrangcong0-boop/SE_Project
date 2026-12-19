@@ -75,9 +75,15 @@ class ResidentRecordsApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.gender").value("MALE"))
                 .andExpect(jsonPath("$.dateOfBirth").value("1990-05-20"))
-                .andExpect(jsonPath("$.idNumber").value("001090000001"))
+                .andExpect(jsonPath("$.idNumber").value("0001"))
                 .andExpect(jsonPath("$.relationship").value("Con"))
                 .andExpect(jsonPath("$.movedInOn").value("2026-12-01")));
+        String listJson = mvc.perform(get("/api/v1/apartments/101/residents").header("Authorization", bearer(2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].id").value(id))
+                .andExpect(jsonPath("$[1].idNumber").value("0001"))
+                .andReturn().getResponse().getContentAsString();
+        assertEquals(false, listJson.contains("001090000001"));
         mvc.perform(get("/api/v1/apartments/101/resident-events").header("Authorization", bearer(2)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].residentId").value(id))
@@ -95,9 +101,34 @@ class ResidentRecordsApiTest {
         write(post("/api/v1/apartments/101/residents"), base + "\"dateOfBirth\":\"2999-01-01\"}", 1)
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("dateOfBirth"));
         write(post("/api/v1/apartments/101/residents"), base + "\"idNumber\":\"001090000009\"}", 1)
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.idNumber").value("0009"));
         write(post("/api/v1/apartments/102/residents"), base + "\"idNumber\":\"001090000009\"}", 1)
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ID_NUMBER_EXISTS"));
+    }
+
+    @Test
+    void patchWithoutIdNumberPreservesStoredCccdAndStillMasksResponse() throws Exception {
+        long id = idOf(write(post("/api/v1/apartments/101/residents"),
+                "{\"fullName\":\"Cư dân CCCD\",\"isHead\":false,\"idNumber\":\"001090000077\"}", 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.idNumber").value("0077")));
+
+        write(patch("/api/v1/residents/" + id), "{\"relationship\":\"Vợ\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idNumber").value("0077"));
+        assertEquals("001090000077",
+                jdbc.queryForObject("SELECT id_number FROM residents WHERE id = ?", String.class, id));
+        write(post("/api/v1/apartments/102/residents"),
+                "{\"fullName\":\"Trùng CCCD\",\"isHead\":false,\"idNumber\":\"001090000077\"}", 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ID_NUMBER_EXISTS"));
+
+        write(patch("/api/v1/residents/" + id), "{\"idNumber\":\"001090000088\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idNumber").value("0088"));
+        assertEquals("001090000088",
+                jdbc.queryForObject("SELECT id_number FROM residents WHERE id = ?", String.class, id));
     }
 
     @Test

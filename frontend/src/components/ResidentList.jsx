@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect } from 'react'
 import { Icon } from './Icon.jsx'
 import { errorPresentation } from '../api/errorPresentation.js'
+import { editIdNumberHint, maskedIdNumber, residentProfilePayload } from './residentProfileForm.js'
 
 const emptyForm = {
   fullName: '',
@@ -17,21 +18,8 @@ const emptyForm = {
 // HT3.13: hồ sơ nhân khẩu.
 const genderLabels = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' }
 
-function profilePayload(form) {
-  return {
-    gender: form.gender || null,
-    dateOfBirth: form.dateOfBirth || null,
-    idNumber: form.idNumber.trim() || null,
-    relationship: form.relationship.trim() || null,
-  }
-}
-
 function dayLabel(value) {
   return value ? value.split('-').reverse().join('/') : ''
-}
-
-function maskedIdNumber(value) {
-  return value ? '•'.repeat(8) + value.slice(-4) : ''
 }
 
 export function ResidentList({
@@ -71,7 +59,7 @@ export function ResidentList({
       movedOutOn: '',
       gender: resident?.gender ?? '',
       dateOfBirth: resident?.dateOfBirth ?? '',
-      idNumber: resident?.idNumber ?? '',
+      idNumber: '',
       relationship: resident?.relationship ?? '',
       movedInOn: '',
     })
@@ -138,7 +126,7 @@ export function ResidentList({
             fullName: form.fullName.trim(),
             phone: form.phone.trim() || null,
             isHead: form.isHead,
-            ...profilePayload(form),
+            ...residentProfilePayload(form, 'create'),
             movedInOn: form.movedInOn || null,
           },
           options,
@@ -150,7 +138,7 @@ export function ResidentList({
             fullName: form.fullName.trim(),
             phone: form.phone.trim() || null,
             isHead: form.isHead,
-            ...profilePayload(form),
+            ...residentProfilePayload(form, 'edit'),
           },
           options,
         )
@@ -424,6 +412,11 @@ export function ResidentList({
                     changeField('idNumber', event.target.value)
                   }
                 />
+                {editor.mode === 'edit' && editor.resident?.idNumber && (
+                  <span className="resident-meta">
+                    {editIdNumberHint(editor.resident.idNumber)}
+                  </span>
+                )}
               </label>
 
               <label>
