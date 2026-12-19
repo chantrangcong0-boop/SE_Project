@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+
+// A-07 (HT3.06, HT3.14). Run from the repo root after an API-mode build. All requests are intercepted.
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const dist = process.argv[2] || 'frontend/dist'
+const origin = 'https://accounts.invalid'
+const users = '/api/v1/users'
+const account = { id: 2, username: 'demo2', role: 'ACCOUNTANT', active: true }
+const accounts = []
+const current = randomBytes(18).toString('hex')
+const overLimit = randomBytes(36).toString('hex') + 'x'
+const atLimit = 'ấ'.repeat(24) // 72 bytes in UTF-8
+const writes = []
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE })
+try {
+  const page = await browser.newPage({ serviceWorkers: 'block' })
+  page.setDefaultTimeout(5000)
+  await page.route('**/*', async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.origin !== origin) return route.abort()
+    const path = url.pathname
+    if (path === '/') return route.fulfill({ path: join(dist, 'index.html') })
+    if (/^\/assets\/[\w.-]+$/.test(path)) return route.fulfill({ path: join(dist, path) })
+    if (path === '/api/v1/auth/login') return route.fulfill({ json: {
+      accessToken: randomBytes(32).toString('base64url'), tokenType: 'Bearer', expiresIn: 1800,
+      user: { id: 1, username: 'demo', role: 'BQL' },
+    } })
+    if (path === users && request.method() === 'GET') return route.fulfill({ json: accounts })
+    if (request.method() !== 'POST') return route.abort()
+    const { password, newPassword } = request.postDataJSON()
+    writes.push({ path, intact: (password ?? newPassword) === atLimit })
+    if (path === '/api/v1/auth/password') return route.fulfill({ status: 204 })
+    if (path === users) {
+      accounts.push(account)
+      return route.fulfill({ status: 201, json: account })
+    }
+    if (path === users + '/2/password') return route.fulfill({ json: account })
+    return route.abort()
+  })
+
+  async function checkPassword(form, action, path, ...fields) {
+    const submit = form.getByRole('button', { name: action, exact: true })
+    const before = writes.length
+    for (const field of fields) {
+      await field.focus()
+      await page.keyboard.insertText(overLimit)
+      assert.equal((await field.inputValue()).length, overLimit.length, action)
+    }
+    await submit.click()
+    await form.locator('.field-error').filter({ hasText: '72 byte UTF-8' }).waitFor()
+    assert.equal(await fields[0].getAttribute('aria-invalid'), 'true')
+    assert.equal(writes.length, before)
+
+    for (const field of fields) await field.fill(atLimit)
+    const saved = page.waitForResponse(origin + path)
+    await submit.click()
+    await saved
+    assert.deepEqual(writes.slice(before), [{ path, intact: true }])
+  }
+
+  await page.goto(origin + '/?view=accounts')
+  await page.getByLabel('Tài khoản', { exact: true }).fill('demo')
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(current)
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+
+  await page.getByRole('button', { name: 'Tạo tài khoản' }).click()
+  const create = page.getByRole('form', { name: 'Tạo tài khoản' })
+  await create.getByLabel('Tên đăng nhập').fill(account.username)
+  await checkPassword(create, 'Lưu tài khoản', users, create.getByLabel('Mật khẩu tạm thời'))
+  await create.waitFor({ state: 'hidden' })
+
+  await page.getByRole('button', { name: 'Đặt lại mật khẩu' }).click()
+  const reset = page.getByRole('form', { name: /Đặt lại mật khẩu/ })
+  await checkPassword(reset, 'Đặt lại mật khẩu', users + '/2/password', reset.getByLabel('Mật khẩu tạm thời'))
+  await reset.waitFor({ state: 'hidden' })
+
+  await page.getByLabel('Tài khoản demo').click()
+  await page.getByRole('button', { name: 'Đổi mật khẩu' }).click()
+  const change = page.getByRole('region', { name: 'Đổi mật khẩu' })
+  await change.getByLabel('Mật khẩu hiện tại').fill(current)
+  await checkPassword(change, 'Đổi mật khẩu', '/api/v1/auth/password',
+    change.getByLabel(/^Mật khẩu mới/), change.getByLabel('Nhập lại mật khẩu mới'))
+  console.log('PASS A-07 | Tạo, đặt lại và đổi mật khẩu không cắt chuỗi, chỉ gửi mật khẩu hợp lệ.')
+} finally {
+  await browser.close()
+}

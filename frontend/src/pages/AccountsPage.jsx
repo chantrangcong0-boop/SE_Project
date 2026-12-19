@@ -27,7 +27,7 @@ function AccountForm({ editor, busy, error, onSave, onCancel }) {
         </>}
         <Field label="Mật khẩu tạm thời" name="password" error={error}>{props =>
           <input {...props} ref={editor.user ? firstField : undefined} type="password" required minLength={12}
-            maxLength={72} autoComplete="new-password"
+            autoComplete="new-password"
             aria-describedby={[props['aria-describedby'], 'account-password-help'].filter(Boolean).join(' ')} />}</Field>
       </fieldset>
       <p id="account-password-help">Ít nhất 12 ký tự, tối đa 72 byte UTF-8. Chuyển mật khẩu cho người nhận qua kênh riêng.</p>
