@@ -1,8 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parseBillingResponse } from './billingDto.js'
-import { money, issuedTime, utcTime } from '../components/billingPresentation.js'
+import { hasIssuableItems, money, issuedTime, utcTime } from '../components/billingPresentation.js'
 import { errorPresentation } from './errorPresentation.js'
+
+test('C-06: issuing requires at least one item and no preview issues', () => {
+  const item = { apartmentId: 101, amountVndExact: '35000' }
+  const issue = { apartmentId: 102, message: 'Thiếu chỉ số' }
+  assert.equal(hasIssuableItems(null), false)
+  assert.equal(hasIssuableItems({ items: [], issues: [], skipped: [{ apartmentId: 102 }] }), false)
+  assert.equal(hasIssuableItems({ items: [item], issues: [issue] }), false)
+  assert.equal(hasIssuableItems({ items: [item], issues: [] }), true)
+})
 
 test('rejects malformed billing rows before rendering and retains exact amounts', () => {
   const path = '/api/v1/receivables?periodId=1'
