@@ -93,6 +93,9 @@ Cách khóa đưa Chấn rà là dùng hàng `billing_period_fees` đã có quy�
 Từ gốc repo, dùng `bash scripts/smoke-image.sh <image> payments-db` để tái hiện nâng cấp và kiểm bằng tài khoản ứng dụng trên MySQL 8.4. Chế độ `api` và `browser` cấp schema mới cho DB sạch, vẫn để bộ hồi quy Sprint 1–2 tự phát hành khoản. Các lượt thử nghiệm dùng DB riêng và tự dọn.
 Xem [log kiểm nâng cấp và hồi quy 3.2.1](verification-3.2.1.md).
 
+Truy vấn đối soát chỉ đếm và cộng các lần thu chưa hủy. Khoản chưa có lần thu còn
+hiệu lực vẫn xuất hiện với số đã thu bằng 0.
+
 ```sql
 SELECT r.id, r.amount_vnd AS due_vnd, COUNT(pay.id) AS payment_count,
        COALESCE(SUM(pay.amount_vnd), 0) AS paid_vnd,
@@ -102,6 +105,7 @@ JOIN apartments a ON a.id = r.apartment_id
 JOIN billing_periods p ON p.id = r.billing_period_id
 JOIN fee_types f ON f.id = r.fee_type_id
 LEFT JOIN receivable_payments pay ON pay.receivable_id = r.id
+    AND NOT EXISTS (SELECT 1 FROM payment_voids v WHERE v.payment_id = pay.id)
 WHERE a.code = 'A101' AND p.period_code = '2026-10' AND f.code = 'DEMO-AREA'
 GROUP BY r.id, r.amount_vnd;
 ```
