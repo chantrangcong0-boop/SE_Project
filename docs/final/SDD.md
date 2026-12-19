@@ -59,7 +59,7 @@ Căn có số lượng 0 được bỏ qua và hiện trong mục "không phát 
 ### 2.4. Phát hành khoản phải thu
 
 1. Xem trước (`POST /receivables/preview`): đọc phạm vi kỳ–phí, chọn đơn giá hiệu lực tại ngày phát hành, tính từng căn, trả danh sách và `previewKey`. Không ghi dữ liệu.
-2. Phát hành (`POST /receivables/issue`): trong một giao dịch, khóa kỳ và phạm vi bằng `SELECT … FOR UPDATE`, kiểm lại `previewKey` và điều kiện, ghi toàn bộ khoản với snapshot đơn giá, diện tích hoặc số lượng. Lỗi ở bất kỳ căn nào thì không ghi khoản nào.
+2. Phát hành (`POST /receivables/issue`): trong một giao dịch, khóa kỳ, loại phí và cặp kỳ–phí bằng `SELECT … FOR UPDATE`, rồi tính lại và kiểm điều kiện phát hành. Giao diện gửi `previewKey` từ bản xem trước để API đối chiếu. API vẫn hỗ trợ client cũ chỉ gửi hai ID. Ghi toàn bộ khoản với snapshot đơn giá, diện tích hoặc số lượng. Lỗi ở bất kỳ căn nào thì không ghi khoản nào.
 3. Khóa duy nhất `receivables(billing_period_id, fee_type_id, apartment_id)` chặn phát hành trùng, kể cả khi hai yêu cầu đến cùng lúc; bên thua nhận `409`.
 
 Sơ đồ: [Sequence](../sprint-3/uml/sequence.svg), [Activity](../closeout/uml/activity.mmd), [Class](../sprint-3/uml/class.svg).
@@ -67,9 +67,9 @@ Sơ đồ: [Sequence](../sprint-3/uml/sequence.svg), [Activity](../closeout/uml/
 ### 2.5. Ghi thu và hủy lần thu
 
 1. Kế toán gửi `POST /receivables/{id}/payments` với `amountVndExact`, `paymentMethod`, `clientRequestId`, `note`.
-2. Service khóa dòng khoản phải thu (`FOR UPDATE`), tính số còn nợ = số gốc − tổng lần thu chưa hủy.
+2. Service dùng `FOR UPDATE OF pf` để khóa dòng `billing_period_fees` của cặp kỳ–phí. Các lần ghi và hủy cùng cặp dùng chung khóa. Sau khi lấy khóa, service tính số còn nợ = số gốc − tổng lần thu chưa hủy.
 3. Từ chối nếu số tiền ≤ 0, vượt số còn nợ hoặc khoản không tồn tại. Nếu `clientRequestId` đã dùng cho khoản này thì trả `409 DUPLICATE_PAYMENT_REQUEST`.
-4. Ghi `receivable_payments` với mã biên nhận và `paid_after_vnd`; cập nhật trạng thái `UNPAID` → `PARTIALLY_PAID` → `PAID`.
+4. Ghi `receivable_payments` với mã biên nhận và `paid_after_vnd`. Trạng thái công nợ `UNPAID`, `PARTIALLY_PAID` hoặc `PAID` được tính từ các lần thu chưa hủy. Snapshot `receivables.status` giữ nguyên `UNPAID`.
 5. Hủy (`POST /payments/{id}/void`): ghi `payment_voids` với lý do, người và thời điểm hủy; không sửa dòng gốc; trạng thái khoản tính lại.
 
 Hợp đồng chi tiết: [payment-api](../sprint-3/payment-api.md), [payment-read-api](../sprint-3/payment-read-api.md), [receipt-contract](../sprint-3/receipt-contract.md).
@@ -138,7 +138,7 @@ erDiagram
 | Phải thu và thanh toán | `receivables`, `receivable_payments`, `payment_voids` | Khóa duy nhất căn–kỳ–phí; `receipt_code` duy nhất; `(receivable_id, client_request_id)` duy nhất; snapshot đơn giá, diện tích, số lượng. |
 | Quỹ | `donation_campaigns`, `donations` | `(campaign_id, client_request_id)` duy nhất. |
 
-Tiền lưu `BIGINT` VNĐ. Thời điểm lưu UTC (`*_at_utc`). Ngày nghiệp vụ (`starts_on`, `moved_in_on`…) theo giờ Việt Nam. Từ điển dữ liệu từng sprint: [S1](../sprint-1/data-design.md), [S2](../sprint-2/data-design.md), [S3](../sprint-3/data-design.md).
+Tiền lưu theo đồng Việt Nam dưới dạng `DECIMAL` với scale 0. Đơn giá dùng `DECIMAL(12,0)`. Số tiền từng khoản phải thu, lần thu và tổng tại thời điểm ghi thu dùng `DECIMAL(18,0)`. Thời điểm lưu UTC (`*_at_utc`). Ngày nghiệp vụ (`starts_on`, `moved_in_on`…) theo giờ Việt Nam. Xem từ điển dữ liệu [S1](../sprint-1/data-design.md), [S2](../sprint-2/data-design.md) và [S3](../sprint-3/data-design.md).
 
 Tài khoản MySQL của ứng dụng chỉ có `SELECT` và các quyền ghi cần thiết trên từng bảng; không có quyền `DROP` hay `ALTER`. Script cấp quyền: `scripts/provision-docker-demo.sh`, `scripts/start-local.ps1`.
 
