@@ -199,7 +199,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | Mã | Mức | Đã sửa | Vì sao (lỗi ở v1) | PR | Người làm |
 |---|---|---|---|---|---|
 | D-10 | P3 | Mỗi trang có khung bắt lỗi riêng, giữ menu và cho thử lại | Một trang lỗi hiển thị làm hỏng cả ứng dụng, mất luôn menu điều hướng (V5-hien-08) | [#99](https://github.com/chantrangcong0-boop/SE_Project/pull/99) | Tiến Nam |
-| D-14 | P2 | Bảng thu phí giữ nguyên từng từ (mã, ngày, số tiền) và cuộn ngang trong khung khi không đủ chỗ ở mọi kích thước màn hình; danh sách phạm vi kỳ và khối chi tiết phát hành có chiều rộng tối thiểu | `overflow-wrap: anywhere` cho phép cột co còn một ký tự: ở 1024 và 768 px cột "Dữ liệu lúc phát hành" chỉ còn 37–73 px, chữ bị bẻ từng ký tự và dòng cao 112–361 px; ngày và mã kỳ ở bảng Kỳ thu bị bẻ đôi (V7-02) | PR_D14 | Hiển |
+| D-14 | P2 | Bảng thu phí giữ nguyên từng từ (mã, ngày, số tiền) và cuộn ngang trong khung khi không đủ chỗ ở mọi kích thước màn hình; danh sách phạm vi kỳ và khối chi tiết phát hành có chiều rộng tối thiểu | `overflow-wrap: anywhere` cho phép cột co còn một ký tự: ở 1024 và 768 px cột "Dữ liệu lúc phát hành" chỉ còn 37–73 px, chữ bị bẻ từng ký tự và dòng cao 112–361 px; ngày và mã kỳ ở bảng Kỳ thu bị bẻ đôi (V7-02) | [#151](https://github.com/chantrangcong0-boop/SE_Project/pull/151) | Hiển |
 | E-14 | P2 | Làm mới công nợ và danh sách khi tìm nhanh căn hộ | Tìm lại cùng căn vẫn thấy số nợ cũ, quay về danh sách có thể thiếu căn vừa tìm (CX-4-01, CX-4-04) | [#126](https://github.com/chantrangcong0-boop/SE_Project/pull/126) | Tiến Nam |
 
 ### 5.8. CSDL, script, CI và tài liệu
