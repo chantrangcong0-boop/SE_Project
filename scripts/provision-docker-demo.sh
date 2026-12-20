@@ -54,7 +54,7 @@ account_sql=$(docker run --rm --network none --entrypoint java \
 CREATE USER 'ancu_ci'@'%' IDENTIFIED BY '$ANCU_DB_APP_PASSWORD';
 GRANT SELECT ON an_cu_sprint1.* TO 'ancu_ci'@'%';
 GRANT INSERT, UPDATE, DELETE ON an_cu_sprint1.apartments TO 'ancu_ci'@'%';
-GRANT INSERT, UPDATE, DELETE ON an_cu_sprint1.residents TO 'ancu_ci'@'%';
+GRANT INSERT, UPDATE ON an_cu_sprint1.residents TO 'ancu_ci'@'%';
 GRANT INSERT, UPDATE ON an_cu_sprint1.fee_types TO 'ancu_ci'@'%';
 GRANT INSERT, UPDATE ON an_cu_sprint1.fee_rates TO 'ancu_ci'@'%';
 GRANT INSERT, UPDATE ON an_cu_sprint1.billing_periods TO 'ancu_ci'@'%';
