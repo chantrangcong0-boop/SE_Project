@@ -95,8 +95,12 @@ public class ResidentRegistrationService {
                 """, (rs, row) -> {
                     LocalDate otherStart = rs.getObject("starts_on", LocalDate.class);
                     LocalDate otherEnd = rs.getObject("ends_on", LocalDate.class);
-                    return (otherEnd == null || !otherEnd.isBefore(startsOn))
-                            && (endsOn == null || !otherStart.isAfter(endsOn));
+                    if (otherEnd != null && !otherEnd.isAfter(otherStart)) {
+                        return false;
+                    }
+                    // Khoảng hiệu lực nửa mở [startsOn, endsOn): cho phép khai báo mới bắt đầu đúng ngày kết thúc cũ.
+                    return (otherEnd == null || otherEnd.isAfter(startsOn))
+                            && (endsOn == null || otherStart.isBefore(endsOn));
                 }, residentId, kind).contains(true);
         if (overlaps) {
             throw new ApiException(HttpStatus.CONFLICT, "REGISTRATION_OVERLAP",

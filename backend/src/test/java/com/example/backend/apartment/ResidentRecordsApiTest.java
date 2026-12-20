@@ -304,7 +304,7 @@ class ResidentRecordsApiTest {
                 "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-11-01\",\"endsOn\":\"2026-11-15\",\"reason\":\"Đã xong\"}", 1)
                 .andExpect(status().isCreated()));
         long upcomingResidence = idOf(write(post("/api/v1/residents/1001/registrations"),
-                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2027-01-10\",\"reason\":\"Dự kiến\"}", 1)
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2027-01-10\",\"endsOn\":\"2027-01-25\",\"reason\":\"Dự kiến\"}", 1)
                 .andExpect(status().isCreated()));
 
         write(post("/api/v1/residents/1001/move-out"), "{\"movedOutOn\":\"2026-12-10\"}", 1)
@@ -327,6 +327,26 @@ class ResidentRecordsApiTest {
         assertEquals(1, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001 AND event_type = 'MOVED_OUT'",
                 Integer.class));
+    }
+
+    @Test
+    void registrationAllowsStartingOnExactEndDateOfPreviousRegistration() throws Exception {
+        long firstId = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"Đợt 1\"}", 1)
+                .andExpect(status().isCreated()));
+        write(post("/api/v1/registrations/" + firstId + "/end"), "{\"endedOn\":\"2026-12-10\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.endsOn").value("2026-12-10"));
+
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-09\",\"reason\":\"Trùng ngày cuối\"}", 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REGISTRATION_OVERLAP"));
+
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-10\",\"reason\":\"Nối tiếp đúng ngày kết thúc\"}", 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.startsOn").value("2026-12-10"));
     }
 
     private ResultActions write(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,

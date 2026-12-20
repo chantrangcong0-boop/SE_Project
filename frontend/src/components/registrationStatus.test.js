@@ -41,3 +41,10 @@ test('B-03: khai báo có ngày bắt đầu tương lai hiện Sắp hiệu l�
   assert.equal(registrationStatusLabel(upcomingBounded, '2026-12-19'), 'Sắp hiệu lực')
   assert.equal(canEndRegistrationToday(upcomingBounded, '2026-12-19'), false)
 })
+
+test('E-20: khai báo chưa bắt đầu đã bị kết thúc khi chuyển đi (endsOn === startsOn) hiện Đã kết thúc', () => {
+  const closedUpcoming = { startsOn: '2027-01-10', endsOn: '2027-01-10' }
+  assert.equal(isRegistrationOpen(closedUpcoming, '2026-12-20'), false)
+  assert.equal(registrationStatusLabel(closedUpcoming, '2026-12-20'), 'Đã kết thúc')
+  assert.equal(canEndRegistrationToday(closedUpcoming, '2026-12-20'), false)
+})
