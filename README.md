@@ -48,7 +48,8 @@ Thêm `-Ht3DemoData` để nạp bộ demo 20 căn. Xem [cách chạy smoke test
    [01](database/01_schema.sql) → [05](database/05_sprint2_receivables.sql)
    → [07](database/07_account_active.sql) → [08](database/08_sprint3_payments.sql)
    → [10](database/10_ht3_completion.sql) → [12](database/12_ht3_bluemoon_tables.sql)
-   → [13](database/13_ht3_bluemoon_alter.sql). File 01 tạo `an_cu_sprint1`.
+   → [13](database/13_ht3_bluemoon_alter.sql) → [15](database/15_v2_resident_event_detail.sql).
+   File 01 tạo `an_cu_sprint1`.
    Chọn đúng schema cho các migration tiếp theo. Với DB hiện có, chỉ áp migration còn thiếu.
    Chạy 07 một lần và đổi mật khẩu demo cũ trước khi kích hoạt lại.
 2. Trên DB demo rỗng, nạp [seed 02](database/02_seed_demo.sql) để tạo cả hai vai trò

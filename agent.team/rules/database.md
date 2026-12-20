@@ -23,8 +23,9 @@ configuration and the data designs of
 | `12_ht3_bluemoon_tables.sql` | migration | After 10; adds registration history, vehicles, donations and utility readings |
 | `13_ht3_bluemoon_alter.sql` | migration | After 12 and 10; extends resident profiles and billing snapshots |
 | `14_seed_ht3_bluemoon_demo.sql` | optional seed | After 11 and 13 on an isolated demo DB; provisions sample data with the demo BQL and Accountant accounts present |
+| `15_v2_resident_event_detail.sql` | migration | After 12 (and 13 on MySQL); v2 B-01 widens `resident_events.detail` to 500 characters; re-runnable |
 
-The schema order on MySQL 8.4 is 01 → 05 → 07 → 08 → 10 → 12 → 13. Apply only missing
+The schema order on MySQL 8.4 is 01 → 05 → 07 → 08 → 10 → 12 → 13 → 15. Apply only missing
 migrations on an existing database. Provision accounts separately. Seed 02 creates
 the `BQL` and `ACCOUNTANT` role rows referenced by `app_users.role_code`.
 Create both roles first if the environment skips demo seeds.
