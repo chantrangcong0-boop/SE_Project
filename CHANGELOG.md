@@ -103,6 +103,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | Mã | Mức | Đã sửa | Vì sao (lỗi ở v1) | PR | Người làm |
 |---|---|---|---|---|---|
 | C-02 | P1 | Lưu chỉ số điện nước chỉ gửi các căn đã sửa | Form gửi lại cả bảng, form mở từ trước đè chỉ số người khác vừa lưu (V3-01). Chưa chặn hai người cùng sửa một căn, xem mục 6 | [#67](https://github.com/chantrangcong0-boop/SE_Project/pull/67) | Công Minh |
+| E-01 | P0 | Enter trong ô tìm căn không gửi form kỳ thu. Bỏ căn có chỉ số đã lưu yêu cầu xác nhận trước khi xóa | Tìm căn có thể vô tình lưu phạm vi và làm mất chỉ số đã nhập (CX-5-02) | — | Công Minh |
 | C-04 | P2 | Báo số tiền vượt giới hạn `DECIMAL(18,0)` ngay trong bản xem trước | Lỗi vượt giới hạn chỉ lộ ra khi phát hành (V3-03) | [#71](https://github.com/chantrangcong0-boop/SE_Project/pull/71) | Công Minh |
 | C-06 | P3 | Không cho xác nhận phát hành khi không có khoản nào | Cho phát hành một lần không tạo khoản nào (V3-07) | [#65](https://github.com/chantrangcong0-boop/SE_Project/pull/65) | Công Minh |
 | D-12 | P3 | Nút "Tải lại" làm mới cả trạng thái kỳ và bỏ bản tính cũ | Chỉ tải lại danh sách khoản, trạng thái kỳ trên màn hình có thể đã cũ (V7-05) | [#100](https://github.com/chantrangcong0-boop/SE_Project/pull/100) | Tiến Nam |

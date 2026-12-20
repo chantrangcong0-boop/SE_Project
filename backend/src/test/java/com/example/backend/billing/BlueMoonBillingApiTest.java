@@ -188,6 +188,17 @@ class BlueMoonBillingApiTest {
         mvc.perform(patch("/api/v1/billing/periods/1/scope").header("Authorization", bql)
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"scopeVersion":"%s","fees":[{"feeTypeId":3,"apartmentIds":[101,103]}]}
+                        """.formatted(version))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("READING_REMOVAL_CONFIRMATION_REQUIRED"));
+        assertEquals(new BigDecimal("6.00"), jdbc.queryForObject(
+                "SELECT quantity FROM utility_readings WHERE apartment_id=102", BigDecimal.class));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM utility_readings", Integer.class));
+        mvc.perform(get("/api/v1/billing/periods/1").header("Authorization", bql))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.scopeVersion").value(version));
+        mvc.perform(patch("/api/v1/billing/periods/1/scope").header("Authorization", bql)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"scopeVersion":"%s","confirmReadingRemoval":true,
+                         "fees":[{"feeTypeId":3,"apartmentIds":[101,103]}]}
                         """.formatted(version))).andExpect(status().isOk());
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM utility_readings", Integer.class));
         assertEquals(new BigDecimal("5.00"), jdbc.queryForObject(
