@@ -50,6 +50,9 @@ class PaymentWriteController {
     @PostMapping(path = "/api/v1/payments/{paymentId}/void", consumes = MediaType.APPLICATION_JSON_VALUE)
     PaymentWriteService.VoidedPayment voidPayment(@PathVariable long paymentId, @RequestBody VoidRequest request,
             @AuthenticationPrincipal UserDto actor) {
+        if (paymentId <= 0) {
+            throw ApiException.validation("paymentId", "Mã lần thu phải là số nguyên dương.");
+        }
         String reason = request.reason() == null ? "" : stripSpaces(request.reason());
         if (reason.isEmpty() || reason.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 65535) {
             throw ApiException.validation("reason", "Cần lý do hủy, tối đa 65.535 byte UTF-8.");

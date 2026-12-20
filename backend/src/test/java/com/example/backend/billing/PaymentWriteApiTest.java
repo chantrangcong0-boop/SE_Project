@@ -134,6 +134,12 @@ class PaymentWriteApiTest {
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/payments/9999/void").header("Authorization", accountant)
                 .contentType(MediaType.APPLICATION_JSON).content(reason)).andExpect(status().isNotFound());
+        // CX-1-08: an id that can never exist is a bad request, not a missing payment.
+        for (String id : List.of("0", "-1")) {
+            mvc.perform(post("/api/v1/payments/" + id + "/void").header("Authorization", accountant)
+                    .contentType(MediaType.APPLICATION_JSON).content(reason)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.field").value("paymentId"));
+        }
         mvc.perform(post(url).header("Authorization", accountant).contentType(MediaType.APPLICATION_JSON)
                 .content(reason.replace("Ghi nhầm căn", "   "))).andExpect(status().isBadRequest());
         // CX-1-04: a reason made only of no-break spaces is blank too.
