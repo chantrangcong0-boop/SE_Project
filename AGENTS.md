@@ -4,22 +4,20 @@
 
 An Cư is the IT3180 apartment-management project for one building. Authenticated
 users are BQL and ACCOUNTANT; residents are managed records, not login users.
-Facts below were checked against `c87b648` (2026-12-01); recheck current source.
+Facts below were checked against `release/v2.0` at `2d2b54d`; recheck current source.
 
 | Area | Implemented now | Not implemented / undecided |
 | --- | --- | --- |
-| Auth | Login, server-side logout, session invalidation, login rate limit | Password recovery, user administration |
+| Auth | Login, server-side logout, session invalidation, login rate limit, password change, BQL user administration and password reset | Self-service password recovery |
 | Apartments | List, exact-code search, detail (both roles); create, area update, conditional delete (BQL) | Code change, archive/history policy |
-| Residents | Read by apartment | Any resident write (proposed AC-10/11) |
-| Billing (Sprint 2) | Fee types, rates, monthly periods, scope edit, receivable preview/issue/list | Approval, period close/reopen, cancel/reissue, rounding |
+| Residents and vehicles | Both roles read by apartment. BQL manages profiles, moves, registrations and vehicles | Resident login outside scope |
+| Billing | Fees, rates, readings, monthly periods, scope edit, close, preview, issue, HALF_UP rounding | Reopen, cancel/reissue |
+| Collections | Payments, voids, receipts, balances, donations, statistics, period reports, CSV and browser print/PDF | No separate approval step |
 | Delivery | GitHub Actions verify; image published to GHCR from `main` | Automated deployment, migration runner |
-| Later sprints | - | Payments and balances (Sprint 3 proposal), reporting/CSV |
 
-Q-S2-01..07 and Q-S3-01..03 were decided on 2026-12-11 (HT3.01); see
-[Decision Log](docs/sprint-3/decision-log.md). Decided rules not yet implemented
-(payment method, payment void, period close, rounding, resident writes, user
-administration, reporting/CSV) are listed there with their HT3 task; a passing test
-does not make an undecided rule approved.
+See the [Sprint 3 decisions](docs/sprint-3/decision-log.md) and
+[role matrix](docs/sprint-3/business-rules.md#permission-matrix-final).
+Recheck implementation against controllers and tests.
 
 Auth uses opaque random Bearer tokens, not JWT: sessions live in backend memory and
 the token in frontend memory, so a restart or page reload ends the session. The
@@ -32,11 +30,11 @@ integration requires explicit `VITE_APARTMENT_DATA_SOURCE=api`.
 | --- | --- |
 | `frontend/` | React 19/Vite 8 JavaScript; `src/main.jsx` -> `src/App.jsx`; Node tests, Oxlint |
 | `backend/` | Java 25/Spring Boot 4.0.9, Maven Wrapper; packages `auth`, `security`, `apartment`, `billing`, `common` |
-| `database/` | MySQL 8 schema `01`, migrations `05` and `07`, seeds `02`/`04`/`06`, queries `03` |
+| `database/` | MySQL 8.4 schema 01 and migrations 05, 07, 08, 10, 12, 13, 15. See [database rules](agent.team/rules/database.md) for seeds |
 | `tests/api/` | Python HTTP smoke tests (Sprint 1, Sprint 2) and Playwright browser scenario |
 | `scripts/` | Local launch/provisioning, HTTP checkers, image smoke test; inspect side effects first |
 | `.github/workflows/`, `Dockerfile` | CI/CD and single release image (API plus built frontend) |
-| `docs/sprint-1/`, `docs/sprint-2/` | Context, rules, use cases, stories/AC, Question Logs, tests, traceability |
+| `docs/sprint-1/`, `docs/sprint-2/`, `docs/sprint-3/`, `docs/final/` | Context, rules, use cases, stories/AC, Question Logs, tests, traceability |
 | `docs/evidence/` | Historical evidence, not a fresh test run |
 | `agent.team/` | Detailed shared instructions; explicit loading required |
 
@@ -51,13 +49,13 @@ integration requires explicit `VITE_APARTMENT_DATA_SOURCE=api`.
    [rules](docs/sprint-2/business-rules.md),
    [Question Log](docs/sprint-2/question-log.md). Proposed or pending items are not
    approved just because they have an ID or an implementation.
+   Consult [Sprint 3 decisions](docs/sprint-3/decision-log.md) for superseded questions.
 2. Current controllers/DTOs/security/client code describe implemented behavior.
    Interface context: [Sprint 1 API](docs/sprint-1/apartment-api.md),
    [billing API](docs/sprint-2/receivables-api.md), [auth](docs/T6_AUTH_API.md),
    [T7 handover](T7_HANDOVER.md). Check historical sections against code.
-3. Database constraints are `database/01_schema.sql`, `05_sprint2_receivables.sql`
-   and `07_account_active.sql`; compare JPA/JdbcTemplate use rather than assuming H2
-   reproduces MySQL.
+3. Check all [schema migrations](agent.team/rules/database.md) against JPA and
+   JdbcTemplate. H2 alone cannot verify MySQL constraints.
 4. Test results, sprint reviews and evidence record earlier runs. Neither an old PASS
    nor a draft review overrides accepted requirements or current code.
 

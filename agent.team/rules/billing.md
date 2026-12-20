@@ -7,7 +7,7 @@ records the final rules and the HT3 tasks that implement them.
 
 ## Configuration
 
-- Fee method is `fixed` or `per_m2`. Fee code is normalized to upper case and cannot
+- Fee method is `fixed`, `per_m2`, `per_unit`, `per_motor` or `per_car`. Fee code is normalized to upper case and cannot
   change; the method is locked once a rate exists.
 - A rate is a positive whole VND amount (at most 12 digits) over a half-open
   `[effectiveFrom, effectiveTo)` range with no overlap. Overlap is enforced by the
@@ -20,16 +20,15 @@ records the final rules and the HT3 tasks that implement them.
 
 ## Calculation and issuance
 
-- `fixed` equals the unit price. Migration 10 allows `per_m2` to store area times
-  unit price rounded HALF_UP to whole VND. The switch to HALF_UP in `FeeCalculation`
-  belongs to HT3.03.
+- `fixed` uses the unit price. Area, consumption and vehicle fees multiply by
+  the applicable quantity. `FeeCalculation` rounds HALF_UP to whole VND.
 - The rate is the single one effective on the issue date in Vietnam time (Q-S2-02).
   None or several is a conflict.
 - Preview writes nothing. Issuance is one transaction for the whole period and fee: any
   invalid target blocks all rows, and a repeat or concurrent request gets 409
   `ALREADY_ISSUED` (Q-S2-07).
 - Issued rows snapshot method, area, rate, unit price, amount, UTC time and issuer,
-  with status `UNPAID` only. Later configuration changes must not alter them.
+  with initial status `UNPAID`. Derive balances from payments excluding voids. Later configuration changes must not alter them.
 
 ## When changing the code
 
