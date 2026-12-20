@@ -130,3 +130,17 @@ Chạy `bash tests/db/verify-ht3-resident-seeds.sh` để kiểm hồi quy hai s
 container MySQL 8.4 mới, cô lập mạng và tự dọn khi kết thúc.
 
 Chạy `bash scripts/smoke-image.sh ancu:ci ht3-db` để kiểm DB sạch và chạy lại seed, hoặc dùng `payments-db` để kiểm nâng cấp DB đã có giao dịch và các ràng buộc mới. [Minh chứng HT3.02](verification-ht3-02.md)
+
+## B-07 · Khóa kỹ thuật biển số
+
+[Migration 16](../../database/16_v2_vehicle_plate_key.sql) thêm hai cột sinh tự động,
+không sửa `plate_number`, trạng thái hay ngày của hồ sơ đã có. `plate_key` viết hoa và
+bỏ `-`, `.` cùng khoảng trắng để đối chiếu kỹ thuật; `active_plate_key` chỉ có giá trị
+cho xe `ACTIVE`. UNIQUE trên `active_plate_key` chặn hai request đồng thời nhưng vẫn cho
+nhiều xe đạp không biển và cho đăng ký lại biển sau khi hồ sơ cũ thôi gửi.
+
+Trước khi nâng cấp, đối chiếu các xe `ACTIVE` có cùng `plate_key`. Nếu có xung đột,
+bước tạo UNIQUE dừng và giữ nguyên dữ liệu nghiệp vụ; không được tự chọn một hồ sơ để
+xóa hoặc chuyển trạng thái. Sau khi xử lý xung đột theo hồ sơ thực tế, chạy lại migration.
+Phí `per_motor`/`per_car` đếm `DISTINCT plate_key` theo khoảng ngày đăng ký–thôi gửi để
+dữ liệu legacy cùng một biển trong một căn không bị nhân đôi tại ngày phát hành.

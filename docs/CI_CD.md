@@ -24,7 +24,12 @@ Smoke test khởi tạo và dọn hai container riêng. Mật khẩu demo đư�
 
 ## Triển khai image đã phát hành
 
-Chuẩn bị MySQL 8.4 theo thứ tự 01 → 05 → 07 → 08 → 10. Migration 07 chạy một lần và khóa hai tài khoản demo cũ cho đến khi đổi mật khẩu. Nếu DB đã có 08, áp dụng [migration 10](../database/10_ht3_completion.sql) bằng tài khoản quản trị trên schema cần nâng cấp. Với dữ liệu thật, cấp tài khoản qua quy trình của nhóm và bỏ qua các file seed demo. [Quyền và quy trình kiểm migration](sprint-3/data-design.md#ht3--migration-10)
+Chuẩn bị MySQL 8.4 theo thứ tự 01 → 05 → 07 → 08 → 10 → 12 → 13 → 15 → 16.
+Migration 07 chạy một lần và khóa hai tài khoản demo cũ cho đến khi đổi mật khẩu. Các
+migration 10–16 được áp bằng tài khoản quản trị trên đúng schema; riêng migration 16
+dừng nếu dữ liệu hiện có có nhiều xe đang gửi trùng khóa biển chuẩn hóa, không tự sửa
+hay xóa hồ sơ. Với dữ liệu thật, cấp tài khoản qua quy trình của nhóm và bỏ qua các file
+seed demo. [Quyền và quy trình kiểm migration](sprint-3/data-design.md#ht3--migration-10)
 
 Trên máy Linux có Docker, lưu `DB_URL`, `DB_USER`, `DB_PASSWORD` và `APP_AUTH_ALLOWED_ORIGINS` trong file môi trường nằm ngoài repo. `DB_URL` dùng hostname MySQL mà container truy cập được. `APP_AUTH_ALLOWED_ORIGINS` chứa origin HTTPS công khai của ứng dụng, ví dụ `https://ancu.example.com`. Nếu package là riêng tư, đăng nhập `ghcr.io` bằng tài khoản có quyền đọc package.
 

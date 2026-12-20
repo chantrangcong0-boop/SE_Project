@@ -203,7 +203,7 @@ class ReceivableService {
                     }, periodId, feeTypeId);
         } else {
             jdbc.query("""
-                    SELECT apartment_id, COUNT(*) AS vehicles FROM vehicles
+                    SELECT apartment_id, COUNT(DISTINCT plate_key) AS vehicles FROM vehicles
                     WHERE vehicle_type = ? AND registered_on <= ? AND (removed_on IS NULL OR removed_on > ?)
                     GROUP BY apartment_id
                     """, rs -> {
