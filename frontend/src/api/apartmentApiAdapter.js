@@ -59,7 +59,8 @@ function residentDto(value) {
       (value.status === 'ACTIVE' && value.movedOutOn !== null) ||
       (value.status === 'MOVED_OUT' &&
         (typeof value.movedOutOn !== 'string' ||
-         !/^\d{4}-\d{2}-\d{2}$/.test(value.movedOutOn)))) {
+         !/^\d{4}-\d{2}-\d{2}$/.test(value.movedOutOn))) ||
+      !Number.isSafeInteger(value.version) || value.version < 0) {
     throw invalidResponse()
   }
 
@@ -72,6 +73,7 @@ function residentDto(value) {
     status: value.status,
     movedOutOn: value.movedOutOn,
     ...residentProfile(value),
+    version: value.version,
   }
 }
 

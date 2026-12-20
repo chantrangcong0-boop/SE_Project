@@ -52,6 +52,10 @@ public class Resident {
     @Column(name = "moved_in_on")
     private LocalDate movedInOn;
 
+    @Column(name = "version", nullable = false)
+    @ColumnDefault("0")
+    private int version = 0;
+
     protected Resident() { }
 
     public Resident(Long apartmentId, String fullName,
@@ -74,6 +78,7 @@ public class Resident {
     public String getIdNumber() { return idNumber; }
     public String getRelationship() { return relationship; }
     public LocalDate getMovedInOn() { return movedInOn; }
+    public int getVersion() { return version; }
 
     public boolean isActive() {
         return "ACTIVE".equals(status);
@@ -106,5 +111,10 @@ public class Resident {
     public void moveOut(LocalDate movedOutOn) {
         this.status = "MOVED_OUT";
         this.movedOutOn = movedOutOn;
+        this.version++;
+    }
+
+    void bumpVersion() {
+        this.version++;
     }
 }

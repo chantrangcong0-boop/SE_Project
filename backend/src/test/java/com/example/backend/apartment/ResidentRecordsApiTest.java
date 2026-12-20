@@ -115,9 +115,10 @@ class ResidentRecordsApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.idNumber").value("0077")));
 
-        write(patch("/api/v1/residents/" + id), "{\"relationship\":\"Vợ\"}", 1)
+        write(patch("/api/v1/residents/" + id), "{\"relationship\":\"Vợ\",\"version\":0}", 1)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.idNumber").value("0077"));
+                .andExpect(jsonPath("$.idNumber").value("0077"))
+                .andExpect(jsonPath("$.version").value(1));
         assertEquals("001090000077",
                 jdbc.queryForObject("SELECT id_number FROM residents WHERE id = ?", String.class, id));
         write(post("/api/v1/apartments/102/residents"),
@@ -125,18 +126,19 @@ class ResidentRecordsApiTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ID_NUMBER_EXISTS"));
 
-        write(patch("/api/v1/residents/" + id), "{\"idNumber\":\"001090000088\"}", 1)
+        write(patch("/api/v1/residents/" + id), "{\"idNumber\":\"001090000088\",\"version\":1}", 1)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.idNumber").value("0088"));
+                .andExpect(jsonPath("$.idNumber").value("0088"))
+                .andExpect(jsonPath("$.version").value(2));
         assertEquals("001090000088",
                 jdbc.queryForObject("SELECT id_number FROM residents WHERE id = ?", String.class, id));
     }
 
     @Test
     void headChangeProfileUpdateAndMoveOutAreRecorded() throws Exception {
-        write(patch("/api/v1/residents/1001"), "{\"isHead\":false}", 1).andExpect(status().isOk());
-        write(patch("/api/v1/residents/1001"), "{\"relationship\":\"Chủ hộ cũ\"}", 1).andExpect(status().isOk());
-        write(post("/api/v1/residents/1001/move-out"), "{\"movedOutOn\":\"2026-12-10\"}", 1)
+        write(patch("/api/v1/residents/1001"), "{\"isHead\":false,\"version\":0}", 1).andExpect(status().isOk());
+        write(patch("/api/v1/residents/1001"), "{\"relationship\":\"Chủ hộ cũ\",\"version\":1}", 1).andExpect(status().isOk());
+        write(post("/api/v1/residents/1001/move-out"), "{\"movedOutOn\":\"2026-12-10\",\"version\":2}", 1)
                 .andExpect(status().isOk());
         assertEquals(java.util.List.of("HEAD_REMOVED", "MOVED_OUT", "PROFILE_UPDATED"), jdbc.queryForList(
                 "SELECT event_type FROM resident_events WHERE resident_id=1001 ORDER BY event_type", String.class));
@@ -308,7 +310,7 @@ class ResidentRecordsApiTest {
                 "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2027-01-10\",\"endsOn\":\"2027-01-25\",\"reason\":\"Dự kiến\"}", 1)
                 .andExpect(status().isCreated()));
 
-        write(post("/api/v1/residents/1001/move-out"), "{\"movedOutOn\":\"2026-12-10\"}", 1)
+        write(post("/api/v1/residents/1001/move-out"), "{\"movedOutOn\":\"2026-12-10\",\"version\":0}", 1)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("MOVED_OUT"))
                 .andExpect(jsonPath("$.movedOutOn").value("2026-12-10"));
@@ -360,7 +362,7 @@ class ResidentRecordsApiTest {
                 "SELECT occurred_on FROM resident_events WHERE resident_id = ? AND event_type = 'HEAD_ASSIGNED'",
                 java.time.LocalDate.class, backdatedHeadId));
         write(post("/api/v1/residents/" + backdatedHeadId + "/move-out"),
-                "{\"movedOutOn\":\"2026-12-10\"}", 1)
+                "{\"movedOutOn\":\"2026-12-10\",\"version\":0}", 1)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("MOVED_OUT"));
 
@@ -368,15 +370,15 @@ class ResidentRecordsApiTest {
         long promotedId = idOf(write(post("/api/v1/apartments/102/residents"),
                 "{\"fullName\":\"Chủ hộ mới\",\"isHead\":false,\"movedInOn\":\"2026-12-01\"}", 1)
                 .andExpect(status().isCreated()));
-        write(patch("/api/v1/residents/" + promotedId), "{\"isHead\":true}", 1)
+        write(patch("/api/v1/residents/" + promotedId), "{\"isHead\":true,\"version\":0}", 1)
                 .andExpect(status().isOk());
         var today = java.time.LocalDate.now(ResidentEventLog.LOCAL_ZONE);
         write(post("/api/v1/residents/" + promotedId + "/move-out"),
-                "{\"movedOutOn\":\"" + today.minusDays(1) + "\"}", 1)
+                "{\"movedOutOn\":\"" + today.minusDays(1) + "\",\"version\":1}", 1)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.field").value("movedOutOn"));
         write(post("/api/v1/residents/" + promotedId + "/move-out"),
-                "{\"movedOutOn\":\"" + today + "\"}", 1)
+                "{\"movedOutOn\":\"" + today + "\",\"version\":1}", 1)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("MOVED_OUT"));
     }
@@ -393,7 +395,7 @@ class ResidentRecordsApiTest {
                 "{\"fullName\":\"Hợp lệ\",\"dateOfBirth\":\"2020-05-01\",\"movedInOn\":\"2020-05-01\"}", 1)
                 .andExpect(status().isCreated()));
 
-        write(patch("/api/v1/residents/" + id), "{\"dateOfBirth\":\"2020-05-02\"}", 1)
+        write(patch("/api/v1/residents/" + id), "{\"dateOfBirth\":\"2020-05-02\",\"version\":0}", 1)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.field").value("dateOfBirth"));
 
@@ -413,7 +415,7 @@ class ResidentRecordsApiTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.field").value("fullName"));
             write(patch("/api/v1/residents/" + id),
-                    "{\"fullName\":\"" + blank + "\"}", 1)
+                    "{\"fullName\":\"" + blank + "\",\"version\":0}", 1)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.field").value("fullName"));
             write(post("/api/v1/residents/" + id + "/registrations"),
