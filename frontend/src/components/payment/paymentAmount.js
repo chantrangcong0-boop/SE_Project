@@ -1,3 +1,4 @@
+import { parseVndInput } from '../../utils/vndInput.js'
 import { money } from '../billingPresentation.js'
 
 // Draft Sprint 3 payment form rules (docs: PR #18 BR-S3-03/04). Amounts are exact digit strings and are
@@ -18,10 +19,11 @@ export function validatePaymentAmount(input, remainingVndExact) {
   const text = typeof input === 'string' ? input.trim() : ''
   if (!text) return reject('EMPTY', 'Nhập số tiền cần thu.')
   if (text.startsWith('-')) return reject('NEGATIVE', 'Số tiền không được âm.')
-  if (!/^\d+$/.test(text)) {
-    return reject('INVALID_FORMAT', 'Chỉ nhập chữ số nguyên đồng, không dùng dấu chấm, dấu phẩy hay phần lẻ.')
+  const parsed = parseVndInput(text)
+  if (parsed === null) {
+    return reject('INVALID_FORMAT', 'Nhập số nguyên đồng, ví dụ 500000 hoặc 500.000. Không dùng dấu phẩy hay phần lẻ.')
   }
-  const digits = text.replace(/^0+(?=\d)/, '')
+  const digits = parsed.replace(/^0+(?=\d)/, '')
   if (digits === '0') return reject('NOT_POSITIVE', 'Số tiền phải lớn hơn 0.')
   if (BigInt(remainingVndExact) === 0n) return reject('NOTHING_OWED', 'Khoản này đã thu đủ, không thể ghi thêm.')
   if (digits.length > MAX_DIGITS || BigInt(digits) > BigInt(remainingVndExact)) {

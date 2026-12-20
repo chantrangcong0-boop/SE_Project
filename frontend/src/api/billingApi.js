@@ -54,10 +54,10 @@ export function useBillingSave() {
       if (!controller.signal.aborted) setSaving(false)
     }
   }
-  return { save, saving, error }
+  return { save, saving, error, clearError: () => setError(null) }
 }
 
-export function useBillingData(path) {
+export function useBillingData(path, { keepPrevious = false } = {}) {
   const [revision, setRevision] = useState(0)
   const request = useMemo(() => ({ path, revision }), [path, revision])
   const [result, setResult] = useState(null)
@@ -77,7 +77,7 @@ export function useBillingData(path) {
   }, [request])
   const current = result?.request === request
   return {
-    data: current ? result.data : null,
+    data: current || (keepPrevious && result?.request.path === path && !!path) ? result.data : null,
     error: current ? result.error : null,
     loading: !!path && !current,
     reload: () => setRevision((value) => value + 1),

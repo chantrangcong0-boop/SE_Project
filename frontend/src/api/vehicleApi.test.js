@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createVehicleApi } from './vehicleApi.js'
+import { createVehicleApi, vehicleToday } from './vehicleApi.js'
 
 const vehicle = { id: 41, apartmentId: 101, vehicleType: 'MOTORBIKE', plateNumber: '29X1-12345', description: null,
   status: 'ACTIVE', registeredOn: '2026-12-01', removedOn: null }
@@ -28,4 +28,30 @@ test('HT3.14: từ chối phản hồi xe sai kiểu', async () => {
     const api = createVehicleApi(async () => [row])
     await assert.rejects(api.list(101), { code: 'INVALID_RESPONSE' })
   }
+})
+
+test('B-06: từ chối ngày xe sau hôm nay và vẫn chấp nhận hôm nay', async () => {
+  const currentDay = vehicleToday()
+  const tomorrow = new Date(`${currentDay}T00:00:00Z`)
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
+  const futureDay = tomorrow.toISOString().slice(0, 10)
+  let requests = 0
+  const api = createVehicleApi(async (path) => {
+    requests += 1
+    return path.endsWith('/remove')
+      ? { ...vehicle, status: 'REMOVED', removedOn: currentDay }
+      : { ...vehicle, registeredOn: currentDay }
+  })
+
+  await assert.rejects(api.register(101, {
+    vehicleType: 'MOTORBIKE', plateNumber: '29X1-12345', description: '', registeredOn: futureDay,
+  }), { code: 'VALIDATION_ERROR', field: 'registeredOn' })
+  await assert.rejects(api.remove(41, futureDay), { code: 'VALIDATION_ERROR', field: 'removedOn' })
+  assert.equal(requests, 0)
+
+  await api.register(101, {
+    vehicleType: 'MOTORBIKE', plateNumber: '29X1-12345', description: '', registeredOn: currentDay,
+  })
+  await api.remove(41, currentDay)
+  assert.equal(requests, 2)
 })

@@ -5,7 +5,7 @@ import { fetchPeriodCsv, periodReportRoute } from '../api/reportApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
 import { Icon } from '../components/Icon.jsx'
 import { ReceivableReport } from '../components/ReceivableReport.jsx'
-import { reportFilterSummary, reportPdfName } from '../components/reportPrint.js'
+import { reportFilterSummary, reportPdfName, reportPrintedAt } from '../components/reportPrint.js'
 import { paymentStatusLabels } from '../components/payment/paymentBalance.js'
 
 const emptyFilters = { apartmentCode: '', feeCode: '', status: '' }
@@ -45,12 +45,15 @@ function ReportResults({ periodId, filters, dirty }) {
       <div className="report-print-head">
         <h1>Báo cáo kỳ thu {report.data?.periodCode}</h1>
         <p>{reportFilterSummary(filters)}</p>
-        {printedAt && <p>Ngày lập: {printedAt.toLocaleString('vi-VN')}</p>}
+        {printedAt && <p>Ngày lập: {reportPrintedAt(printedAt)}</p>}
       </div>
       <div className="card-header">
-        <h2 id="period-report-title">Kết quả báo cáo</h2>
+        <div>
+          <h2 id="period-report-title">Kết quả báo cáo</h2>
+          {exported.error && <BillingNotice error={exported.error}>Không thể xuất CSV.</BillingNotice>}
+        </div>
         <div className="billing-actions">
-          <button className="button button--secondary" type="button" onClick={report.reload}
+          <button className="button button--secondary" type="button" onClick={() => { exported.clearError(); report.reload() }}
             disabled={report.loading || exported.saving}>
             <Icon name="refresh" size={17} /> Tải lại
           </button>
@@ -66,7 +69,6 @@ function ReportResults({ periodId, filters, dirty }) {
       </div>
       {report.error && <BillingNotice error={report.error} />}
       {report.loading && <BillingNotice>Đang tải báo cáo…</BillingNotice>}
-      {exported.error && <BillingNotice error={exported.error}>Không thể xuất CSV.</BillingNotice>}
       {report.data && (
         <ReceivableReport report={report.data} emptyMessage="Không có khoản phải thu khớp bộ lọc." showApartment />
       )}

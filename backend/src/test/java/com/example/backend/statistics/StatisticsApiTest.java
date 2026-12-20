@@ -1,5 +1,6 @@
 package com.example.backend.statistics;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -7,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -57,6 +60,24 @@ class StatisticsApiTest {
                 """);
     }
 
+    @Test
+    void countsRegistrationsFromStartUntilExclusiveEndInVietnam() {
+        Clock midnight = Clock.fixed(Instant.parse("2026-12-19T17:00:00Z"), ZoneId.of("UTC"));
+        jdbc.update("DELETE FROM resident_registrations");
+        jdbc.update("""
+                INSERT INTO resident_registrations(resident_id,kind,starts_on,ends_on,reason,created_by,created_at_utc)
+                VALUES (1,'TEMP_RESIDENCE','2026-12-19','2026-12-20','Ended',1,'2026-12-18 00:00:00'),
+                       (2,'TEMP_ABSENCE','2026-12-20','2026-12-21','Starts today',1,'2026-12-18 00:00:00'),
+                       (3,'TEMP_RESIDENCE','2026-12-21',NULL,'Upcoming',1,'2026-12-18 00:00:00'),
+                       (4,'TEMP_ABSENCE','2025-01-01',NULL,'Moved out',1,'2025-01-01 00:00:00')
+                """);
+
+        var overview = new StatisticsService(jdbc, midnight).overview();
+        assertEquals(LocalDate.of(2026, 12, 20), overview.asOf());
+        assertEquals(0L, overview.activeRegistrations().get("TEMP_RESIDENCE"));
+        assertEquals(1L, overview.activeRegistrations().get("TEMP_ABSENCE"));
+    }
+
     @BeforeEach
     void seed() {
         for (String table : List.of("payment_voids", "receivable_payments", "receivables", "billing_targets",
@@ -65,6 +86,7 @@ class StatisticsApiTest {
             jdbc.update("DELETE FROM " + table);
         }
         tokens.revokeAllForUser(1);
+        tokens.revokeAllForUser(2);
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         jdbc.update("INSERT INTO app_users(id,username,password_hash,role_code) VALUES (1,'st_kt','unused','ACCOUNTANT')");
         jdbc.update("INSERT INTO apartments(id,code,area_m2) VALUES (101,'A101',70),(102,'A102',60),(103,'A103',50)");
@@ -104,6 +126,55 @@ class StatisticsApiTest {
                 + "(5,102,200000,'TRANSFER','d2','2026-12-01 00:00:00',1)");
     }
 
+    private String managerAuth() {
+        jdbc.update("INSERT INTO app_users(id,username,password_hash,role_code) VALUES (2,'st_bql','unused','BQL')");
+        var version = jdbc.queryForObject("SELECT session_changed_at FROM app_users WHERE id=2", LocalDateTime.class);
+        return "Bearer " + tokens.issue(new UserDto(2, "st_bql", "BQL"), version).value();
+    }
+
+    @Test
+    void groupsResidentsOnTheirEighteenthAndSixtiethBirthdays() throws Exception {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        jdbc.update("UPDATE residents SET date_of_birth=? WHERE id=1", today.minusYears(18));
+        jdbc.update("UPDATE residents SET date_of_birth=? WHERE id=2", today.minusYears(60));
+        jdbc.update("UPDATE residents SET date_of_birth=? WHERE id=3", today.minusYears(18).plusDays(1));
+
+        mvc.perform(get("/api/v1/statistics/overview").header("Authorization", managerAuth()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.residentsByAge.UNDER_18").value(1))
+                .andExpect(jsonPath("$.residentsByAge.FROM_18_TO_59").value(1))
+                .andExpect(jsonPath("$.residentsByAge.FROM_60").value(1))
+                .andExpect(jsonPath("$.residentsByAge.UNKNOWN").value(0));
+    }
+
+    @Test
+    void keepsEmptyPeriodsAndCampaignsAndExcludesAllVoidedPayments() throws Exception {
+        jdbc.update("INSERT INTO billing_periods(id,period_code,starts_on,ends_before,status) "
+                + "VALUES (2,'2026-12','2026-12-01','2027-01-01','OPEN')");
+        jdbc.update("INSERT INTO payment_voids VALUES (21,'Nhầm',1,'2026-11-03 00:00:00')");
+        jdbc.update("DELETE FROM donations");
+
+        mvc.perform(get("/api/v1/statistics/overview").header("Authorization", managerAuth()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.collection[0].periodId").value(2))
+                .andExpect(jsonPath("$.collection[0].receivableCount").value(0))
+                .andExpect(jsonPath("$.collection[0].dueVndExact").value("0"))
+                .andExpect(jsonPath("$.collection[0].paidVndExact").value("0"))
+                .andExpect(jsonPath("$.collection[1].dueVndExact").value("200000"))
+                .andExpect(jsonPath("$.collection[1].paidVndExact").value("0"))
+                .andExpect(jsonPath("$.donations[0].donationCount").value(0))
+                .andExpect(jsonPath("$.donations[0].totalVndExact").value("0"));
+    }
+
+    @Test
+    void sumsDonationsBeyondJavascriptSafeIntegersWithoutRounding() throws Exception {
+        jdbc.update("UPDATE donations SET amount_vnd=9007199254740993 WHERE client_request_id='d1'");
+        mvc.perform(get("/api/v1/statistics/overview").header("Authorization", managerAuth()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.donations[0].donationCount").value(2))
+                .andExpect(jsonPath("$.donations[0].totalVndExact").value("9007199254940993"));
+    }
+
     @Test
     void overviewAggregatesEveryArea() throws Exception {
         var version = jdbc.queryForObject("SELECT session_changed_at FROM app_users WHERE id=1", LocalDateTime.class);
@@ -121,6 +192,9 @@ class StatisticsApiTest {
                 .andExpect(jsonPath("$.activeRegistrations.TEMP_RESIDENCE").value(0))
                 .andExpect(jsonPath("$.activeVehicles.MOTORBIKE").value(1))
                 .andExpect(jsonPath("$.activeVehicles.CAR").value(0))
+                .andExpect(jsonPath("$.collection[0].due").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.collection[0].paid").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.donations[0].total").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.collection[0].dueVndExact").value("200000"))
                 .andExpect(jsonPath("$.collection[0].paidVndExact").value("60000"))
                 .andExpect(jsonPath("$.donations[0].totalVndExact").value("500000"));

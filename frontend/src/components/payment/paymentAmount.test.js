@@ -18,7 +18,7 @@ test('amount validation rejects empty, zero, negative and non-whole input with a
   for (const input of ['', '   ', undefined, null]) assert.equal(codeOf(input, AFTER_FIRST), 'EMPTY')
   for (const input of ['0', '000', ' 0 ']) assert.equal(codeOf(input, AFTER_FIRST), 'NOT_POSITIVE')
   for (const input of ['-1', '-190000', '-0']) assert.equal(codeOf(input, AFTER_FIRST), 'NEGATIVE')
-  for (const input of ['1.5', '1,5', '190.000', '190,000', 'abc', '19 000', '1e5', '+5', '１２']) {
+  for (const input of ['1.5', '1,5', '190000.00', '1.90.000', '0.500', '30,5', '190,000', 'abc', '19 000', '1e5', '+5', '１２']) {
     assert.equal(codeOf(input, AFTER_FIRST), 'INVALID_FORMAT', input)
   }
   const result = validatePaymentAmount('', AFTER_FIRST)
@@ -31,6 +31,12 @@ test('amount validation accepts a whole amount up to the remaining balance and r
   assert.deepEqual(validatePaymentAmount(' 190000 ', AFTER_FIRST), { ok: true, amountVndExact: '190000' })
   assert.deepEqual(validatePaymentAmount('1', AFTER_FIRST), { ok: true, amountVndExact: '1' })
   assert.deepEqual(validatePaymentAmount('0190000', AFTER_FIRST), { ok: true, amountVndExact: '190000' })
+})
+
+test('amount validation accepts thousands grouped with dots and sends plain digits', () => {
+  assert.deepEqual(validatePaymentAmount('190.000', AFTER_FIRST), { ok: true, amountVndExact: '190000' })
+  assert.deepEqual(validatePaymentAmount(' 1.000.000 ', '1000000'), { ok: true, amountVndExact: '1000000' })
+  assert.equal(codeOf('200.000', AFTER_FIRST), 'EXCEEDS_REMAINING')
 })
 
 test('amount validation blocks an amount above the remaining balance and names the maximum', () => {

@@ -84,7 +84,7 @@ try {
     await record.click()
     await amount.fill('190000')
     await submitPayment('TRANSFER')
-    await row.getByRole('cell', { name: 'Đã thanh toán đủ', exact: true }).waitFor()
+    await row.getByRole('cell', { name: 'Đã thu đủ', exact: true }).waitFor()
     await history.nth(1).waitFor()
     assert.equal(await record.count(), 0)
     await screenshot(page, '04-a101-paid')

@@ -21,8 +21,8 @@ Mã lỗi: 400 sai dữ liệu; 404 `RESIDENT_NOT_FOUND`, `REGISTRATION_NOT_FOUN
 | Phương thức, đường dẫn | Vai trò | Ghi chú |
 | --- | --- | --- |
 | `GET /api/v1/apartments/{id}/vehicles` | Cả hai | `id, apartmentId, vehicleType, plateNumber, description, status, registeredOn, removedOn`. |
-| `POST /api/v1/apartments/{id}/vehicles` | BQL | `{ vehicleType, plateNumber?, description?, registeredOn? }` → 201. Xe đạp không cần biển. |
-| `POST /api/v1/vehicles/{id}/remove` | BQL | `{ removedOn }` → 200, trạng thái `REMOVED`. |
+| `POST /api/v1/apartments/{id}/vehicles` | BQL | `{ vehicleType, plateNumber?, description?, registeredOn? }` → 201. Xe đạp không cần biển. `registeredOn` không được sau ngày hiện tại theo giờ Việt Nam. |
+| `POST /api/v1/vehicles/{id}/remove` | BQL | `{ removedOn }` → 200, trạng thái `REMOVED`. `removedOn` không được sau ngày hiện tại theo giờ Việt Nam. |
 | `POST /api/v1/auth/password` | Mọi người đã đăng nhập | `{ currentPassword, newPassword }` → 204. Mật khẩu mới có ít nhất 12 ký tự và tối đa 72 byte UTF-8, không cắt khoảng trắng, phải khác mật khẩu hiện tại (cùng quy tắc với quản trị tài khoản). Thành công thì mọi phiên bị thu hồi. |
 
 Mã lỗi: 400 sai dữ liệu hoặc sai mật khẩu hiện tại (`field: currentPassword`); 404 `APARTMENT_NOT_FOUND`, `VEHICLE_NOT_FOUND`; 409 `PLATE_EXISTS`, `VEHICLE_ALREADY_REMOVED`.
@@ -48,4 +48,4 @@ Mã lỗi: 404 `PERIOD_FEE_NOT_FOUND`, `CAMPAIGN_NOT_FOUND`, `APARTMENT_NOT_FOUN
 
 ## Thống kê (HT3.15)
 
-`GET /api/v1/statistics/overview`, cả hai vai trò. Trả `asOf, apartmentCount, occupiedApartmentCount, residentCount`, các bảng đếm `residentsByGender` (`MALE, FEMALE, OTHER, UNKNOWN`), `residentsByAge` (`UNDER_18, FROM_18_TO_59, FROM_60, UNKNOWN`), `activeRegistrations`, `activeVehicles`, danh sách `collection[]` (`periodId, periodCode, status, receivableCount, dueVndExact, paidVndExact`, không tính phiếu đã hủy) và `donations[]` (`campaignId, code, name, status, donationCount, totalVndExact`).
+`GET /api/v1/statistics/overview`, cả hai vai trò. Trả `asOf, apartmentCount, occupiedApartmentCount, residentCount`, các bảng đếm `residentsByGender` (`MALE, FEMALE, OTHER, UNKNOWN`), `residentsByAge` (`UNDER_18, FROM_18_TO_59, FROM_60, UNKNOWN`), `activeRegistrations` (chỉ cư dân `ACTIVE`, `startsOn <= asOf` và `endsOn` trống hoặc sau `asOf`, theo giờ Việt Nam), `activeVehicles`, danh sách `collection[]` (`periodId, periodCode, status, receivableCount, dueVndExact, paidVndExact`, không tính phiếu đã hủy) và `donations[]` (`campaignId, code, name, status, donationCount, totalVndExact`).

@@ -14,6 +14,7 @@ const current = randomBytes(18).toString('hex')
 const overLimit = randomBytes(36).toString('hex') + 'x'
 const atLimit = 'ấ'.repeat(24) // 72 bytes in UTF-8
 const writes = []
+const toggles = []
 let logoutRequests = 0
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE })
@@ -32,6 +33,12 @@ try {
       user: { id: 1, username: 'demo', role: 'BQL' },
     } })
     if (path === users && request.method() === 'GET') return route.fulfill({ json: accounts })
+    if (path === users + '/2' && request.method() === 'PATCH') {
+      const { active } = request.postDataJSON()
+      toggles.push(active)
+      account.active = active
+      return route.fulfill({ json: account })
+    }
     if (request.method() !== 'POST') return route.abort()
     if (path === '/api/v1/auth/logout') {
       logoutRequests++
@@ -88,6 +95,21 @@ try {
   const reset = page.getByRole('form', { name: /Đặt lại mật khẩu/ })
   await checkPassword(reset, 'Đặt lại mật khẩu', users + '/2/password', reset.getByLabel('Mật khẩu tạm thời'))
   await reset.waitFor({ state: 'hidden' })
+
+  const lock = page.getByRole('button', { name: 'Khóa', exact: true })
+  const dialog = page.getByRole('dialog', { name: /tài khoản demo2/ })
+  await lock.click()
+  await dialog.getByRole('button', { name: 'Hủy' }).and(page.locator(':focus')).waitFor()
+  await page.keyboard.press('Escape')
+  await lock.and(page.locator(':focus')).waitFor()
+  assert.deepEqual(toggles, [])
+  await lock.click()
+  await dialog.getByRole('button', { name: 'Xác nhận' }).click()
+  await page.getByRole('button', { name: 'Mở khóa', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Xác nhận' }).click()
+  await lock.waitFor()
+  assert.deepEqual(toggles, [false, true])
+  console.log('PASS D-13 | Esc hủy và trả tiêu điểm, xác nhận khóa và mở khóa.')
 
   await page.getByLabel('Tài khoản demo').click()
   await page.getByRole('button', { name: 'Đổi mật khẩu' }).click()

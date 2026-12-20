@@ -16,6 +16,7 @@ import { ReportsPage } from './pages/ReportsPage.jsx'
 import { LoginPage } from './pages/LoginPage.jsx'
 import { AccountsPage } from './pages/AccountsPage.jsx'
 import { authSession, canReadApartments, roleLabels } from './auth/authSession.js'
+import { AppErrorBoundary } from './components/AppErrorBoundary.jsx'
 import { ErrorState } from './components/AsyncState.jsx'
 import { ChangePasswordPanel } from './components/ChangePasswordPanel.jsx'
 
@@ -180,20 +181,22 @@ function Dashboard({ user, dark, toggleTheme }) {
 
       <main className="main-content" id="main-content" tabIndex={-1} ref={mainRef}>
         {changingPassword && <ChangePasswordPanel onClose={() => setChangingPassword(false)} />}
-        {section === 'overview' && <OverviewPage dataSource={apartmentDataSource} revision={apartmentsRevision}
-          billingEnabled={!!user} onNavigate={navigate} onOpenApartment={openApartment} />}
-        {Page && <Page key={section} role={user.role} currentUserId={user.id} selectedPeriodId={periodId} selectedFeeId={route.feeTypeId}
-          onSelectionChange={selectReceivables} />}
-        {section === 'apartments' && <>
-          <div hidden={apartmentId !== null}>
-            <ApartmentListPage dataSource={apartmentDataSource} canManage={user?.role === 'BQL'}
-              revision={apartmentsRevision} onOpenApartment={openApartment} onApartmentsChanged={refreshApartments} />
-          </div>
-          {apartmentId !== null && <ApartmentDetailPage key={apartmentId} apartmentId={apartmentId}
-            dataSource={apartmentDataSource} canManage={user?.role === 'BQL'} billingEnabled={!!user}
-            onBack={() => navigate('apartments')}
-            onApartmentsChanged={refreshApartments} />}
-        </>}
+        <AppErrorBoundary key={section} page>
+          {section === 'overview' && <OverviewPage dataSource={apartmentDataSource} revision={apartmentsRevision}
+            billingEnabled={!!user} onNavigate={navigate} onOpenApartment={openApartment} />}
+          {Page && <Page role={user.role} currentUserId={user.id} selectedPeriodId={periodId} selectedFeeId={route.feeTypeId}
+            onSelectionChange={selectReceivables} />}
+          {section === 'apartments' && <>
+            <div hidden={apartmentId !== null}>
+              <ApartmentListPage dataSource={apartmentDataSource} canManage={user?.role === 'BQL'}
+                revision={apartmentsRevision} onOpenApartment={openApartment} onApartmentsChanged={refreshApartments} />
+            </div>
+            {apartmentId !== null && <ApartmentDetailPage key={apartmentId} apartmentId={apartmentId}
+              dataSource={apartmentDataSource} canManage={user?.role === 'BQL'} billingEnabled={!!user}
+              onBack={() => navigate('apartments')}
+              onApartmentsChanged={refreshApartments} />}
+          </>}
+        </AppErrorBoundary>
       </main>
     </div>
   )

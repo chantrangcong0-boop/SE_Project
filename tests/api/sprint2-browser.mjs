@@ -334,9 +334,12 @@ try {
   await text(accountant, 'Không thể kết nối hoặc xử lý yêu cầu. Vui lòng thử lại.')
   await button(accountant, 'Thử lại').click()
   await text(accountant, amount)
+  const reloadedPeriods = accountant.waitForResponse(response =>
+    new URL(response.url()).pathname === config + '/periods' && response.request().method() === 'GET')
   const reloadedList = accountant.waitForResponse((response) =>
     response.url() === new URL(listUrl, url).href && response.request().method() === 'GET')
   await button(accountant, 'Tải lại').click()
+  assert.equal((await reloadedPeriods).status(), 200)
   const reloaded = await reloadedList
   assert.equal(reloaded.status(), 200)
   assert.deepEqual(await reloaded.json(), persisted)

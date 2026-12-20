@@ -113,7 +113,7 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
             autoFocus value={amount} disabled={pending || recorded} aria-invalid={problem ? true : undefined}
             aria-describedby={`${ids}-hint${problem ? ` ${ids}-problem` : ''}`}
             onChange={(event) => { setAmount(event.target.value); setProblem(null) }} />
-          <small id={`${ids}-hint`}>Chỉ nhập chữ số, ví dụ 190000. Không vượt số còn nợ.</small>
+          <small id={`${ids}-hint`}>Ví dụ 190000 hoặc 190.000. Không vượt số còn nợ.</small>
           {problem && <span className="field-error" id={`${ids}-problem`} role="alert">{problem.message}</span>}
         </div>
         <div className="input-group billing-field">

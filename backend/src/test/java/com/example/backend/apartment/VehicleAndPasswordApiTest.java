@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,6 +50,7 @@ class VehicleAndPasswordApiTest {
     @Autowired TokenStore tokens;
     @Autowired PasswordEncoder passwords;
     @Autowired JsonMapper mapper;
+    @Autowired ResidentEventLog events;
 
     @BeforeAll
     void migrate() {
@@ -105,6 +107,44 @@ class VehicleAndPasswordApiTest {
         write(post("/api/v1/apartments/999/vehicles"), "{\"vehicleType\":\"CAR\",\"plateNumber\":\"30K-123.45\"}", 1)
                 .andExpect(status().isNotFound());
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM vehicles", Integer.class));
+    }
+
+    @Test
+    void rejectsFutureVehicleDatesWithoutChangingDataAndAcceptsToday() throws Exception {
+        LocalDate today = events.today();
+        LocalDate tomorrow = today.plusDays(1);
+        String futureRegistration = mapper.writeValueAsString(Map.of(
+                "vehicleType", "MOTORBIKE", "plateNumber", "29X1-12345", "registeredOn", tomorrow));
+        write(post("/api/v1/apartments/101/vehicles"), futureRegistration, 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.field").value("registeredOn"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM vehicles", Integer.class));
+
+        String currentRegistration = mapper.writeValueAsString(Map.of(
+                "vehicleType", "MOTORBIKE", "plateNumber", "29X1-12345", "registeredOn", today));
+        long id = idOf(write(post("/api/v1/apartments/101/vehicles"), currentRegistration, 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.registeredOn").value(today.toString())));
+
+        write(post("/api/v1/vehicles/" + id + "/remove"),
+                mapper.writeValueAsString(Map.of("removedOn", tomorrow)), 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.field").value("removedOn"));
+        assertEquals("ACTIVE", jdbc.queryForObject("SELECT status FROM vehicles WHERE id = ?", String.class, id));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM vehicles WHERE id = ? AND removed_on IS NOT NULL",
+                Integer.class, id));
+        write(post("/api/v1/apartments/102/vehicles"), currentRegistration, 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PLATE_EXISTS"));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM vehicles", Integer.class));
+
+        write(post("/api/v1/vehicles/" + id + "/remove"),
+                mapper.writeValueAsString(Map.of("removedOn", today)), 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.removedOn").value(today.toString()));
+        assertEquals("REMOVED", jdbc.queryForObject("SELECT status FROM vehicles WHERE id = ?", String.class, id));
     }
 
     @ParameterizedTest

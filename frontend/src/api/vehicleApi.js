@@ -6,6 +6,7 @@ export const vehicleTypes = { MOTORBIKE: 'Xe máy', CAR: 'Ô tô', BICYCLE: 'Xe 
 
 const id = (value) => Number.isSafeInteger(value) && value > 0
 const day = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+export const vehicleToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
 
 function invalid() {
   return new ApiError(502, { code: 'INVALID_RESPONSE' })
@@ -27,6 +28,12 @@ function positive(value, field) {
   return Number(value)
 }
 
+function rejectFutureDay(value, field, label) {
+  if (day(value) && value > vehicleToday()) {
+    throw new ApiError(400, { code: 'VALIDATION_ERROR', field, message: `${label} không được sau hôm nay.` })
+  }
+}
+
 export function createVehicleApi(request = (...args) => authSession.request(...args)) {
   const write = (path, body) => request(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -42,6 +49,7 @@ export function createVehicleApi(request = (...args) => authSession.request(...a
       })
     },
     async register(apartmentId, { vehicleType, plateNumber, description, registeredOn }) {
+      rejectFutureDay(registeredOn, 'registeredOn', 'Ngày đăng ký')
       const vehicle = parseVehicle(await write(`/api/v1/apartments/${positive(apartmentId, 'apartmentId')}/vehicles`, {
         vehicleType, plateNumber: plateNumber?.trim() || null, description: description?.trim() || null,
         registeredOn: registeredOn || null,
@@ -50,6 +58,7 @@ export function createVehicleApi(request = (...args) => authSession.request(...a
       return vehicle
     },
     async remove(vehicleId, removedOn) {
+      rejectFutureDay(removedOn, 'removedOn', 'Ngày thôi gửi')
       const vehicle = parseVehicle(await write(`/api/v1/vehicles/${positive(vehicleId, 'vehicleId')}/remove`, { removedOn }))
       if (vehicle.id !== Number(vehicleId) || vehicle.status !== 'REMOVED') throw invalid()
       return vehicle

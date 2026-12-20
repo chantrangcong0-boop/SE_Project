@@ -6,6 +6,8 @@
 
 Nguồn: [tracker Sprint 3, dòng 3.3.4](https://docs.google.com/spreadsheets/d/1mzhgLaLxGYUMpitPx8JBZCZ85MR2WeNTXVXW_xtTLPE/edit#gid=1649584033&range=A25:M25) · [payment-api.md](payment-api.md) (API ghi thu v0) · [payment-read-api.md](payment-read-api.md) (API đọc công nợ và biên nhận) · [data-design.md](data-design.md) · [PR #18](https://github.com/chantrangcong0-boop/SE_Project/pull/18) (quy tắc ghi thu và bảng A101, dự thảo) · [PR #20](https://github.com/chantrangcong0-boop/SE_Project/pull/20) (demo local và Vercel, draft). Ngày 10/12, #19, #21 (qua #29), #22, #23, #26 và #28 đã vào `main`; #18, #20 và #25 còn draft.
 
+**Bản 2.0 (D-05).** Lịch sử và biên nhận hiển thị giờ Việt Nam. Ảnh và các bước ghi nhận ở bản Sprint 3 bên dưới dùng UTC.
+
 ## Chuẩn bị
 
 1. **Bản chạy.** Lấy cách nhận tài khoản từ Đoàn Công Minh (3.3.5). Khi diễn tập ghi tiền, dùng image đã kiểm và DB Docker mới để dành dữ liệu online cho người chấm.
