@@ -53,7 +53,7 @@ public class StatisticsService {
         jdbc.query("""
                 SELECT r.kind, COUNT(*) AS total FROM resident_registrations r
                 JOIN residents p ON p.id = r.resident_id AND p.status = 'ACTIVE'
-                WHERE r.starts_on <= ? AND (r.ends_on IS NULL OR r.ends_on >= ?) GROUP BY r.kind
+                WHERE r.starts_on <= ? AND (r.ends_on IS NULL OR r.ends_on > ?) GROUP BY r.kind
                 """, rs -> { registrations.put(rs.getString("kind"), rs.getLong("total")); }, today, today);
 
         Map<String, Long> vehicles = ordered("MOTORBIKE", "CAR", "BICYCLE");

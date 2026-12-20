@@ -1,5 +1,6 @@
 package com.example.backend.statistics;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -7,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -55,6 +58,24 @@ class StatisticsApiTest {
                     reason TEXT NOT NULL, voided_by BIGINT NOT NULL REFERENCES app_users(id),
                     voided_at_utc DATETIME(6) NOT NULL)
                 """);
+    }
+
+    @Test
+    void countsRegistrationsFromStartUntilExclusiveEndInVietnam() {
+        Clock midnight = Clock.fixed(Instant.parse("2026-12-19T17:00:00Z"), ZoneId.of("UTC"));
+        jdbc.update("DELETE FROM resident_registrations");
+        jdbc.update("""
+                INSERT INTO resident_registrations(resident_id,kind,starts_on,ends_on,reason,created_by,created_at_utc)
+                VALUES (1,'TEMP_RESIDENCE','2026-12-19','2026-12-20','Ended',1,'2026-12-18 00:00:00'),
+                       (2,'TEMP_ABSENCE','2026-12-20','2026-12-21','Starts today',1,'2026-12-18 00:00:00'),
+                       (3,'TEMP_RESIDENCE','2026-12-21',NULL,'Upcoming',1,'2026-12-18 00:00:00'),
+                       (4,'TEMP_ABSENCE','2025-01-01',NULL,'Moved out',1,'2025-01-01 00:00:00')
+                """);
+
+        var overview = new StatisticsService(jdbc, midnight).overview();
+        assertEquals(LocalDate.of(2026, 12, 20), overview.asOf());
+        assertEquals(0L, overview.activeRegistrations().get("TEMP_RESIDENCE"));
+        assertEquals(1L, overview.activeRegistrations().get("TEMP_ABSENCE"));
     }
 
     @BeforeEach
