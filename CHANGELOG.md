@@ -4,22 +4,22 @@ File này ghi lại bản 2.0 đã sửa những gì so với bản 1.0 và vì 
 
 - **Bản 1.0** là commit `cf37e28` trên nhánh `main`. Nhánh `main` giữ nguyên làm bản nộp v1, không sửa thêm.
 - **Bản 2.0** được phát triển trên nhánh `release/v2.0`. Mọi thay đổi đi qua pull request, có test và CI.
-- Số liệu tính đến 20/12/2026, tại commit `13889f7`. Bản 2.0 chưa chốt.
+- Số liệu tính đến 20/12/2026, gồm các PR đã merge tới [#147](https://github.com/chantrangcong0-boop/SE_Project/pull/147). Bản 2.0 chưa chốt.
 
 ## 1. Tóm tắt
 
-Đã merge **78 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#144](https://github.com/chantrangcong0-boop/SE_Project/pull/144): 55 việc từ đợt review chéo (mã `A`–`D`) và 23 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
+Đã merge **79 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#147](https://github.com/chantrangcong0-boop/SE_Project/pull/147): 55 việc từ đợt review chéo (mã `A`–`D`) và 24 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
 
 | Mức | Số việc | Ý nghĩa |
 |---|---|---|
 | P0 | 2 | Chặn demo, hỏng dữ liệu, sai tiền, lộ dữ liệu hoặc sai phân quyền |
-| P1 | 14 | Chức năng chính chạy sai |
+| P1 | 15 | Chức năng chính chạy sai |
 | P2 | 42 | Ca biên, thông báo sai, tài liệu lệch code |
 | P3 | 17 | Lỗi nhỏ về giao diện hoặc hiển thị |
 | Test | 2 | Bổ sung test, không sửa hành vi |
 | Gợi ý | 1 | Cải thiện trải nghiệm do người review đề xuất |
 
-Còn 4 việc của đợt review chéo và 9 việc của đợt kiểm thử tự động chưa merge, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết).
+Còn 4 việc của đợt review chéo và 8 việc của đợt kiểm thử tự động chưa merge, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết).
 
 ## 2. Vì sao có bản 2.0
 
@@ -73,6 +73,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 - Lý do hủy thu chỉ gồm khoảng trắng Unicode trả 400 (E-24).
 - Hủy lần thu với ID không dương trả 400 thay vì 404 (E-25).
 - `PATCH /api/v1/billing/periods/{p}/scope` bỏ căn đã có chỉ số thì trả 409 `READING_REMOVAL_CONFIRMATION_REQUIRED` kèm `readingRemovalCount`. Gửi lại với `confirmedReadingRemovalCount` bằng đúng số đó mới xóa; số lệch thì trả 409 với số mới (E-01).
+- `POST /api/v1/billing/periods/{p}/close` nhận thêm body tùy chọn `{ unissuedFeeIds }` là các phí BQL vừa thấy chưa phát hành. Danh sách lệch với hiện tại thì trả 409 `PERIOD_CLOSE_PREVIEW_CHANGED`, kỳ vẫn mở. Không gửi body thì giữ cách cũ (E-10).
 - `previewKey` tính cả các căn bị bỏ qua. Đổi phạm vi sau khi xem trước thì mã cũ trả 409 `PREVIEW_CHANGED` (C-05).
 
 **Hành vi mới:**
@@ -83,6 +84,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 - Lần ghi thu hoặc đóng góp chưa rõ kết quả giữ mã yêu cầu qua lần hết phiên và đăng nhập lại; mỗi tài khoản có mã riêng (E-02, E-03).
 - Enter trong ô tìm căn của form kỳ thu chỉ để tìm, không lưu phạm vi. Đổi phạm vi làm mất chỉ số thì phải xác nhận số chỉ số bị xóa (E-01).
 - Còn chỉ số điện nước chưa lưu thì không phát hành được (E-11).
+- Hộp thoại đóng kỳ tải lại kỳ khi mở, chỉ cảnh báo phí đang áp dụng, có căn trong phạm vi và chưa phát hành (E-10).
 - In phiếu thu đọc lại biên nhận từ server trước, phiếu đã hủy luôn có dấu hủy (E-07).
 - Bấm Tải lại ở trang khoản thu hoặc trong lịch sử đọc lại cả số còn nợ lẫn lịch sử, và bỏ thông báo ghi thu cũ (E-13).
 - Nút Xuất PDF và phím tắt in đọc lại báo cáo theo bộ lọc đã áp dụng; tải lỗi thì không in. In từ menu trình duyệt chỉ hiện hướng dẫn dùng nút Xuất PDF (E-08).
@@ -148,6 +150,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | C-15 | P2 | Sửa phạm vi kỳ đã đóng nhận `PERIOD_CLOSED` thì form chặn gửi lại và mời tải lại; tài liệu Sprint 2 ghi đúng mã 409 | Form không xử lý `PERIOD_CLOSED`, tài liệu ghi kỳ đã đóng trả `PERIOD_SCOPE_LOCKED` (V3-05) | [#132](https://github.com/chantrangcong0-boop/SE_Project/pull/132) | Chấn |
 | D-12 | P3 | Nút "Tải lại" làm mới cả trạng thái kỳ và bỏ bản tính cũ | Chỉ tải lại danh sách khoản, trạng thái kỳ trên màn hình có thể đã cũ (V7-05) | [#100](https://github.com/chantrangcong0-boop/SE_Project/pull/100) | Tiến Nam |
 | E-01 | P0 | Enter trong ô tìm căn không gửi form kỳ thu. Chỉ xóa chỉ số khi số phải xóa khớp số người dùng đã xác nhận | Tìm căn có thể vô tình lưu phạm vi và làm mất chỉ số (CX-5-02) | [#112](https://github.com/chantrangcong0-boop/SE_Project/pull/112) | Công Minh |
+| E-10 | P1 | Tải lại danh sách phí áp dụng chưa phát hành khi mở hộp thoại đóng kỳ. Nếu danh sách đổi, yêu cầu BQL xem lại và xác nhận | Hộp thoại dùng dữ liệu từ lần tải danh sách kỳ và có thể cảnh báo sai loại phí (CX-5-03) | [#147](https://github.com/chantrangcong0-boop/SE_Project/pull/147) | Công Minh |
 | E-11 | P1 | Báo rõ chỉ số chưa lưu và chặn phát hành khi còn bản sửa | Thông báo lưu từ lượt trước còn hiển thị và có thể phát hành theo chỉ số cũ (CX-2-01) | [#114](https://github.com/chantrangcong0-boop/SE_Project/pull/114) | Công Minh |
 
 ### 5.5. Ghi thu và quỹ đóng góp
@@ -234,7 +237,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-04 | P1 | Phần số của biển xe phải có chữ số | CX-7-03 | Dương |
 | E-05 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho căn hộ, phí và đơn giá, phạm vi kỳ (migration `17_`) | CX-5-01, CX-11-01, CX-12-01 | Hiển |
 | E-06 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho cư dân và chuyển đi | CX-1-01, CX-7-04 | Thái Minh |
-| E-10 | P1 | Cảnh báo đóng kỳ nêu đúng loại phí chưa phát hành | CX-5-03 | Công Minh |
 | E-12 | P2 | Chi tiết quỹ lấy tổng cùng lúc với danh sách | CX-3-01 | Huy |
 | E-17 | P2 | Kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 | Dương |
 | E-18 | P2 | Tạo và tìm mã căn dùng cùng cách chuẩn hóa Unicode | CX-4-05, CX-10-03 | Dương |
