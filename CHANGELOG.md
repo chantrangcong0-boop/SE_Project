@@ -99,6 +99,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-20 | P2 | Khai báo chưa bắt đầu bị kết thúc khi chuyển đi (`endsOn <= startsOn`) hiển thị đúng "Đã kết thúc"; kiểm chồng lấn dùng khoảng nửa mở `[startsOn, endsOn)` nên cho phép tạo khai báo mới bắt đầu đúng ngày khai báo cũ kết thúc | Khai báo tương lai sau khi cư dân chuyển đi vẫn hiện "Sắp hiệu lực" và khai báo mới chạm đúng ngày kết thúc cũ bị từ chối 409 `REGISTRATION_OVERLAP` (CX-1-03, CX-1-05) | — | Thái Minh |
 | E-21 | P2 | Ghi sự kiện `HEAD_ASSIGNED` khi tạo mới theo `movedInOn` và chặn chuyển đi trước ngày đặt chủ hộ; nút "Kết thúc hôm nay" lấy ngày Việt Nam tại thời điểm bấm | Tạo chủ hộ với ngày chuyển đến lùi về quá khứ hoặc chuyển đi lùi có thể khiến sự kiện đặt chủ hộ nằm sau ngày chuyển đi; tab mở qua nửa đêm gửi ngày hôm qua khi bấm kết thúc (CX-14-01, CX-7-02) | — | Thái Minh |
 | E-09 | P1 | `PATCH`/`POST` cư dân với `idNumber` là chuỗi rỗng hoặc chỉ khoảng trắng trả 400; chỉ `null` mới xóa CCCD (QĐ-V2-03), cập nhật `bluemoon-api.md` | `ResidentService.readProfile` coi chuỗi rỗng như `null` nên gọi API với chuỗi rỗng xóa mất CCCD đã lưu (CX-1-02) | — | Thái Minh |
+| E-22 | P2 | Chặn ngày chuyển đến trước ngày sinh (và sửa ngày sinh sau ngày chuyển đến), chặn khai báo tạm trú/tạm vắng bắt đầu trước ngày chuyển đến; từ chối họ tên và lý do chỉ gồm khoảng trắng Unicode (`U+00A0`, `U+3000`, `U+FEFF`) | Cho phép tạo mốc thời gian cư trú nghịch lý và lưu tên/lý do trống bằng khoảng trắng Unicode (CX-1-06, CX-1-04) | — | Thái Minh |
 
 ### 5.3. Phương tiện
 

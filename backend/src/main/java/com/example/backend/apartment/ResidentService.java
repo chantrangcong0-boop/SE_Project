@@ -68,6 +68,11 @@ public class ResidentService {
             throw ApiException.validation("movedInOn",
                     "Ngày chuyển đến không được sau hôm nay.");
         }
+        if (profile.dateOfBirth() != null
+                && movedInOn.isBefore(profile.dateOfBirth())) {
+            throw ApiException.validation("movedInOn",
+                    "Ngày chuyển đến không được trước ngày sinh.");
+        }
         requireUniqueIdNumber(profile.idNumber(), null);
 
         Resident resident = new Resident(
@@ -126,6 +131,11 @@ public class ResidentService {
         }
 
         Profile profile = readProfile(body, resident);
+        if (profile.dateOfBirth() != null && resident.getMovedInOn() != null
+                && resident.getMovedInOn().isBefore(profile.dateOfBirth())) {
+            throw ApiException.validation("dateOfBirth",
+                    "Ngày sinh không được sau ngày chuyển đến.");
+        }
         requireUniqueIdNumber(profile.idNumber(), resident.getId());
 
         boolean profileChanged = !Objects.equals(fullName,
@@ -277,7 +287,7 @@ public class ResidentService {
                     "fullName", "Vui lòng nhập họ tên.");
         }
 
-        String name = value.asString().strip();
+        String name = stripUnicodeWhitespace(value.asString());
 
         if (name.isEmpty() || name.length() > 120) {
             throw ApiException.validation(
@@ -298,7 +308,7 @@ public class ResidentService {
                     "phone", "Số điện thoại không hợp lệ.");
         }
 
-        String phone = value.asString().strip();
+        String phone = stripUnicodeWhitespace(value.asString());
 
         if (phone.length() > 20) {
             throw ApiException.validation(
@@ -355,16 +365,45 @@ public class ResidentService {
             JsonNode value = body.get("relationship");
             if (value.isNull()) {
                 relationship = null;
-            } else if (!value.isString()
-                    || value.asString().strip().length() > 40) {
+            } else if (!value.isString()) {
                 throw ApiException.validation("relationship",
                         "Quan hệ với chủ hộ tối đa 40 ký tự.");
             } else {
-                String text = value.asString().strip();
+                String text = stripUnicodeWhitespace(value.asString());
+                if (text.length() > 40) {
+                    throw ApiException.validation("relationship",
+                            "Quan hệ với chủ hộ tối đa 40 ký tự.");
+                }
                 relationship = text.isEmpty() ? null : text;
             }
         }
         return new Profile(gender, dateOfBirth, idNumber, relationship);
+    }
+
+    static String stripUnicodeWhitespace(String value) {
+        int start = 0;
+        int end = value.length();
+        while (start < end) {
+            int cp = value.codePointAt(start);
+            if (!isUnicodeWhitespace(cp)) {
+                break;
+            }
+            start += Character.charCount(cp);
+        }
+        while (start < end) {
+            int cp = value.codePointBefore(end);
+            if (!isUnicodeWhitespace(cp)) {
+                break;
+            }
+            end -= Character.charCount(cp);
+        }
+        return value.substring(start, end);
+    }
+
+    private static boolean isUnicodeWhitespace(int codePoint) {
+        return Character.isWhitespace(codePoint)
+                || Character.isSpaceChar(codePoint)
+                || codePoint == 0xFEFF;
     }
 
     static LocalDate readDate(JsonNode value, String field, String label) {
