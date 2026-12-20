@@ -33,6 +33,44 @@ class TokenStoreTest {
     }
 
     @Test
+    void ninthSessionEvictsOnlyTheOldestSessionOfThatUser() {
+        TokenStore store = new TokenStore(1800, new MutableClock());
+        var other = store.issue(new UserDto(2, "kt_test", "ACCOUNTANT"), LocalDateTime.MIN);
+        String[] tokens = new String[8];
+        for (int i = 0; i < tokens.length; i++) {
+            tokens[i] = store.issue(user, LocalDateTime.MIN).value();
+        }
+        assertThat(store.find(tokens[0])).isPresent();
+
+        var ninth = store.issue(user, LocalDateTime.MIN);
+        assertOnlyOldestReplaced(store, tokens, ninth);
+        assertThat(store.find(other.value())).isPresent();
+    }
+
+    @Test
+    void exceedingTenThousandSessionsEvictsOnlyTheOldestAcrossUsers() {
+        TokenStore store = new TokenStore(1800, new MutableClock());
+        String[] tokens = new String[10_000];
+        // One session per account so the per-user limit cannot trigger eviction.
+        for (int id = 1; id <= tokens.length; id++) {
+            var owner = new UserDto(id, "user_" + id, "BQL");
+            tokens[id - 1] = store.issue(owner, LocalDateTime.MIN).value();
+        }
+        assertThat(store.find(tokens[0])).isPresent();
+
+        var next = store.issue(new UserDto(10_001, "kt_test", "ACCOUNTANT"), LocalDateTime.MIN);
+        assertOnlyOldestReplaced(store, tokens, next);
+    }
+
+    private static void assertOnlyOldestReplaced(TokenStore store, String[] previous, TokenStore.IssuedToken newest) {
+        assertThat(store.find(previous[0])).isEmpty();
+        for (int i = 1; i < previous.length; i++) {
+            assertThat(store.find(previous[i])).as("session %d", i + 1).isPresent();
+        }
+        assertThat(store.find(newest.value())).isPresent();
+    }
+
+    @Test
     void expiresAtTheExactBoundaryWithoutSlidingOnAccess() {
         MutableClock clock = new MutableClock();
         TokenStore store = new TokenStore(1800, clock);
