@@ -65,6 +65,7 @@ class StatisticsApiTest {
             jdbc.update("DELETE FROM " + table);
         }
         tokens.revokeAllForUser(1);
+        tokens.revokeAllForUser(2);
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         jdbc.update("INSERT INTO app_users(id,username,password_hash,role_code) VALUES (1,'st_kt','unused','ACCOUNTANT')");
         jdbc.update("INSERT INTO apartments(id,code,area_m2) VALUES (101,'A101',70),(102,'A102',60),(103,'A103',50)");
@@ -102,6 +103,55 @@ class StatisticsApiTest {
         jdbc.update("INSERT INTO donations(campaign_id,apartment_id,amount_vnd,payment_method,client_request_id,"
                 + "recorded_at_utc,recorded_by) VALUES (5,101,300000,'CASH','d1','2026-12-01 00:00:00',1),"
                 + "(5,102,200000,'TRANSFER','d2','2026-12-01 00:00:00',1)");
+    }
+
+    private String managerAuth() {
+        jdbc.update("INSERT INTO app_users(id,username,password_hash,role_code) VALUES (2,'st_bql','unused','BQL')");
+        var version = jdbc.queryForObject("SELECT session_changed_at FROM app_users WHERE id=2", LocalDateTime.class);
+        return "Bearer " + tokens.issue(new UserDto(2, "st_bql", "BQL"), version).value();
+    }
+
+    @Test
+    void groupsResidentsOnTheirEighteenthAndSixtiethBirthdays() throws Exception {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        jdbc.update("UPDATE residents SET date_of_birth=? WHERE id=1", today.minusYears(18));
+        jdbc.update("UPDATE residents SET date_of_birth=? WHERE id=2", today.minusYears(60));
+        jdbc.update("UPDATE residents SET date_of_birth=? WHERE id=3", today.minusYears(18).plusDays(1));
+
+        mvc.perform(get("/api/v1/statistics/overview").header("Authorization", managerAuth()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.residentsByAge.UNDER_18").value(1))
+                .andExpect(jsonPath("$.residentsByAge.FROM_18_TO_59").value(1))
+                .andExpect(jsonPath("$.residentsByAge.FROM_60").value(1))
+                .andExpect(jsonPath("$.residentsByAge.UNKNOWN").value(0));
+    }
+
+    @Test
+    void keepsEmptyPeriodsAndCampaignsAndExcludesAllVoidedPayments() throws Exception {
+        jdbc.update("INSERT INTO billing_periods(id,period_code,starts_on,ends_before,status) "
+                + "VALUES (2,'2026-12','2026-12-01','2027-01-01','OPEN')");
+        jdbc.update("INSERT INTO payment_voids VALUES (21,'Nhầm',1,'2026-11-03 00:00:00')");
+        jdbc.update("DELETE FROM donations");
+
+        mvc.perform(get("/api/v1/statistics/overview").header("Authorization", managerAuth()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.collection[0].periodId").value(2))
+                .andExpect(jsonPath("$.collection[0].receivableCount").value(0))
+                .andExpect(jsonPath("$.collection[0].dueVndExact").value("0"))
+                .andExpect(jsonPath("$.collection[0].paidVndExact").value("0"))
+                .andExpect(jsonPath("$.collection[1].dueVndExact").value("200000"))
+                .andExpect(jsonPath("$.collection[1].paidVndExact").value("0"))
+                .andExpect(jsonPath("$.donations[0].donationCount").value(0))
+                .andExpect(jsonPath("$.donations[0].totalVndExact").value("0"));
+    }
+
+    @Test
+    void sumsDonationsBeyondJavascriptSafeIntegersWithoutRounding() throws Exception {
+        jdbc.update("UPDATE donations SET amount_vnd=9007199254740993 WHERE client_request_id='d1'");
+        mvc.perform(get("/api/v1/statistics/overview").header("Authorization", managerAuth()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.donations[0].donationCount").value(2))
+                .andExpect(jsonPath("$.donations[0].totalVndExact").value("9007199254940993"));
     }
 
     @Test
