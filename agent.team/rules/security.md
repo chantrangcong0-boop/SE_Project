@@ -21,8 +21,11 @@
 - The backend is the authority. UI labels and hidden controls never replace server
   checks. `SecurityConfig` denies unlisted routes: every new endpoint needs an
   explicit method/path matcher and tests for 401, 403 and the allowed role.
-- Do not widen role policy. The demo matrix (BQL writes apartments and billing
-  configuration; both roles read, preview and issue) is partly pending (Q-01, Q-S2-06).
+- Preserve the [role matrix](../../docs/sprint-3/business-rules.md#permission-matrix-final).
+  BQL manages users, apartments, residents, registrations, vehicles, billing configuration,
+  period closure and campaigns. ACCOUNTANT records and voids payments and records
+  donations. Both roles can change their own password, record readings, preview,
+  issue, read reports and export CSV. Check [routes](api-contracts.md) for details.
 - `/api/test/**` exists only under the `test` profile. Never enable it elsewhere.
 - Public surface is login, CORS preflight and the listed static files; do not extend
   it by wildcard.
