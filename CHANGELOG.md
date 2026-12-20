@@ -114,6 +114,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | A-09 | Gợi ý | Tự đổi mật khẩu thành công thì về ngay màn đăng nhập | Đổi mật khẩu thu hồi phiên, nhưng người dùng vẫn ở trang cũ, thao tác tiếp mới thấy báo hết phiên (gợi ý G2 vùng 1) | [#92](https://github.com/chantrangcong0-boop/SE_Project/pull/92) | Huy |
 | D-13 | P3 | Xác nhận khóa hoặc mở khóa tài khoản dùng hộp thoại, Esc để hủy, trả tiêu điểm về nút | Vùng xác nhận nằm trong trang, không hủy được bằng bàn phím (V7-06) | [#101](https://github.com/chantrangcong0-boop/SE_Project/pull/101) | Tiến Nam |
 | E-28 | P2 | Hiện xác nhận đổi mật khẩu thành công trên màn đăng nhập kể cả khi chuyển trang sớm | Yêu cầu của trang mới có thể nhận 401 trước phản hồi 204 nên người dùng chỉ thấy báo hết phiên (CX-15-01) | [#121](https://github.com/chantrangcong0-boop/SE_Project/pull/121) | Huy |
+| E-29 | P3 | Tiêu đề khóa, mở khóa và đặt lại mật khẩu cho tên tài khoản dài xuống dòng để hiển thị đủ ở 375 px | Tên liền 64 ký tự vượt chiều rộng tiêu đề và bị che phần đuôi, khó phân biệt tài khoản trước thao tác (CX-10-02) | Chờ duyệt trên nhánh `fix/v2-e29-hien-du-ten-tai-khoan` | Huy |
 
 ### 5.2. Căn hộ, cư dân, tạm trú và tạm vắng
 
@@ -246,7 +247,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-17 | P2 | Kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 | Dương |
 | E-18 | P2 | Tạo và tìm mã căn dùng cùng cách chuẩn hóa Unicode | CX-4-05, CX-10-03 | Dương |
 | E-19 | P2 | Form xe lấy ngày lúc bấm, tách lỗi hai form, không báo "0 xe" khi tải lỗi | CX-16-01, CX-16-02, CX-7-05 | Dương |
-| E-29 | P3 | Màn xác nhận tài khoản ở 375 px không che tên | CX-10-02 | Huy |
+| E-29 | P3 | Màn xác nhận tài khoản ở 375 px không che tên. Đã sửa và kiểm thử, chờ duyệt và merge | CX-10-02 | Huy |
 
 **Giới hạn đã biết:**
 - **Phạm vi kiểm phiên bản (QĐ-V2-07):** Căn hộ, cư dân (sửa và chuyển đi), loại phí, đơn giá và phạm vi kỳ đã kiểm phiên bản (E-05, E-06). Tài khoản, chỉ số điện nước và đóng kỳ không nằm trong phạm vi QĐ-V2-07.

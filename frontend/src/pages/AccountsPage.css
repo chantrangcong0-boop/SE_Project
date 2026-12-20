@@ -12,6 +12,11 @@
   line-height: 1.6;
 }
 
+.accounts-page .billing-form h3,
+.accounts-page .billing-dialog h2 {
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 640px) {
   .accounts-page .billing-table,
   .accounts-page .billing-table tbody,
