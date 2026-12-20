@@ -134,7 +134,7 @@ public class VehicleService {
         }
         String plate = value.asString().strip().toUpperCase(Locale.ROOT)
                 .replaceAll("[\\p{javaWhitespace}\\p{Zs}]+", "-");
-        if (!plate.matches("[0-9]{2}[A-Z][A-Z0-9]?-?[0-9.]{4,6}")) {
+        if (!plate.matches("[0-9]{2}[A-Z][A-Z0-9]?-?(?=[0-9.]{4,6}$)(?=[0-9.]*[0-9])[0-9.]{4,6}")) {
             throw ApiException.validation("plateNumber", "Biển số chưa đúng dạng, ví dụ 29X1-12345 hoặc 30K-123.45.");
         }
         return new Plate(plate, plate.replace("-", "").replace(".", ""));
