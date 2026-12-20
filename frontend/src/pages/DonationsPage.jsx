@@ -56,10 +56,20 @@ function CampaignForm({ api, onSaved, onCancel }) {
   )
 }
 
-function DonationForm({ api, campaignId, apartments, onSaved }) {
+function DonationForm({ api, campaignId, onSaved }) {
+  const apartments = useBillingData(billingRoutes.apartments)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
+  if (apartments.loading) return <BillingNotice>Đang tải danh sách căn hộ…</BillingNotice>
+  if (apartments.error) {
+    return (
+      <BillingNotice error={apartments.error} onRetry={apartments.reload}>
+        Không thể tải danh sách căn hộ để ghi nhận đóng góp.
+      </BillingNotice>
+    )
+  }
+  if (!apartments.data?.length) return <BillingNotice>Chưa có căn hộ để ghi nhận đóng góp.</BillingNotice>
   return (
     <form className="billing-form" aria-label="Ghi nhận đóng góp" onSubmit={async (event) => {
       event.preventDefault()
@@ -90,7 +100,7 @@ function DonationForm({ api, campaignId, apartments, onSaved }) {
     }}>
       <fieldset className="billing-grid" disabled={busy}>
         <Field label="Căn hộ" name="apartmentId" error={error}>{(props) => <select {...props} required>
-          {apartments.map((row) => <option key={row.id} value={row.id}>{row.code}</option>)}</select>}</Field>
+          {apartments.data.map((row) => <option key={row.id} value={row.id}>{row.code}</option>)}</select>}</Field>
         <Field label="Số tiền (đồng)" name="amountVndExact" error={error}>{(props) =>
           <input {...props} required inputMode="numeric" placeholder="500000" />}</Field>
         <Field label="Hình thức" name="paymentMethod" error={error}>{(props) => <select {...props} defaultValue="CASH">
@@ -110,7 +120,6 @@ function DonationForm({ api, campaignId, apartments, onSaved }) {
 
 function CampaignDetail({ api, campaign, role, onChanged }) {
   const donations = useLoad((signal) => api.donations(campaign.id, signal), campaign.id)
-  const apartments = useBillingData(billingRoutes.apartments)
   const [error, setError] = useState(null)
   return (
     <section className="content-card" aria-labelledby="campaign-detail-title">
@@ -131,9 +140,8 @@ function CampaignDetail({ api, campaign, role, onChanged }) {
           }
         }}>Kết thúc đợt</button>}</div>
       {error && <BillingNotice error={error} />}
-      {role === 'ACCOUNTANT' && campaign.status === 'OPEN' && apartments.data &&
-        <DonationForm api={api} campaignId={campaign.id} apartments={apartments.data}
-          onSaved={() => { donations.reload(); onChanged() }} />}
+      {role === 'ACCOUNTANT' && campaign.status === 'OPEN' &&
+        <DonationForm api={api} campaignId={campaign.id} onSaved={() => { donations.reload(); onChanged() }} />}
       {donations.error ? <BillingNotice error={donations.error} onRetry={donations.reload} />
         : donations.loading ? <BillingNotice>Đang tải…</BillingNotice>
         : donations.data.length === 0 ? <BillingNotice>Chưa có khoản đóng góp.</BillingNotice>

@@ -20,11 +20,28 @@ configuration and the data designs of
 | `09_seed_sprint3_demo.sql` | optional seed | Synthetic A101 receivable for an isolated Sprint 3 demo; after 02, 06 and account provisioning |
 | `10_ht3_completion.sql` | migration | After 08 on MySQL 8.4; re-runnable DDL for payment methods, voids, resident heads, close metadata and rounded snapshots |
 | `11_seed_ht3_20_apartments.sql` | optional seed | After 02 and 10; only on an isolated demo DB; includes apartment codes from optional seed 04 |
+| `12_ht3_bluemoon_tables.sql` | migration | After 10; adds registration history, vehicles, donations and utility readings |
+| `13_ht3_bluemoon_alter.sql` | migration | After 12 and 10; extends resident profiles and billing snapshots |
+| `14_seed_ht3_bluemoon_demo.sql` | optional seed | After 11 and 13 on an isolated demo DB; provisions sample data with the demo BQL and Accountant accounts present |
 
-A new environment needs 01, 05, 07, 08 and 10. Apply missing migrations in order on
-an existing database. Accounts are provisioned separately. Rows in
-`roles` are inserted only by seed 02, and `app_users.role_code` references them: an
-environment that skips demo seeds must insert both roles before creating accounts.
+The schema order on MySQL 8.4 is 01 → 05 → 07 → 08 → 10 → 12 → 13. Apply only missing
+migrations on an existing database. Provision accounts separately. Seed 02 creates
+the `BQL` and `ACCOUNTANT` role rows referenced by `app_users.role_code`.
+Create both roles first if the environment skips demo seeds.
+
+## Runtime privileges
+
+Use a dedicated, local MySQL account for the backend. Grant `SELECT` on the selected
+schema. Add only the following table-level grants, as used by the
+[Windows runner](../../scripts/start-local.ps1). Grant no DDL permissions.
+Billing uses `FOR UPDATE` on existing rows in tables with the relevant write privileges.
+
+| Additional privileges | Tables |
+| --- | --- |
+| `INSERT, UPDATE, DELETE` | `apartments`, `billing_period_fees`, `utility_readings` |
+| `INSERT, UPDATE` | `residents`, `fee_types`, `fee_rates`, `billing_periods`, `app_users`, `resident_registrations`, `vehicles`, `donation_campaigns` |
+| `INSERT, DELETE` | `billing_targets` |
+| `INSERT` | `receivables`, `receivable_payments`, `payment_voids`, `resident_events`, `donations` |
 
 ## Invariants
 

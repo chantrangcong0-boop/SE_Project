@@ -7,6 +7,7 @@ import { createApartmentApiAdapter } from '../frontend/src/api/apartmentApiAdapt
 const args = process.argv.slice(2)
 const reportIndex = args.indexOf('--report')
 const baseIndex = args.indexOf('--base-url')
+const ht3DemoData = args.includes('--ht3-demo-data')
 const base = baseIndex < 0 ? 'http://127.0.0.1:5173' : args[baseIndex + 1]
 const origin = new URL(base)
 if (!['127.0.0.1', 'localhost'].includes(origin.hostname) || origin.protocol !== 'http:') throw new Error('Only local HTTP targets are allowed.')
@@ -48,17 +49,26 @@ for (const [username, password, role] of [['demo_bql', bqlPassword, 'BQL'], ['de
   })
   await check(role + ': A101 detail and residents', async () => {
     assert.deepEqual(await apartments.getApartmentById(101), { id: 101, code: 'A101', areaM2: 70 })
-    assert.deepEqual(await apartments.getResidentsByApartmentId(101), [
+    const residents = await apartments.getResidentsByApartmentId(101)
+    assert.ok(residents.every(({ apartmentId }) => apartmentId === 101))
+    assert.deepEqual(residents.filter(({ id }) => id === 1001 || id === 1002)
+      .map(({ id, apartmentId, fullName }) => ({ id, apartmentId, fullName }))
+      .sort((a, b) => a.id - b.id), [
       { id: 1001, apartmentId: 101, fullName: 'Cư dân mẫu A101-01' },
       { id: 1002, apartmentId: 101, fullName: 'Cư dân mẫu A101-02' },
     ])
   })
-  await check(role + ': A102 exists, no residents', async () => {
+  await check(role + ': A102 exists, residents match the selected fixture', async () => {
     assert.equal((await apartments.getApartmentById(102)).code, 'A102')
-    assert.deepEqual(await apartments.getResidentsByApartmentId(102), [])
+    const residents = await apartments.getResidentsByApartmentId(102)
+    assert.ok(residents.every(({ apartmentId }) => apartmentId === 102))
+    // A saved demo DB may already have residents from a previous HT3 run.
+    if (ht3DemoData) assert.ok(residents.length > 0)
   })
   await check(role + ': B201 no cross-apartment residents', async () => {
-    assert.deepEqual((await apartments.getResidentsByApartmentId(103)).map((r) => r.id), [1003])
+    const residents = await apartments.getResidentsByApartmentId(103)
+    assert.ok(residents.some(({ id }) => id === 1003))
+    assert.ok(residents.every(({ apartmentId }) => apartmentId === 103))
   })
   await check(role + ': missing apartment 999', async () => assert.equal(await apartments.getApartmentById(999), null))
   await check(role + ': validation 400', async () => {

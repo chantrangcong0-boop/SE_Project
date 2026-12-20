@@ -1,3 +1,18 @@
+const validationMessages = new Map([
+  ['code', 'Vui lòng kiểm tra mã căn hộ (tối đa 32 ký tự).'],
+  ['apartmentId', 'Vui lòng kiểm tra ID căn hộ.'],
+  ['residentId', 'Vui lòng kiểm tra ID cư dân.'],
+  ['fullName', 'Họ tên cư dân phải có từ 1 đến 120 ký tự.'],
+  ['phone', 'Số điện thoại tối đa 20 ký tự.'],
+  ['gender', 'Vui lòng kiểm tra giới tính đã chọn.'],
+  ['dateOfBirth', 'Ngày sinh phải từ năm 1900 đến hôm nay.'],
+  ['idNumber', 'Số CCCD gồm đúng 12 chữ số.'],
+  ['relationship', 'Quan hệ với chủ hộ tối đa 40 ký tự.'],
+  ['isHead', 'Vui lòng kiểm tra lựa chọn chủ hộ.'],
+  ['movedInOn', 'Vui lòng kiểm tra ngày chuyển đến.'],
+  ['movedOutOn', 'Vui lòng kiểm tra ngày chuyển đi. Ngày chuyển đi không được trước ngày chuyển đến.'],
+])
+
 export function errorPresentation(error, { login = false } = {}) {
   if (error?.code === 'DUPLICATE_APARTMENT_CODE') {
     return { title: 'Trùng mã căn hộ', message: 'Mã căn hộ đã tồn tại. Vui lòng nhập mã khác.', retry: false }
@@ -28,7 +43,13 @@ export function errorPresentation(error, { login = false } = {}) {
   }
   switch (error?.status) {
     case 400:
-      return { title: 'Thông tin chưa hợp lệ', message: login ? 'Vui lòng kiểm tra tài khoản và mật khẩu đã nhập.' : 'Vui lòng kiểm tra mã căn hộ (tối đa 32 ký tự) hoặc ID đã nhập.', retry: false }
+      return {
+        title: 'Thông tin chưa hợp lệ',
+        message: login
+          ? 'Vui lòng kiểm tra tài khoản và mật khẩu đã nhập.'
+          : validationMessages.get(error.field) ?? 'Vui lòng kiểm tra lại thông tin đã nhập.',
+        retry: false,
+      }
     case 401:
       return { title: login ? 'Đăng nhập không thành công' : 'Phiên đăng nhập không hợp lệ', message: login ? 'Tài khoản hoặc mật khẩu không đúng.' : 'Vui lòng đăng nhập lại để tiếp tục.', retry: false }
     case 403:

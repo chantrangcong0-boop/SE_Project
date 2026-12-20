@@ -50,10 +50,9 @@ export function ChangePasswordPanel({ onClose, api = accountApi }) {
           <Field label="Mật khẩu hiện tại" name="currentPassword" error={error}>{(props) =>
             <input {...props} ref={first} type="password" required autoComplete="current-password" />}</Field>
           <Field label="Mật khẩu mới (ít nhất 12 ký tự)" name="newPassword" error={error}>{(props) =>
-            <input {...props} type="password" required minLength={12} maxLength={72}
-              autoComplete="new-password" />}</Field>
+            <input {...props} type="password" required minLength={12} autoComplete="new-password" />}</Field>
           <Field label="Nhập lại mật khẩu mới" name="confirmPassword" error={error}>{(props) =>
-            <input {...props} type="password" required minLength={12} maxLength={72} autoComplete="new-password" />}</Field>
+            <input {...props} type="password" required minLength={12} autoComplete="new-password" />}</Field>
         </fieldset>
         {error && <BillingNotice error={error} />}
         <div className="billing-actions">

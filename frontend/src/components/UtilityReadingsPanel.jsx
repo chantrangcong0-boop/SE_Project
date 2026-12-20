@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { billingActionsApi } from '../api/billingActionsApi.js'
+import { billingActionsApi, changedUtilityReadings } from '../api/billingActionsApi.js'
 import { BillingNotice } from './BillingFields.jsx'
 
 // HT3.16: nhập chỉ số (điện, nước...) cho loại phí per_unit trước khi xem trước và phát hành.
@@ -23,16 +23,19 @@ export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, a
     return () => controller.abort()
   }, [periodId, feeTypeId, revision, api])
 
+  const changes = changedUtilityReadings(state.rows, values)
+
   async function save(event) {
     event.preventDefault()
+    if (!editable || busy || !changes.length) return
     setBusy(true)
     setError(null)
     setNotice('')
     try {
-      await api.saveReadings(periodId, feeTypeId,
-        state.rows.map((row) => ({ apartmentId: row.apartmentId, quantity: values[row.apartmentId] ?? '' })))
+      const rows = await api.saveReadings(periodId, feeTypeId, changes)
+      setState({ loading: false, rows, error: null })
+      setValues(Object.fromEntries(rows.map((row) => [row.apartmentId, row.quantity ?? ''])))
       setNotice('Đã lưu chỉ số. Hãy xem trước lại trước khi phát hành.')
-      setRevision((value) => value + 1)
       onSaved?.()
     } catch (failure) {
       setError(failure)
@@ -59,7 +62,7 @@ export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, a
         </table></div>
         {error && <BillingNotice error={error} />}
         {editable && <div className="billing-actions">
-          <button className="button button--primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu chỉ số'}</button>
+          <button className="button button--primary" disabled={busy || !changes.length}>{busy ? 'Đang lưu…' : 'Lưu chỉ số'}</button>
         </div>}</form>}
     </section>
   )

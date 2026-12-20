@@ -25,14 +25,17 @@ public class ResidentService {
     private final ApartmentRepository apartments;
     private final ResidentRepository residents;
     private final ResidentEventLog events;
+    private final ResidentRegistrationService registrations;
 
     public ResidentService(
             ApartmentRepository apartments,
             ResidentRepository residents,
-            ResidentEventLog events) {
+            ResidentEventLog events,
+            ResidentRegistrationService registrations) {
         this.apartments = apartments;
         this.residents = residents;
         this.events = events;
+        this.registrations = registrations;
     }
 
     @Transactional
@@ -55,11 +58,16 @@ public class ResidentService {
         }
 
         Profile profile = readProfile(body, null);
+        LocalDate today = events.today();
         LocalDate movedInOn = body.has("movedInOn")
                 && !body.get("movedInOn").isNull()
                 ? readDate(body.get("movedInOn"), "movedInOn",
                         "Ngày chuyển đến")
-                : events.today();
+                : today;
+        if (movedInOn.isAfter(today)) {
+            throw ApiException.validation("movedInOn",
+                    "Ngày chuyển đến không được sau hôm nay.");
+        }
         requireUniqueIdNumber(profile.idNumber(), null);
 
         Resident resident = new Resident(
@@ -186,10 +194,15 @@ public class ResidentService {
             throw ApiException.validation("movedOutOn",
                     "Ngày chuyển đi không được trước ngày chuyển đến.");
         }
+        if (movedOutOn.isAfter(events.today())) {
+            throw ApiException.validation("movedOutOn",
+                    "Ngày chuyển đi không được sau hôm nay.");
+        }
 
         resident.moveOut(movedOutOn);
 
         ResidentDto saved = save(resident);
+        registrations.endOpenForMoveOut(resident, movedOutOn, actorId);
         events.record(resident, "MOVED_OUT", movedOutOn, null, actorId);
         return saved;
     }

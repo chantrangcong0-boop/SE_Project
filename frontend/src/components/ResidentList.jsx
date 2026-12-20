@@ -1,7 +1,16 @@
 import { useRef, useState, useEffect } from 'react'
 import { Icon } from './Icon.jsx'
 import { errorPresentation } from '../api/errorPresentation.js'
-import { editIdNumberHint, maskedIdNumber, residentProfilePayload } from './residentProfileForm.js'
+import {
+  MIN_DATE_OF_BIRTH,
+  editIdNumberHint,
+  maskedIdNumber,
+  residentEditPatch,
+  residentProfilePayload,
+  validateResidentDates,
+} from './residentProfileForm.js'
+
+const todayVn = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
 
 const emptyForm = {
   fullName: '',
@@ -99,14 +108,15 @@ export function ResidentList({
       return
     }
 
-    if (mode === 'move-out' && !form.movedOutOn) {
-      setError('Vui lòng chọn ngày chuyển đi.')
+    const dateError = validateResidentDates(form, mode, resident, todayVn())
+    if (dateError) {
+      setError(dateError)
       return
     }
 
-    if (mode === 'move-out' && resident.movedInOn &&
-        form.movedOutOn < resident.movedInOn) {
-      setError('Ngày chuyển đi không được trước ngày chuyển đến.')
+    const editPatch = mode === 'edit' ? residentEditPatch(form, resident) : null
+    if (mode === 'edit' && Object.keys(editPatch).length === 0) {
+      setError('Chưa có thông tin nào thay đổi.')
       return
     }
 
@@ -134,12 +144,7 @@ export function ResidentList({
       } else if (mode === 'edit') {
         await dataSource.updateResident(
           resident.id,
-          {
-            fullName: form.fullName.trim(),
-            phone: form.phone.trim() || null,
-            isHead: form.isHead,
-            ...residentProfilePayload(form, 'edit'),
-          },
+          editPatch,
           options,
         )
       } else if (mode === 'head') {
@@ -303,6 +308,8 @@ export function ResidentList({
     )
   }
 
+  const today = todayVn()
+
   return (
     <>
       <div className="card-header section-heading">
@@ -393,6 +400,8 @@ export function ResidentList({
                 Ngày sinh
                 <input
                   type="date"
+                  min={MIN_DATE_OF_BIRTH}
+                  max={today}
                   value={form.dateOfBirth}
                   disabled={saving}
                   onChange={(event) =>
@@ -437,6 +446,7 @@ export function ResidentList({
                   Ngày chuyển đến (mặc định hôm nay)
                   <input
                     type="date"
+                    max={today}
                     value={form.movedInOn}
                     disabled={saving}
                     onChange={(event) =>
@@ -475,6 +485,7 @@ export function ResidentList({
                   type="date"
                   required
                   min={editor.resident.movedInOn || undefined}
+                  max={today}
                   value={form.movedOutOn}
                   disabled={saving}
                   onChange={(event) =>

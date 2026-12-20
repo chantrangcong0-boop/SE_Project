@@ -14,6 +14,7 @@ export const money = (value) => {
   return label === '—' ? label : label + ' đ'
 }
 export const totalReceivables = (rows) => rows.reduce((sum, { amountVndExact }) => sum + BigInt(amountVndExact), 0n)
+export const hasIssuableItems = (preview) => preview?.items.length > 0 && preview.issues.length === 0
 export const area = (value) => value == null ? '—' : number.format(value) + ' m²'
 // HT3.12: các cách tính theo số lượng (chỉ số điện nước, số xe đang gửi).
 const units = { fixed: 'đ/căn', per_m2: 'đ/m²', per_unit: 'đ/đơn vị', per_motor: 'đ/xe máy', per_car: 'đ/ô tô' }

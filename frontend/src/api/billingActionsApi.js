@@ -5,6 +5,18 @@ import { authSession } from '../auth/authSession.js'
 const id = (value) => Number.isSafeInteger(value) && value > 0
 const text = (value) => typeof value === 'string' && value.length > 0
 const reading = (value) => typeof value === 'string' && /^(0|[1-9]\d{0,7})(\.\d{1,2})?$/.test(value)
+const normalizeQuantity = (value) => String(value).trim().replace(',', '.')
+
+export function changedUtilityReadings(rows, values) {
+  const changes = []
+  for (const { apartmentId, quantity } of rows) {
+    const edited = normalizeQuantity(values[apartmentId] ?? '')
+    if (edited && (!reading(edited) || Number(edited) !== (quantity === null ? null : Number(quantity)))) {
+      changes.push({ apartmentId, quantity: edited })
+    }
+  }
+  return changes
+}
 
 function invalid() {
   return new ApiError(502, { code: 'INVALID_RESPONSE' })
@@ -32,7 +44,7 @@ export function createBillingActionsApi(request = (...args) => authSession.reque
     },
     async saveReadings(periodId, feeTypeId, rows) {
       const payload = rows.filter((row) => row.quantity !== '').map((row) => ({
-        apartmentId: row.apartmentId, quantity: String(row.quantity).trim().replace(',', '.'),
+        apartmentId: row.apartmentId, quantity: normalizeQuantity(row.quantity),
       }))
       const bad = payload.find((row) => !reading(row.quantity))
       if (!payload.length || bad) {

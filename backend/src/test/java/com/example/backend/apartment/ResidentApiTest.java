@@ -376,6 +376,49 @@ class ResidentApiTest {
     }
 
     @Test
+    void moveInAndMoveOutRejectFutureDates() throws Exception {
+        String auth = bearer("bql");
+        var today = java.time.LocalDate.now(ResidentEventLog.LOCAL_ZONE);
+        String tomorrow = today.plusDays(1).toString();
+        String todayText = today.toString();
+
+        mvc.perform(post(LIST)
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"Tương lai\",\"movedInOn\":\"" + tomorrow + "\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+            .andExpect(jsonPath("$.field").value("movedInOn"));
+
+        assertEquals(2, residentCount());
+
+        mvc.perform(post(LIST)
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"Hôm nay\",\"movedInOn\":\"" + todayText + "\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.movedInOn").value(todayText));
+
+        mvc.perform(post("/api/v1/residents/1002/move-out")
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"movedOutOn\":\"" + tomorrow + "\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+            .andExpect(jsonPath("$.field").value("movedOutOn"));
+
+        assertEquals("ACTIVE", jdbc.queryForObject(
+                "SELECT status FROM residents WHERE id = 1002", String.class));
+
+        mvc.perform(post("/api/v1/residents/1002/move-out")
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"movedOutOn\":\"" + todayText + "\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("MOVED_OUT"));
+    }
+
+    @Test
     void sameFullNameCreatesSeparateResidents() throws Exception {
         String auth = bearer("bql");
 

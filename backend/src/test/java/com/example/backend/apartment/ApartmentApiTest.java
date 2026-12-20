@@ -81,6 +81,29 @@ class ApartmentApiTest {
     }
 
     @Test
+    void rejectsUnicodeWhitespaceOnlyCodesAndTrimsUnicodeWhitespace() throws Exception {
+        String authorization = bearer("bql");
+        String nonBreakingSpace = "\u00a0";
+
+        mvc.perform(get("/api/v1/apartments").param("code", nonBreakingSpace)
+                    .header("Authorization", authorization))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("code"));
+        mvc.perform(post("/api/v1/apartments").header("Authorization", authorization)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(mapper.writeValueAsString(Map.of("code", nonBreakingSpace, "areaM2", 70))))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("code"));
+        mvc.perform(get("/api/v1/apartments").header("Authorization", authorization))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3));
+
+        mvc.perform(post("/api/v1/apartments").header("Authorization", authorization)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(mapper.writeValueAsString(Map.of(
+                            "code", nonBreakingSpace + "a104" + nonBreakingSpace,
+                            "areaM2", 70))))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value("A104"));
+    }
+
+    @Test
     void returnsApartmentAndResidentsWithoutCrossApartmentLeakage() throws Exception {
         for (String user : new String[] {"bql", "accountant"}) {
             mvc.perform(get("/api/v1/apartments/101").header("Authorization", bearer(user)))

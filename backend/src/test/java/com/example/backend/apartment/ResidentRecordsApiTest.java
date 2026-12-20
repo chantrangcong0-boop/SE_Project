@@ -199,6 +199,136 @@ class ResidentRecordsApiTest {
                 .andExpect(jsonPath("$.field").value("reason"));
     }
 
+    @Test
+    void concurrentOverlappingRegistrationsAllowOnlyOne() throws Exception {
+        String auth1 = bearer(1);
+        String auth2 = bearer(1);
+        var ready = new java.util.concurrent.CountDownLatch(2);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var first = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Start timeout");
+                }
+                return mvc.perform(post("/api/v1/residents/1001/registrations")
+                        .header("Authorization", auth1)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"A\"}"))
+                        .andReturn().getResponse();
+            });
+            var second = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Start timeout");
+                }
+                return mvc.perform(post("/api/v1/residents/1001/registrations")
+                        .header("Authorization", auth2)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-05\",\"reason\":\"B\"}"))
+                        .andReturn().getResponse();
+            });
+            org.junit.jupiter.api.Assertions.assertTrue(ready.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            start.countDown();
+            var r1 = first.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            var r2 = second.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            var statuses = java.util.stream.Stream.of(r1.getStatus(), r2.getStatus()).sorted().toList();
+            assertEquals(java.util.List.of(201, 409), statuses);
+            var rejected = r1.getStatus() == 409 ? r1 : r2;
+            assertEquals("REGISTRATION_OVERLAP", mapper.readTree(rejected.getContentAsString()).get("code").asString());
+            assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM resident_registrations", Integer.class));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void concurrentEndRegistrationAllowsOnlyOneEvent() throws Exception {
+        long regId = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"Công tác\"}", 1)
+                .andExpect(status().isCreated()));
+        String auth1 = bearer(1);
+        String auth2 = bearer(1);
+        var ready = new java.util.concurrent.CountDownLatch(2);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var first = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Start timeout");
+                }
+                return mvc.perform(post("/api/v1/registrations/" + regId + "/end")
+                        .header("Authorization", auth1)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"endedOn\":\"2026-12-20\"}"))
+                        .andReturn().getResponse();
+            });
+            var second = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Start timeout");
+                }
+                return mvc.perform(post("/api/v1/registrations/" + regId + "/end")
+                        .header("Authorization", auth2)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"endedOn\":\"2026-12-20\"}"))
+                        .andReturn().getResponse();
+            });
+            org.junit.jupiter.api.Assertions.assertTrue(ready.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            start.countDown();
+            var r1 = first.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            var r2 = second.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            var statuses = java.util.stream.Stream.of(r1.getStatus(), r2.getStatus()).sorted().toList();
+            assertEquals(java.util.List.of(200, 409), statuses);
+            var rejected = r1.getStatus() == 409 ? r1 : r2;
+            assertEquals("REGISTRATION_ALREADY_ENDED",
+                    mapper.readTree(rejected.getContentAsString()).get("code").asString());
+            assertEquals(1, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM resident_events WHERE event_type = 'REGISTRATION_ENDED'", Integer.class));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void moveOutEndsOpenRegistrationsAndRecordsEventsInSameTransaction() throws Exception {
+        long openAbsence = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"Công tác\"}", 1)
+                .andExpect(status().isCreated()));
+        long futureEndResidence = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-01\",\"endsOn\":\"2026-12-31\",\"reason\":\"Ở nhờ\"}", 1)
+                .andExpect(status().isCreated()));
+        long pastAbsence = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-11-01\",\"endsOn\":\"2026-11-15\",\"reason\":\"Đã xong\"}", 1)
+                .andExpect(status().isCreated()));
+        long upcomingResidence = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2027-01-10\",\"reason\":\"Dự kiến\"}", 1)
+                .andExpect(status().isCreated()));
+
+        write(post("/api/v1/residents/1001/move-out"), "{\"movedOutOn\":\"2026-12-10\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("MOVED_OUT"))
+                .andExpect(jsonPath("$.movedOutOn").value("2026-12-10"));
+
+        assertEquals(java.time.LocalDate.of(2026, 12, 10), jdbc.queryForObject(
+                "SELECT ends_on FROM resident_registrations WHERE id = ?", java.time.LocalDate.class, openAbsence));
+        assertEquals(java.time.LocalDate.of(2026, 12, 10), jdbc.queryForObject(
+                "SELECT ends_on FROM resident_registrations WHERE id = ?", java.time.LocalDate.class, futureEndResidence));
+        assertEquals(java.time.LocalDate.of(2026, 11, 15), jdbc.queryForObject(
+                "SELECT ends_on FROM resident_registrations WHERE id = ?", java.time.LocalDate.class, pastAbsence));
+        assertEquals(java.time.LocalDate.of(2027, 1, 10), jdbc.queryForObject(
+                "SELECT ends_on FROM resident_registrations WHERE id = ?", java.time.LocalDate.class, upcomingResidence));
+
+        assertEquals(3, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001 AND event_type = 'REGISTRATION_ENDED'",
+                Integer.class));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001 AND event_type = 'MOVED_OUT'",
+                Integer.class));
+    }
+
     private ResultActions write(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
             String body, long userId) throws Exception {
         return mvc.perform(request.header("Authorization", bearer(userId))

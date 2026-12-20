@@ -55,7 +55,9 @@ Một dòng mẫu từ `issue` hoặc `list`:
 }
 ```
 
-Với phí cố định, `areaM2` của khoản là null. Ví dụ lỗi preview có `issues` chứa `{"apartmentId":102,"apartmentCode":"A102","field":"amountVnd","message":"Số tiền có phần lẻ VNĐ. Cần quy tắc làm tròn trước khi phát hành."}`.
+Với phí cố định, `areaM2` của khoản là null. Nếu số tiền của một căn sau khi làm tròn vượt
+`999999999999999999` đ, preview đưa căn đó vào `issues` với trường `amountVnd`.
+Phát hành khi còn lỗi này trả 409 `INVALID_RECEIVABLES` và không ghi khoản nào.
 
 | HTTP | `code` | Giao diện có thể xử lý |
 | --- | --- | --- |

@@ -1,5 +1,7 @@
 import { ApiError } from './auth.js'
 import { authSession } from '../auth/authSession.js'
+import { newPaymentRequestId } from '../components/payment/paymentAmount.js'
+import { parseVndInput } from '../utils/vndInput.js'
 
 // HT3.16: đợt đóng góp tự nguyện (docs/sprint-3/bluemoon-api.md).
 const id = (value) => Number.isSafeInteger(value) && value > 0
@@ -40,14 +42,13 @@ export const isDonationRecorded = (error) => error?.status === 409 && error?.cod
 export const isDonationOutcomeUnknown = (error) => !(error?.status >= 400 && error?.status < 500)
 
 export function createDonationApi(request = (...args) => authSession.request(...args),
-  newRequestId = () => crypto.randomUUID()) {
+  newRequestId = newPaymentRequestId) {
   const post = (path, body) => request(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   })
   const root = '/api/v1/donations/campaigns'
-  // The send whose outcome is still unknown. Sending the same donation again reuses its id, so the server
-  // can refuse the repeat; a donation cannot be voided.
-  let unresolved = null
+  // Keep each donation's id until its outcome is known, even if another donation is sent in between.
+  const pendingIds = new Map()
   return {
     async campaigns(signal) {
       return list(await request(root, { signal }), parseCampaign)
@@ -69,23 +70,36 @@ export function createDonationApi(request = (...args) => authSession.request(...
       return rows
     },
     async record(campaignId, { apartmentId, amountVndExact, paymentMethod, contributorName, note }) {
-      const amount = String(amountVndExact ?? '').replace(/[.\s]/g, '')
-      if (!/^[1-9]\d{0,17}$/.test(amount)) {
+      const amount = parseVndInput(amountVndExact)
+      if (amount === null || !/^[1-9]\d{0,17}$/.test(amount)) {
         throw new ApiError(400, { code: 'VALIDATION_ERROR', field: 'amountVndExact',
-          message: 'Số tiền là số nguyên dương, tối đa 18 chữ số.' })
+          message: 'Nhập số tiền nguyên dương tối đa 18 chữ số, ví dụ 500000 hoặc 500.000.' })
       }
       const body = {
         apartmentId: Number(apartmentId), amountVndExact: amount, paymentMethod,
         contributorName: contributorName?.trim() || null, note: note?.trim() || null,
       }
       const key = JSON.stringify([campaignId, body])
-      const clientRequestId = unresolved?.key === key ? unresolved.clientRequestId : newRequestId()
+      let clientRequestId = pendingIds.get(key)
+      if (clientRequestId === undefined) {
+        try {
+          clientRequestId = newRequestId()
+        } catch {
+          throw new ApiError(400, { code: 'REQUEST_ID_UNAVAILABLE',
+            message: 'Trình duyệt không tạo được mã yêu cầu. Khoản đóng góp chưa được gửi.' })
+        }
+        pendingIds.set(key, clientRequestId)
+      }
+      const clearIfCurrent = () => {
+        // A late response must not clear a newer request for the same donation details.
+        if (pendingIds.get(key) === clientRequestId) pendingIds.delete(key)
+      }
       try {
         const saved = parseDonation(await post(`${root}/${campaignId}/donations`, { ...body, clientRequestId }))
-        unresolved = null
+        clearIfCurrent()
         return saved
       } catch (error) {
-        unresolved = isDonationOutcomeUnknown(error) ? { key, clientRequestId } : null
+        if (!isDonationOutcomeUnknown(error)) clearIfCurrent()
         throw error
       }
     },

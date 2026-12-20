@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { billingRequest, billingRoutes, recordPayment, useBillingData } from '../api/billingApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
 import {
-  area, dateLabel, issuedTime, methodLabel, money, perUnit, quantityLabel, totalReceivables, usesQuantity,
+  area, dateLabel, hasIssuableItems, issuedTime, methodLabel, money, perUnit, quantityLabel, totalReceivables, usesQuantity,
 } from '../components/billingPresentation.js'
 import { Icon } from '../components/Icon.jsx'
 import { PaymentFormDialog } from '../components/payment/PaymentFormDialog.jsx'
@@ -170,7 +170,8 @@ function Preview({ data, onIssue, pending }) {
         {data.skipped.length} căn không phát sinh tiền</summary><ul className="billing-list">
         {data.skipped.map((skip) => <li key={skip.apartmentId}>{skip.apartmentCode} · {skip.reason}</li>)}
       </ul></details>}
-      {onIssue && !data.issues.length && <div className="billing-actions billing-preview-actions">
+      {!data.items.length && !data.issues.length && <p>Không có khoản phải thu để phát hành.</p>}
+      {onIssue && hasIssuableItems(data) && <div className="billing-actions billing-preview-actions">
         <button type="button" className="button button--primary" disabled={!!pending}
           onClick={onIssue}>Phát hành khoản phải thu<Icon name="arrowRight" size={17} /></button>
       </div>}
@@ -208,7 +209,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
   }
 
   async function send(action) {
-    if (!eligible || inFlight.current || (action === 'issue' && (!preview || preview.issues.length))) return
+    if (!eligible || inFlight.current || (action === 'issue' && !hasIssuableItems(preview))) return
     const controller = new AbortController()
     inFlight.current = controller
     setPending(action)
@@ -298,7 +299,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
         <div className="billing-actions">
           <button type="button" autoFocus className="button button--secondary" disabled={!!pending}
             onClick={() => dialog.current.close()}>Hủy</button>
-          <button type="button" className="button button--primary" disabled={!!pending}
+          <button type="button" className="button button--primary" disabled={!!pending || !hasIssuableItems(preview)}
             onClick={() => send('issue')}>{pending === 'issue' ? 'Đang phát hành…' : 'Xác nhận phát hành'}</button>
         </div>
       </dialog>

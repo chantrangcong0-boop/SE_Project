@@ -35,6 +35,9 @@ Loại phí nhận thêm `calculationMethod` = `per_unit`, `per_motor`, `per_car
 | --- | --- | --- |
 | `GET /api/v1/billing/periods/{p}/fees/{f}/readings` | Cả hai | Mỗi căn trong phạm vi: `apartmentId, apartmentCode, quantity` (chuỗi số hoặc null). |
 | `POST /api/v1/billing/periods/{p}/fees/{f}/readings` | Cả hai | `{ readings: [{ apartmentId, quantity }] }`, `quantity` là chuỗi số không âm, tối đa 2 chữ số thập phân. Trả lại danh sách đã lưu. |
+
+Giao diện chỉ gửi các căn có chỉ số thay đổi. Những căn không có trong yêu cầu giữ
+nguyên chỉ số đã lưu.
 | `GET /api/v1/donations/campaigns` | Cả hai | `id, code, name, description, startsOn, endsOn, status, donationCount, apartmentCount, totalVndExact`. |
 | `POST /api/v1/donations/campaigns` | BQL | `{ code, name, description?, startsOn, endsOn? }` → 201. |
 | `POST /api/v1/donations/campaigns/{id}/close` | BQL | → 200, trạng thái `CLOSED`. |
