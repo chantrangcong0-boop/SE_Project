@@ -8,18 +8,18 @@ File này ghi lại bản 2.0 đã sửa những gì so với bản 1.0 và vì 
 
 ## 1. Tóm tắt
 
-Đã merge **79 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#147](https://github.com/chantrangcong0-boop/SE_Project/pull/147): 55 việc từ đợt review chéo (mã `A`–`D`) và 24 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
+Đã merge **80 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#147](https://github.com/chantrangcong0-boop/SE_Project/pull/147): 56 việc từ đợt review chéo (mã `A`–`D`) và 24 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
 
 | Mức | Số việc | Ý nghĩa |
 |---|---|---|
-| P0 | 2 | Chặn demo, hỏng dữ liệu, sai tiền, lộ dữ liệu hoặc sai phân quyền |
+| P0 | 3 | Chặn demo, hỏng dữ liệu, sai tiền, lộ dữ liệu hoặc sai phân quyền |
 | P1 | 15 | Chức năng chính chạy sai |
 | P2 | 42 | Ca biên, thông báo sai, tài liệu lệch code |
 | P3 | 17 | Lỗi nhỏ về giao diện hoặc hiển thị |
 | Test | 2 | Bổ sung test, không sửa hành vi |
 | Gợi ý | 1 | Cải thiện trải nghiệm do người review đề xuất |
 
-Còn 4 việc của đợt review chéo và 8 việc của đợt kiểm thử tự động chưa merge, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết).
+Còn 3 việc của đợt review chéo và 8 việc của đợt kiểm thử tự động chưa merge, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết).
 
 ## 2. Vì sao có bản 2.0
 
@@ -52,9 +52,10 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 
 ## 4. Thay đổi cần biết khi nâng cấp từ v1
 
-**CSDL:** chạy thêm migration `database/15_v2_resident_event_detail.sql` sau 13. Migration này nới cột `resident_events.detail` lên 500 ký tự (B-01), chạy lại an toàn.
-- `scripts/start-local.ps1` và `scripts/provision-docker-demo.sh` đã tự chạy file này.
-- Hướng dẫn cài thủ công ở mục 5 của `README.md` và bảng thứ tự trong `agent.team/rules/database.md` đã có file 15.
+**CSDL:** chạy thêm hai migration sau 13, đều chạy lại an toàn:
+- `database/15_v2_resident_event_detail.sql` nới cột `resident_events.detail` lên 500 ký tự (B-01).
+- `database/16_v2_vehicle_plate_key.sql` thêm khóa biển chuẩn hóa và chỉ mục duy nhất cho xe đang gửi (B-07). Nếu dữ liệu cũ có hai xe đang gửi cùng khóa, migration dừng ở bước tạo chỉ mục và không sửa dữ liệu. Xử lý các hồ sơ trùng rồi chạy lại.
+- `scripts/start-local.ps1` và `scripts/provision-docker-demo.sh` đã tự chạy hai file này. Hướng dẫn cài thủ công ở mục 5 của `README.md`, bảng thứ tự trong `agent.team/rules/database.md` và `docs/CI_CD.md` đã có file 15 và 16.
 
 **Docker demo và test:** tài khoản MySQL của ứng dụng trong Docker demo không còn quyền `DELETE` trên `residents`, chỉ áp dụng khi tạo DB mới (C-16). Smoke Sprint 1 chỉ nhận `AN_CU_API_URL` là địa chỉ loopback (C-18). Nạp lại seed 11 không gán lại chủ hộ đã bỏ; seed 14 bổ sung sự kiện tạm vắng mẫu của A102 (E-30).
 
@@ -63,6 +64,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 - `PATCH` cư dân bỏ trường `idNumber` thì giữ nguyên số đã lưu (B-04, B-09).
 - `GET /api/v1/statistics/overview` bỏ các trường số `due`, `paid`, `total`; chỉ còn `dueVndExact`, `paidVndExact`, `totalVndExact` (D-03).
 - Ngày chuyển đến, chuyển đi, đăng ký xe hoặc thôi gửi xe sau hôm nay trả 400 (B-05, B-06).
+- Đăng ký xe có biển trùng khóa chuẩn hóa với một xe đang gửi trả 409 `PLATE_EXISTS`, dù viết khác (`29A-123.45` và `29a12345`). Biển trả về giữ dạng viết hoa, khoảng trắng bên trong đổi thành `-` (B-07).
 - Thống kê khai báo không còn đếm khai báo có ngày kết thúc là hôm nay (D-01).
 - `PATCH` hoặc `POST` cư dân với `idNumber` là chuỗi rỗng hoặc chỉ khoảng trắng trả 400; chỉ `null` mới xóa CCCD (E-09).
 - Ngày chuyển đến trước ngày sinh, khai báo bắt đầu trước ngày chuyển đến, họ tên hoặc lý do chỉ gồm khoảng trắng Unicode trả 400 (E-22).
@@ -135,6 +137,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | Mã | Mức | Đã sửa | Vì sao (lỗi ở v1) | PR | Người làm |
 |---|---|---|---|---|---|
 | B-06 | P0 | Chặn ngày đăng ký xe và ngày thôi gửi xe sau hôm nay ở form và server (QĐ-V2-04) | Nhận ngày tương lai khi đăng ký hoặc thôi gửi xe, làm sai số xe dùng để tính phí gửi xe (V5-tiennam-02, V2-thaiminh-02) | [#91](https://github.com/chantrangcong0-boop/SE_Project/pull/91) | Dương |
+| B-07 | P0 | So trùng biển số theo khóa chỉ gồm chữ và số (viết hoa, bỏ gạch, chấm, khoảng trắng). Migration 16 thêm `plate_key`, `active_plate_key` và chỉ mục duy nhất cho xe đang gửi. Phí gửi xe đếm mỗi biển một lần | `29A-123.45` và `29a12345` cùng đăng ký được, kể cả hai request đồng thời, nên một xe bị tính phí gửi xe hai lần (V2-thaiminh-01) | [#145](https://github.com/chantrangcong0-boop/SE_Project/pull/145) | Dương |
 
 ### 5.4. Cấu hình phí, kỳ thu và phát hành
 
@@ -225,7 +228,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 
 | Mã | Mức | Nội dung | Người làm |
 |---|---|---|---|
-| B-07 | P0 | Một biển số chỉ có một khóa so trùng (bỏ gạch, chấm, dấu cách), kèm migration `16_` | Dương |
 | C-17 | P2 | Không đưa mật khẩu vào đối số lệnh Docker | Chấn |
 | C-19 | P2 | Test sai mật khẩu không vượt 72 byte | Chấn |
 | D-14 | P2 | Bảng không vỡ ở màn hình rộng 1024 và 768 px | Hiển |
