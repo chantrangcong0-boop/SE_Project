@@ -179,17 +179,17 @@ test('an unknown send keeps its id after another receivable is paid', () => {
   const b = { ...a, apartmentCode: 'A102' }
 
   const lost = attempts.start(a, '100000')
-  attempts.finish(a, lost, new TypeError('Failed to fetch'))
+  attempts.finish(lost, new TypeError('Failed to fetch'))
   const other = attempts.start(b, '100000')
   assert.notEqual(other.clientRequestId, lost.clientRequestId)
-  attempts.finish(b, other)
+  attempts.finish(other)
   const retry = attempts.start(a, '100000')
   assert.equal(retry.clientRequestId, lost.clientRequestId)
 
   // A different amount on the same receivable is a different payment and does not erase the unknown one.
   const partial = attempts.start(a, '50000')
   assert.notEqual(partial.clientRequestId, lost.clientRequestId)
-  attempts.finish(a, partial, { status: 400 })
+  attempts.finish(partial, { status: 400 })
   assert.equal(attempts.start(a, '100000').clientRequestId, lost.clientRequestId)
 })
 
@@ -203,7 +203,29 @@ test('a send that never finishes is remembered, a confirmed or refused one is no
 
   for (const error of [undefined, { status: 409, code: 'DUPLICATE_PAYMENT_REQUEST' }, { status: 403 }]) {
     const sent = attempts.start(a, '100000')
-    attempts.finish(a, sent, error)
+    attempts.finish(sent, error)
     assert.notEqual(attempts.start(a, '100000').clientRequestId, sent.clientRequestId, JSON.stringify(error))
   }
+})
+
+const RECEIVABLE = { apartmentCode: 'A101', periodCode: '2026-10', feeCode: 'DEMO-AREA' }
+const counterIds = () => { let counter = 0; return () => `req-test-${++counter}` }
+
+test('CX-10-01: an unknown send keeps its id through a 401 and a new login', () => {
+  const attempts = createPaymentAttempts(counterIds())
+  const lost = attempts.start(RECEIVABLE, '100000', 7)
+  attempts.finish(lost, new TypeError('Failed to fetch'))
+  const expired = attempts.start(RECEIVABLE, '100000', 7)
+  attempts.finish(expired, { status: 401, code: 'UNAUTHENTICATED' })
+  assert.equal(attempts.start(RECEIVABLE, '100000', 7).clientRequestId, lost.clientRequestId)
+})
+
+test('CX-6-01: another accountant on the same tab never reuses the unknown id', () => {
+  const attempts = createPaymentAttempts(counterIds())
+  const lost = attempts.start(RECEIVABLE, '100000', 7)
+  attempts.finish(lost, new TypeError('Failed to fetch'))
+  const other = attempts.start(RECEIVABLE, '100000', 8)
+  assert.notEqual(other.clientRequestId, lost.clientRequestId)
+  attempts.finish(other)
+  assert.equal(attempts.start(RECEIVABLE, '100000', 7).clientRequestId, lost.clientRequestId)
 })

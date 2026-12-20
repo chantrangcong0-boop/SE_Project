@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { authSession } from '../../auth/authSession.js'
 import { BillingNotice } from '../BillingFields.jsx'
 import { money } from '../billingPresentation.js'
 import {
@@ -66,18 +67,18 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
     const target = receivable
     let current = null
     try {
-      current = paymentAttempts.start(target, checked.amountVndExact)
+      current = paymentAttempts.start(target, checked.amountVndExact, authSession.getSnapshot().user?.id)
       await onSubmit({
         amountVndExact: current.amountVndExact,
         paymentMethod,
         clientRequestId: current.clientRequestId,
         signal: controller.signal,
       })
-      paymentAttempts.finish(target, current)
+      paymentAttempts.finish(current)
       if (controller.signal.aborted) return
       closeDialog()
     } catch (error) {
-      if (current) paymentAttempts.finish(target, current, error)
+      if (current) paymentAttempts.finish(current, error)
       if (controller.signal.aborted) return
       // A 400 that names one of the two fields is shown under it; anything else keeps the general notice.
       if (error?.status === 400 && error.field === 'paymentMethod') setMethodProblem({ message: error.message })
