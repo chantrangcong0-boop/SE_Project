@@ -71,7 +71,7 @@ Phát hành khi còn lỗi này trả 409 `INVALID_RECEIVABLES` và không ghi k
 
 ## API cấu hình
 
-Đường dẫn bên dưới nối sau `/api/v1/billing`. BQL và Kế toán đọc được cả ba loại cấu hình. BQL ghi cấu hình trong demo, gồm sửa phạm vi kỳ đang mở trước lần phát hành đầu tiên. Phê duyệt, quyền sửa kỳ chính thức, đóng kỳ và hủy khoản đang chờ quyết định. [Ma trận và nguồn](policy-input.md#s2-permissions)
+Đường dẫn bên dưới nối sau `/api/v1/billing`. BQL và Kế toán đọc được cả ba loại cấu hình. BQL ghi cấu hình trong demo, gồm sửa phạm vi kỳ đang mở trước lần phát hành đầu tiên. BQL có thể đóng kỳ theo [quyết định Sprint 3](../sprint-3/decision-log.md). [Ma trận và nguồn](policy-input.md#s2-permissions)
 
 | Endpoint | Request mẫu và kiểm tra | Phản hồi chính |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ Phát hành khi còn lỗi này trả 409 `INVALID_RECEIVABLES` và không ghi k
 | `POST /fees/{feeId}/rates`, `PATCH /fees/{feeId}/rates/{rateId}` | `{"unitPriceVnd":7000,"effectiveFrom":"2026-10-01","effectiveTo":null}`. Giá dương, số nguyên, tối đa 12 chữ số. Khoảng nửa mở, không chồng lấn. | 201/200. Khoảng chồng lấn trả 409. Đơn giá đã phát hành khóa giá và ngày bắt đầu. Ngày kết thúc mới phải sau ngày áp giá gần nhất, nếu không trả `409 RATE_ALREADY_USED`. |
 | `GET /periods`, `GET /periods/{periodId}` | Bearer | 200, mảng hoặc đối tượng kỳ kèm `scopeVersion`. Danh sách chưa có kỳ trả `[]`. |
 | `POST /periods` | `{"periodCode":"2027-01","startsOn":"2027-01-01","endsBefore":"2027-02-01","fees":[{"feeTypeId":1,"apartmentIds":[101]}]}` | 201, kỳ `OPEN`. Kỳ phải khớp tháng được chọn. Mỗi phí đang hoạt động và có tập căn không rỗng. Tháng trùng trả 409. |
-| `PATCH /periods/{periodId}/scope` | BQL gửi `scopeVersion` nhận từ GET và toàn bộ `fees` theo định dạng tạo kỳ. | 200, kỳ với phạm vi đã cập nhật. Kỳ đã đóng hoặc đã phát hành bất kỳ khoản nào trả `409 PERIOD_SCOPE_LOCKED`. Phạm vi vừa được người khác cập nhật trả `409 PERIOD_SCOPE_CHANGED`. |
+| `PATCH /periods/{periodId}/scope` | BQL gửi `scopeVersion` nhận từ GET và toàn bộ `fees` theo định dạng tạo kỳ. | 200, kỳ với phạm vi đã cập nhật. Kỳ đã đóng trả `409 PERIOD_CLOSED`. Kỳ đang mở đã phát hành bất kỳ khoản nào trả `409 PERIOD_SCOPE_LOCKED`. Phạm vi vừa được người khác cập nhật trả `409 PERIOD_SCOPE_CHANGED`. |
 
 Ví dụ một kỳ để UI nạp lựa chọn:
 

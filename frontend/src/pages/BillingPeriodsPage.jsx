@@ -60,7 +60,7 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
   const canSubmit = assignments.size > 0 && [...assignments].every(([feeId, targets]) =>
     targets.length > 0 && availableFees.some((fee) => fee.id === feeId && fee.active))
     && !!apartments.data?.length && !apartments.error && !fees.error && !apartments.loading && !fees.loading
-  const reloadRequired = ['PERIOD_SCOPE_LOCKED', 'PERIOD_SCOPE_CHANGED'].includes(error?.code)
+  const reloadRequired = ['PERIOD_CLOSED', 'PERIOD_SCOPE_LOCKED', 'PERIOD_SCOPE_CHANGED'].includes(error?.code)
 
   function setTargets(feeId, targets) {
     setAssignments((current) => {
