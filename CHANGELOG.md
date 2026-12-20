@@ -163,6 +163,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | Mã | Mức | Đã sửa | Vì sao (lỗi ở v1) | PR | Người làm |
 |---|---|---|---|---|---|
 | C-01 | P1 | Sửa test trình duyệt HT3.05 ghi cứng ngày; CI chạy cho PR và push vào `release/**` | CI trên `cf37e28` đỏ vì test ghi cứng ngày 2026-12-12, và nhánh ngoài `main` không có CI (V6-congminh-04) | [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) | Hiển |
+| E-32 | P2 | Đối chiếu US-10 và US-11 với phạm vi và kết quả kiểm thử thực tế | Tài liệu Sprint 1 vừa ghi chưa có luồng ghi, vừa ghi đạt toàn bộ (CX-16-03) | [#138](https://github.com/chantrangcong0-boop/SE_Project/pull/138) | Tiến Nam |
 | C-07 | P1 | `scripts/verify-local.mjs` khớp dữ liệu demo, thêm chế độ `--ht3-demo-data` | Script kiểm tra trên Windows báo FAIL với dữ liệu demo hợp lệ (V6-chan-01) | [#70](https://github.com/chantrangcong0-boop/SE_Project/pull/70) | Công Minh |
 | C-08 | P1 | README hướng dẫn cài đủ migration, vai trò, tài khoản demo và quyền MySQL runtime | Làm theo hướng dẫn cũ không dựng được CSDL chạy app (V6-chan-02, V6-chan-03) | [#66](https://github.com/chantrangcong0-boop/SE_Project/pull/66) | Công Minh |
 | C-09 | P1 | Seed 14 chỉ bổ sung hồ sơ mẫu, không ghi đè hồ sơ nhập tay | Nạp lại seed điền đè thông tin mẫu vào hồ sơ cư dân người dùng đã nhập (V6-congminh-03) | [#69](https://github.com/chantrangcong0-boop/SE_Project/pull/69) | Công Minh |
