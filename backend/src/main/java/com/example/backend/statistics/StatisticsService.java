@@ -1,6 +1,5 @@
 package com.example.backend.statistics;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Period;
@@ -12,8 +11,6 @@ import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 /** HT3.15: số liệu tổng hợp cho trang thống kê (nhân khẩu, phương tiện, thu phí, đóng góp). */
 @Service
@@ -70,7 +67,8 @@ public class StatisticsService {
                           AND NOT EXISTS (SELECT 1 FROM payment_voids v WHERE v.payment_id = x.id)) AS paid
                 FROM billing_periods p ORDER BY p.starts_on DESC, p.id DESC
                 """, (rs, row) -> new PeriodCollection(rs.getLong("id"), rs.getString("period_code"),
-                rs.getString("status"), rs.getLong("receivables"), rs.getBigDecimal("due"), rs.getBigDecimal("paid")));
+                rs.getString("status"), rs.getLong("receivables"), rs.getBigDecimal("due").toPlainString(),
+                rs.getBigDecimal("paid").toPlainString()));
 
         List<CampaignTotal> donations = jdbc.query("""
                 SELECT c.id, c.code, c.name, c.status, COUNT(d.id) AS donations,
@@ -78,7 +76,7 @@ public class StatisticsService {
                 FROM donation_campaigns c LEFT JOIN donations d ON d.campaign_id = c.id
                 GROUP BY c.id, c.code, c.name, c.status, c.starts_on ORDER BY c.starts_on DESC, c.id DESC
                 """, (rs, row) -> new CampaignTotal(rs.getLong("id"), rs.getString("code"), rs.getString("name"),
-                rs.getString("status"), rs.getLong("donations"), rs.getBigDecimal("total")));
+                rs.getString("status"), rs.getLong("donations"), rs.getBigDecimal("total").toPlainString()));
 
         return new Overview(today, apartments, occupied, residents, gender, ages, registrations, vehicles,
                 periods, donations);
@@ -103,17 +101,8 @@ public class StatisticsService {
                            List<PeriodCollection> collection, List<CampaignTotal> donations) { }
 
     public record PeriodCollection(long periodId, String periodCode, String status, long receivableCount,
-                                   BigDecimal due, BigDecimal paid) {
-        @JsonProperty("dueVndExact")
-        public String dueVndExact() { return due.toPlainString(); }
-
-        @JsonProperty("paidVndExact")
-        public String paidVndExact() { return paid.toPlainString(); }
-    }
+                                   String dueVndExact, String paidVndExact) { }
 
     public record CampaignTotal(long campaignId, String code, String name, String status, long donationCount,
-                                BigDecimal total) {
-        @JsonProperty("totalVndExact")
-        public String totalVndExact() { return total.toPlainString(); }
-    }
+                                String totalVndExact) { }
 }
