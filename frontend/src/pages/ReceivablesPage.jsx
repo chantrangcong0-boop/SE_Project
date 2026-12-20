@@ -33,8 +33,10 @@ function ReceivablesList({ resource, balances, code, role, onRefreshPeriod, refr
   useEffect(() => { if (recordedNotice) noticeBox.current?.focus() }, [recordedNotice])
   useEffect(() => { if (history) historyBox.current?.focus() }, [history])
 
-  // Balances and history describe the same payments, so they are always re-read together.
+  // Balances and history describe the same payments, so they are always re-read together. A message with the old
+  // amount still owed would contradict what comes back, so it goes too.
   function reloadPayments() {
+    setRecordedNotice('')
     balances.reload()
     setHistoryKey((key) => key + 1)
   }
@@ -65,7 +67,7 @@ function ReceivablesList({ resource, balances, code, role, onRefreshPeriod, refr
           disabled={refreshing || resource.loading || balances.loading}>Tải lại</button>
       </div>
       {recordedNotice && <div ref={noticeBox} tabIndex={-1}><BillingNotice>{recordedNotice}</BillingNotice></div>}
-      {balances.error && <BillingNotice error={balances.error} onRetry={balances.reload}>
+      {balances.error && <BillingNotice error={balances.error} onRetry={reloadPayments}>
         Chưa tải được số đã thu và số còn nợ, nên chưa thể ghi thu.
       </BillingNotice>}
       <DataState resource={resource} loading="Đang tải khoản phải thu…" empty="Kỳ này chưa có khoản phải thu.">{(rows) => {
@@ -130,7 +132,7 @@ function ReceivablesList({ resource, balances, code, role, onRefreshPeriod, refr
         </div>
         <PaymentHistoryPanel key={history.id} receivableId={history.id} refreshKey={historyKey}
           onSelectPayment={setReceiptId} canVoid={canRecord}
-          onPaymentsChanged={() => { setRecordedNotice(''); reloadPayments() }} />
+          onPaymentsChanged={reloadPayments} />
       </div>}
       <ReceiptModal paymentId={receiptId} open={receiptId !== null} onClose={() => setReceiptId(null)} />
       {canRecord && <PaymentFormDialog receivable={current ? paymentReceivable(current) : null} open={!!selected}

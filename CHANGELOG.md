@@ -81,6 +81,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 - Lần ghi thu hoặc đóng góp chưa rõ kết quả giữ mã yêu cầu qua lần hết phiên và đăng nhập lại; mỗi tài khoản có mã riêng (E-02, E-03).
 - Còn chỉ số điện nước chưa lưu thì không phát hành được (E-11).
 - In phiếu thu đọc lại biên nhận từ server trước, phiếu đã hủy luôn có dấu hủy (E-07).
+- Bấm Tải lại ở trang khoản thu hoặc trong lịch sử đọc lại cả số còn nợ lẫn lịch sử, và bỏ thông báo ghi thu cũ (E-13).
 - Nút Xuất PDF và phím tắt in đọc lại báo cáo theo bộ lọc đã áp dụng; tải lỗi thì không in. In từ menu trình duyệt chỉ hiện hướng dẫn dùng nút Xuất PDF (E-08).
 - Tải lại báo cáo cập nhật cả danh sách loại phí của kỳ (E-15). Tìm nhanh tải lại công nợ và cập nhật danh sách căn hộ khi quay lại (E-14).
 
@@ -156,6 +157,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | A-11 | P2 | Cập nhật `receipt-contract.md`, `payment-api.md` cho hủy lần thu | Tài liệu ghi "không hủy" và thiếu các trường hủy trong khi code đã có chức năng hủy (V4-huan-04) | [#80](https://github.com/chantrangcong0-boop/SE_Project/pull/80) | Huấn |
 | A-12 | P2 | Form ghi thu nhận dạng `190.000`, dùng chung hàm của A-01 | Mỗi form tiền nhận một kiểu viết khác nhau (QĐ-V2-02) | [#106](https://github.com/chantrangcong0-boop/SE_Project/pull/106) | Huấn |
 | E-02 | P1 | Lần ghi thu chưa rõ kết quả giữ mã qua 401 và đăng nhập lại; mỗi người dùng có mã riêng | Lần thử lại sau khi hết phiên sinh mã mới, có thể thu trùng; đổi Kế toán trên cùng tab dùng lại mã cũ (CX-10-01, CX-6-01) | [#115](https://github.com/chantrangcong0-boop/SE_Project/pull/115) | Huấn |
+| E-13 | P2 | “Tải lại” ở trang khoản thu và trong lịch sử đọc lại cả số còn nợ lẫn lịch sử, và bỏ thông báo ghi thu cũ | Sau khi người khác hủy lần thu, thông báo vẫn ghi số còn nợ cũ, và bảng không khớp lịch sử vừa tải (CX-3-02, CX-13-01) | [#140](https://github.com/chantrangcong0-boop/SE_Project/pull/140) | Huấn |
 | E-03 | P1 | Giữ mã yêu cầu đóng góp theo từng tài khoản trong cùng tab, kể cả khi gặp 401 rồi đăng nhập lại | Mất mã sau 401 có thể ghi trùng khoản đã lưu (CX-10-01). Đổi Kế toán có thể dùng nhầm mã của người trước và bỏ sót khoản mới (CX-6-01) | [#119](https://github.com/chantrangcong0-boop/SE_Project/pull/119) | Huy |
 | E-07 | P1 | Đọc lại biên nhận từ server trước khi in; đọc lỗi thì không in | Phiếu đã bị hủy ở phiên khác vẫn in ra không có dấu hủy (CX-8-01) | [#116](https://github.com/chantrangcong0-boop/SE_Project/pull/116) | Huấn |
 | E-26 | P2 | Hộp ghi thu và biên nhận giữ nguyên khoảng trắng trong mã căn và xuống dòng khi mã dài | Hai mã khác nhau ở số khoảng trắng hiện giống hệt nhau, mã dài tràn khỏi hộp (CX-4-03) | [#142](https://github.com/chantrangcong0-boop/SE_Project/pull/142) | Huấn |
@@ -229,7 +231,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-06 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho cư dân và chuyển đi | CX-1-01, CX-7-04 | Thái Minh |
 | E-10 | P1 | Cảnh báo đóng kỳ nêu đúng loại phí chưa phát hành | CX-5-03 | Công Minh |
 | E-12 | P2 | Chi tiết quỹ lấy tổng cùng lúc với danh sách | CX-3-01 | Huy |
-| E-13 | P2 | Thông báo còn nợ khớp lịch sử sau khi tải lại | CX-3-02, CX-13-01 | Huấn |
 | E-17 | P2 | Kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 | Dương |
 | E-18 | P2 | Tạo và tìm mã căn dùng cùng cách chuẩn hóa Unicode | CX-4-05, CX-10-03 | Dương |
 | E-19 | P2 | Form xe lấy ngày lúc bấm, tách lỗi hai form, không báo "0 xe" khi tải lỗi | CX-16-01, CX-16-02, CX-7-05 | Dương |
