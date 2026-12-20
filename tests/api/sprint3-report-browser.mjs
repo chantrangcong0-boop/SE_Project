@@ -219,6 +219,21 @@ try {
   assert.equal((await refreshed).status(), 200)
   await expectTotals(mobile, ['1.047.500 đ', '421.000 đ', '626.500 đ'])
   assert.equal(await mobile.getByText(/Số liệu báo cáo đã thay đổi/).count(), 0)
+  // E-08: a second collection must reach the DOM before the print dialog opens.
+  await collect(areaOctober, '1000')
+  await mobile.evaluate(() => {
+    window.printedTotals = []
+    window.print = () => window.printedTotals.push(
+      [...document.querySelectorAll('.report-printable .billing-summary:first-of-type dd')].map(el => el.textContent))
+  })
+  const pdf = mobile.getByRole('button', { name: 'Xuất PDF' })
+  await pdf.click()
+  await mobile.waitForFunction(() => window.printedTotals.length === 1)
+  assert.deepEqual(await mobile.evaluate(() => window.printedTotals[0]), ['1.047.500 đ', '422.000 đ', '625.500 đ'])
+  await mobile.route('**/api/v1' + reportPath, route => route.abort(), { times: 1 })
+  await pdf.click()
+  await mobile.getByRole('alert').waitFor()
+  assert.equal(await mobile.evaluate(() => window.printedTotals.length), 1)
   console.log('PASS TC-S3-22 | concurrent payment blocks stale CSV, reload displays updated totals')
 } finally {
   await browser.close()

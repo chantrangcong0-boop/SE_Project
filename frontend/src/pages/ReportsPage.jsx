@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { billingRoutes, useBillingData, useBillingSave } from '../api/billingApi.js'
 import { fetchPeriodCsv, periodReportRoute } from '../api/reportApi.js'
@@ -24,20 +24,66 @@ function downloadCsv(blob, periodCode) {
 function ReportResults({ periodId, filters, dirty }) {
   const report = useBillingData(periodReportRoute(periodId, filters))
   const exported = useBillingSave()
+  const printRequested = useRef(false)
+  const printing = useRef(false)
   const [printedAt, setPrintedAt] = useState(null)
+  const [nativePrint, setNativePrint] = useState(false)
+  const pdfButton = useRef(null)
 
-  // Xuất PDF: mở hộp thoại in, người dùng chọn "Lưu dưới dạng PDF". Chỉ phần báo cáo được in (App.css, @media print).
   function exportPdf() {
-    const previousTitle = document.title
-    flushSync(() => setPrintedAt(new Date()))
-    document.title = reportPdfName(report.data.periodCode)
-    window.addEventListener('afterprint', () => { document.title = previousTitle }, { once: true })
-    window.print()
+    exported.clearError()
+    printRequested.current = true
+    setPrintedAt(new Date())
+    report.reload()
   }
+
+  useEffect(() => {
+    function shortcut(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') {
+        event.preventDefault()
+        if (!document.querySelector('dialog[open]')) pdfButton.current?.click()
+      }
+    }
+    // The browser menu cannot wait for an asynchronous read. Never print a cached balance.
+    function beforePrint() {
+      if (!printing.current) flushSync(() => setNativePrint(true))
+    }
+    function afterPrint() {
+      setNativePrint(false)
+    }
+    window.addEventListener('keydown', shortcut)
+    window.addEventListener('beforeprint', beforePrint)
+    window.addEventListener('afterprint', afterPrint)
+    return () => {
+      window.removeEventListener('keydown', shortcut)
+      window.removeEventListener('beforeprint', beforePrint)
+      window.removeEventListener('afterprint', afterPrint)
+    }
+  }, [])
+
+  // useBillingData only exposes the validated response for the current request.
+  useEffect(() => {
+    if (!printRequested.current || report.loading) return
+    printRequested.current = false
+    if (!report.data || dirty) return
+    const previousTitle = document.title
+    document.title = reportPdfName(report.data.periodCode)
+    printing.current = true
+    try {
+      window.print()
+    } finally {
+      printing.current = false
+      document.title = previousTitle
+    }
+  }, [report.loading, report.data, dirty])
 
   function exportCsv() {
     exported.save((signal) => fetchPeriodCsv(periodId, filters, report.data.csvVersion, signal),
       (blob) => downloadCsv(blob, report.data.periodCode))
+  }
+
+  if (nativePrint) {
+    return <p className="report-printable">Hãy dùng nút Xuất PDF để tải số liệu mới nhất trước khi in.</p>
   }
 
   return (
@@ -61,7 +107,7 @@ function ReportResults({ periodId, filters, dirty }) {
             disabled={dirty || !report.data || exported.saving}>
             {exported.saving ? 'Đang xuất CSV…' : 'Xuất CSV'}
           </button>
-          <button className="button button--primary" type="button" onClick={exportPdf}
+          <button className="button button--primary" type="button" ref={pdfButton} onClick={exportPdf}
             disabled={dirty || !report.data || exported.saving}>
             Xuất PDF
           </button>
