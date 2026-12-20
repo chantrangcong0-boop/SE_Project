@@ -151,7 +151,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | C-10 | P2 | Script probe Sprint 3 dựng đúng schema hiện tại | Probe dựng CSDL thiếu migration 10, 12 và 13 nên không khớp schema hiện tại (V6-chan-05, V6-congminh-06) | [#73](https://github.com/chantrangcong0-boop/SE_Project/pull/73) | Công Minh |
 | C-11 | P2 | SQL đối soát mẫu loại lần thu đã hủy | SQL mẫu cộng cả lần thu đã hủy vào số đã thu (V6-chan-09) | [#74](https://github.com/chantrangcong0-boop/SE_Project/pull/74) | Công Minh |
 | C-12 | P2 | SDD và SRS mô tả đúng cách khóa, trạng thái công nợ và kiểu lưu tiền `DECIMAL` | Tài liệu ghi tiền lưu `BIGINT` và cách khóa khác với code (V6-chan-11) | [#72](https://github.com/chantrangcong0-boop/SE_Project/pull/72) | Công Minh |
-| — | P2 | README và `agent.team/rules/database.md` liệt kê migration 15 trong thứ tự cài | Hướng dẫn cài thủ công dừng ở migration 13, làm theo sẽ thiếu cột 500 ký tự của B-01 (phát hiện khi soạn CHANGELOG) | PR_LINK | Hiển |
+| — | P2 | README và `agent.team/rules/database.md` liệt kê migration 15 trong thứ tự cài | Hướng dẫn cài thủ công dừng ở migration 13, làm theo sẽ thiếu cột 500 ký tự của B-01 (phát hiện khi soạn CHANGELOG) | [#111](https://github.com/chantrangcong0-boop/SE_Project/pull/111) | Hiển |
 
 ## 6. Chưa làm và giới hạn đã biết
 
