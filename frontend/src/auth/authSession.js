@@ -12,9 +12,9 @@ export function createAuthSession(client) {
     snapshot = next
     listeners.forEach((listener) => listener())
   }
-  function expire() {
+  function expire(notice = 'Phiên đăng nhập đã hết hạn hoặc không còn hợp lệ. Vui lòng đăng nhập lại.') {
     revision += 1
-    publish({ status: 'anonymous', user: null, notice: 'Phiên đăng nhập đã hết hạn hoặc không còn hợp lệ. Vui lòng đăng nhập lại.' })
+    publish({ status: 'anonymous', user: null, notice })
   }
   function checkSession() {
     if (snapshot.status === 'authenticated' && !client.currentUser()) expire()
@@ -26,6 +26,12 @@ export function createAuthSession(client) {
       return () => listeners.delete(listener)
     },
     checkSession,
+    passwordChanged(sessionAtSubmit) {
+      if (snapshot !== sessionAtSubmit || snapshot.status !== 'authenticated') return
+      // The server has already revoked all sessions, including this one.
+      client.clearSession()
+      expire('Đã đổi mật khẩu và thu hồi các phiên cũ. Vui lòng đăng nhập lại bằng mật khẩu mới.')
+    },
     async login(username, password) {
       const attempt = ++revision
       publish({ status: 'authenticating', user: null, notice: '' })
