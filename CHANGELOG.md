@@ -49,7 +49,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 
 **CSDL:** chạy thêm migration `database/15_v2_resident_event_detail.sql` sau 13. Migration này nới cột `resident_events.detail` lên 500 ký tự (B-01), chạy lại an toàn.
 - `scripts/start-local.ps1` và `scripts/provision-docker-demo.sh` đã tự chạy file này.
-- Hướng dẫn cài thủ công ở mục 5 của `README.md` chưa liệt kê file 15, nên phải chạy tay.
+- Hướng dẫn cài thủ công ở mục 5 của `README.md` và bảng thứ tự trong `agent.team/rules/database.md` đã có file 15.
 
 **API thay đổi:**
 - `GET` cư dân trả `idNumber` chỉ gồm 4 số cuối (B-04).
@@ -151,6 +151,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | C-10 | P2 | Script probe Sprint 3 dựng đúng schema hiện tại | Probe dựng CSDL thiếu migration 10, 12 và 13 nên không khớp schema hiện tại (V6-chan-05, V6-congminh-06) | [#73](https://github.com/chantrangcong0-boop/SE_Project/pull/73) | Công Minh |
 | C-11 | P2 | SQL đối soát mẫu loại lần thu đã hủy | SQL mẫu cộng cả lần thu đã hủy vào số đã thu (V6-chan-09) | [#74](https://github.com/chantrangcong0-boop/SE_Project/pull/74) | Công Minh |
 | C-12 | P2 | SDD và SRS mô tả đúng cách khóa, trạng thái công nợ và kiểu lưu tiền `DECIMAL` | Tài liệu ghi tiền lưu `BIGINT` và cách khóa khác với code (V6-chan-11) | [#72](https://github.com/chantrangcong0-boop/SE_Project/pull/72) | Công Minh |
+| — | P2 | README và `agent.team/rules/database.md` liệt kê migration 15 trong thứ tự cài | Hướng dẫn cài thủ công dừng ở migration 13, làm theo sẽ thiếu cột 500 ký tự của B-01 (phát hiện khi soạn CHANGELOG) | [#111](https://github.com/chantrangcong0-boop/SE_Project/pull/111) | Hiển |
 
 ## 6. Chưa làm và giới hạn đã biết
 
@@ -169,7 +170,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 **Giới hạn đã biết:**
 - **Hai người cùng sửa một bản ghi thì người lưu sau thắng.** Server chưa kiểm phiên bản dữ liệu ở các thao tác sửa (căn hộ, cư dân, phí, đơn giá, phạm vi kỳ, tài khoản). Nhóm đang cân nhắc thêm kiểm tra phiên bản và trả 409 khi dữ liệu đã đổi.
 - **Có thêm phát hiện chưa xử lý.** Đợt kiểm thử tự động sau review ghi nhận thêm khoảng 40 phát hiện (mã `CX-…`), đang được phân loại và sẽ thành việc mới.
-- **README thiếu migration 15.** Mục cài thủ công chưa liệt kê file 15, xem [mục 4](#4-thay-đổi-cần-biết-khi-nâng-cấp-từ-v1).
 
 ## 7. Cách cập nhật file này
 
