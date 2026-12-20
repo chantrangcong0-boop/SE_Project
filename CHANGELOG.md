@@ -4,22 +4,22 @@ File này ghi lại bản 2.0 đã sửa những gì so với bản 1.0 và vì 
 
 - **Bản 1.0** là commit `cf37e28` trên nhánh `main`. Nhánh `main` giữ nguyên làm bản nộp v1, không sửa thêm.
 - **Bản 2.0** được phát triển trên nhánh `release/v2.0`. Mọi thay đổi đi qua pull request, có test và CI.
-- Số liệu tính đến 20/12/2026, gồm các PR đã merge tới [#147](https://github.com/chantrangcong0-boop/SE_Project/pull/147). Bản 2.0 chưa chốt.
+- Số liệu tính đến 20/12/2026, gồm các PR đã merge tới [#151](https://github.com/chantrangcong0-boop/SE_Project/pull/151), trừ [#148](https://github.com/chantrangcong0-boop/SE_Project/pull/148) (C-17) và [#149](https://github.com/chantrangcong0-boop/SE_Project/pull/149) (C-19) chưa được ghi vào file này. Bản 2.0 chưa chốt.
 
 ## 1. Tóm tắt
 
-Đã merge **82 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#154](https://github.com/chantrangcong0-boop/SE_Project/pull/154): 56 việc từ đợt review chéo (mã `A`–`D`) và 26 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
+Đã merge **83 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#154](https://github.com/chantrangcong0-boop/SE_Project/pull/154): 57 việc từ đợt review chéo (mã `A`–`D`) và 26 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
 
 | Mức | Số việc | Ý nghĩa |
 |---|---|---|
 | P0 | 3 | Chặn demo, hỏng dữ liệu, sai tiền, lộ dữ liệu hoặc sai phân quyền |
 | P1 | 17 | Chức năng chính chạy sai |
-| P2 | 42 | Ca biên, thông báo sai, tài liệu lệch code |
+| P2 | 43 | Ca biên, thông báo sai, tài liệu lệch code |
 | P3 | 17 | Lỗi nhỏ về giao diện hoặc hiển thị |
 | Test | 2 | Bổ sung test, không sửa hành vi |
 | Gợi ý | 1 | Cải thiện trải nghiệm do người review đề xuất |
 
-Còn 3 việc của đợt review chéo và 6 việc của đợt kiểm thử tự động chưa merge, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết).
+Còn 2 việc của đợt review chéo và 6 việc của đợt kiểm thử tự động chưa merge, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết).
 
 ## 2. Vì sao có bản 2.0
 
@@ -203,6 +203,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | Mã | Mức | Đã sửa | Vì sao (lỗi ở v1) | PR | Người làm |
 |---|---|---|---|---|---|
 | D-10 | P3 | Mỗi trang có khung bắt lỗi riêng, giữ menu và cho thử lại | Một trang lỗi hiển thị làm hỏng cả ứng dụng, mất luôn menu điều hướng (V5-hien-08) | [#99](https://github.com/chantrangcong0-boop/SE_Project/pull/99) | Tiến Nam |
+| D-14 | P2 | Bảng thu phí giữ nguyên từng từ (mã, ngày, số tiền) và cuộn ngang trong khung khi không đủ chỗ ở mọi kích thước màn hình; danh sách phạm vi kỳ và khối chi tiết phát hành có chiều rộng tối thiểu | `overflow-wrap: anywhere` cho phép cột co còn một ký tự: ở 1024 và 768 px cột "Dữ liệu lúc phát hành" chỉ còn 37–73 px, chữ bị bẻ từng ký tự và dòng cao 112–361 px; ngày và mã kỳ ở bảng Kỳ thu bị bẻ đôi (V7-02) | [#151](https://github.com/chantrangcong0-boop/SE_Project/pull/151) | Hiển |
 | E-14 | P2 | Làm mới công nợ và danh sách khi tìm nhanh căn hộ | Tìm lại cùng căn vẫn thấy số nợ cũ, quay về danh sách có thể thiếu căn vừa tìm (CX-4-01, CX-4-04) | [#126](https://github.com/chantrangcong0-boop/SE_Project/pull/126) | Tiến Nam |
 
 ### 5.8. CSDL, script, CI và tài liệu
@@ -234,7 +235,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 |---|---|---|---|
 | C-17 | P2 | Không đưa mật khẩu vào đối số lệnh Docker | Chấn |
 | C-19 | P2 | Test sai mật khẩu không vượt 72 byte | Chấn |
-| D-14 | P2 | Bảng không vỡ ở màn hình rộng 1024 và 768 px | Hiển |
 
 **Đợt kiểm thử tự động, chưa merge:**
 

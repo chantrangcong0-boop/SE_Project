@@ -21,7 +21,7 @@ function AccountForm({ editor, busy, error, onSave, onCancel }) {
       <fieldset disabled={busy} className="billing-grid">
         {!editor.user && <>
           <Field label="Tên đăng nhập" name="username" error={error}>{props =>
-            <input {...props} ref={firstField} required maxLength={64} autoComplete="off" />}</Field>
+            <input {...props} ref={firstField} required autoComplete="off" />}</Field>
           <Field label="Vai trò" name="role" error={error}>{props =>
             <select {...props} defaultValue="ACCOUNTANT"><option value="ACCOUNTANT">Kế toán</option><option value="BQL">Ban quản lý</option></select>}</Field>
         </>}

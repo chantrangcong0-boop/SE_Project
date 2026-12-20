@@ -224,7 +224,18 @@
 .apartment-sort { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .apartment-sort select { min-height: 36px; max-width: 100%; color: var(--text); background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
-.billing-table :is(th, td) { overflow-wrap: anywhere; }
+/* D-14 (V7-02): keep every word whole. `anywhere` let a column shrink to one character, so codes, dates and
+   amounts broke letter by letter at 1024 and 768 px. `break-word` keeps each column at least as wide as its
+   longest word; a table that does not fit then scrolls inside its .table-scroll region. */
+.billing-table :is(th, td) { overflow-wrap: break-word; }
+/* Row headers are codes (period, apartment): a break after their hyphen would split them too. */
+.billing-table tbody th { white-space: nowrap; }
+/* A long scope list wraps inside a readable column instead of being squeezed to one code per line. */
+.billing-table :is(.billing-list, .billing-detail) { min-width: 260px; }
+.billing-table .button { white-space: nowrap; }
+.billing-table { min-width: 480px; }
+.billing-table--payments { min-width: 860px; }
+.billing-table--history { min-width: 640px; }
 
 @media (max-width: 1150px) {
   .app-shell { --sidebar-width: 190px; }
@@ -281,9 +292,7 @@
 }
 
 @media (max-width: 620px) {
-  .billing-table { display: table; min-width: 480px; }
-  .billing-table--payments { min-width: 860px; }
-  .billing-table--history { min-width: 640px; }
+  .billing-table { display: table; }
   .billing-table tbody { display: table-row-group; padding: 0; }
   .billing-table thead { display: table-header-group; position: static; width: auto; height: auto; clip-path: none; }
   .billing-table tbody tr, .billing-table thead tr { display: table-row; margin: 0; padding: 0; border: 0; width: auto; }

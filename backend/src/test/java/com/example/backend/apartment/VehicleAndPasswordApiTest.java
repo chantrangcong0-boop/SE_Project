@@ -105,11 +105,26 @@ class VehicleAndPasswordApiTest {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("plateNumber"));
         write(post("/api/v1/apartments/101/vehicles"), "{\"vehicleType\":\"CAR\",\"plateNumber\":\"ABC\"}", 1)
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("plateNumber"));
+        // E-04 / CX-7-03: phần số không được chỉ chứa dấu chấm.
+        write(post("/api/v1/apartments/101/vehicles"),
+                "{\"vehicleType\":\"CAR\",\"plateNumber\":\"30K-.....\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.field").value("plateNumber"));
+
+        write(post("/api/v1/apartments/101/vehicles"),
+                "{\"vehicleType\":\"CAR\",\"plateNumber\":\"30K-....\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("plateNumber"));
+
+        write(post("/api/v1/apartments/101/vehicles"),
+                "{\"vehicleType\":\"CAR\",\"plateNumber\":\"30K-..1..\"}", 1)
+                .andExpect(status().isCreated());
         write(post("/api/v1/apartments/101/vehicles"), "{\"vehicleType\":\"CAR\",\"plateNumber\":\"30K-123.45\"}", 2)
                 .andExpect(status().isForbidden());
         write(post("/api/v1/apartments/999/vehicles"), "{\"vehicleType\":\"CAR\",\"plateNumber\":\"30K-123.45\"}", 1)
                 .andExpect(status().isNotFound());
-        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM vehicles", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM vehicles", Integer.class));
     }
 
     @Test

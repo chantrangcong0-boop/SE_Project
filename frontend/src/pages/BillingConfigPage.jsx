@@ -61,7 +61,7 @@ function FeeForm({ fee, onSaved, onCancel, onReloaded }) {
       <h3>{fee ? `Sửa loại phí ${fee.code}` : 'Thêm loại phí'}</h3>
       <fieldset disabled={saving} className="billing-grid">
         <Field label="Mã phí" name="code" error={error}>{(props) =>
-          <input {...props} ref={fee ? undefined : firstField} defaultValue={fee?.code} readOnly={!!fee} maxLength={32} required />}</Field>
+          <input {...props} ref={fee ? undefined : firstField} defaultValue={fee?.code} readOnly={!!fee} required />}</Field>
         <Field label="Tên loại phí" name="name" error={error}>{(props) =>
           <input {...props} ref={fee ? firstField : undefined} defaultValue={fee?.name} maxLength={120} required />}</Field>
         <Field label="Cách tính" name="calculationMethod" error={error}>{(props) =>
