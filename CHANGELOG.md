@@ -65,6 +65,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 
 **Hiển thị:**
 - Nhãn công nợ đổi thành "Chưa thu", "Thu một phần", "Đã thu đủ" trên màn hình, PDF và CSV (D-02).
+- Nút Xuất PDF và phím tắt in đọc lại báo cáo theo bộ lọc đã áp dụng. Nếu tải lỗi, ứng dụng không in. (E-08)
 - Giờ thu, giờ hủy, giờ đóng góp và ngày lập PDF hiện theo giờ Việt Nam thay vì UTC (D-05, D-06).
 
 ## 5. Chi tiết từng thay đổi
@@ -138,6 +139,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | D-04 | P3 | Làm tròn tỷ lệ đã thu đến 0,1% | Tỷ lệ bị cắt bỏ phần lẻ thay vì làm tròn (V5-hien-03) | [#95](https://github.com/chantrangcong0-boop/SE_Project/pull/95) | Tiến Nam |
 | D-05 | P3 | Giờ thu, hủy và đóng góp hiện theo giờ Việt Nam | Hiện giờ UTC, lệch 7 giờ và có thể sai ngày (V5-hien-05) | [#96](https://github.com/chantrangcong0-boop/SE_Project/pull/96) | Tiến Nam |
 | D-06 | P3 | "Ngày lập" trên PDF theo giờ Việt Nam | Ngày lập phụ thuộc múi giờ của máy in (V5-hien-06) | [#98](https://github.com/chantrangcong0-boop/SE_Project/pull/98) | Tiến Nam |
+| E-08 | P1 | Đọc lại báo cáo trước khi in hoặc xuất PDF | Bản in có thể dùng số liệu cũ sau khi người khác ghi thu (CX-8-02) | [#124](https://github.com/chantrangcong0-boop/SE_Project/pull/124) | Tiến Nam |
 | D-07 | P3 | Bản in giữ viền dưới dòng cuối của bảng | Dòng cuối mất viền khi in (V5-hien-07) | [#97](https://github.com/chantrangcong0-boop/SE_Project/pull/97) | Tiến Nam |
 | D-08 | P3 | In khổ A5 vẫn giữ dạng bảng | Khổ A5 hẹp nên bản in chuyển sang dạng thẻ của giao diện điện thoại (V5-tiennam-05) | [#103](https://github.com/chantrangcong0-boop/SE_Project/pull/103) | Tiến Nam |
 | D-09 | P3 | Cảnh báo xuất CSV cũ tự xóa khi tải lại và không lọt vào bản in | Cảnh báo cũ vẫn còn sau khi tải lại và xuất hiện trên PDF (V5-tiennam-03) | [#104](https://github.com/chantrangcong0-boop/SE_Project/pull/104) | Tiến Nam |
