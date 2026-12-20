@@ -44,11 +44,11 @@ test('the form receives exactly the fields it shows', () => {
 })
 
 test('status text follows the balance, and says so when there is none', () => {
-  assert.equal(paymentStatusText(balance('0', '490000', 'UNPAID'), false), 'Chưa thanh toán')
-  assert.equal(paymentStatusText(balance('300000', '190000', 'PARTIALLY_PAID'), false), 'Thanh toán một phần')
-  assert.equal(paymentStatusText(balance('490000', '0', 'PAID'), false), 'Đã thanh toán đủ')
+  assert.equal(paymentStatusText(balance('0', '490000', 'UNPAID'), false), 'Chưa thu')
+  assert.equal(paymentStatusText(balance('300000', '190000', 'PARTIALLY_PAID'), false), 'Thu một phần')
+  assert.equal(paymentStatusText(balance('490000', '0', 'PAID'), false), 'Đã thu đủ')
   assert.equal(paymentStatusText(undefined, true), 'Đang tải…')
-  // Not "Chưa thanh toán": without balances the screen cannot tell an unpaid receivable from a paid one.
+  // Not "Chưa thu": without balances the screen cannot tell an unpaid receivable from a paid one.
   assert.equal(paymentStatusText(undefined, false), 'Chưa rõ')
   assert.deepEqual(Object.keys(paymentStatusLabels), ['UNPAID', 'PARTIALLY_PAID', 'PAID'])
 })

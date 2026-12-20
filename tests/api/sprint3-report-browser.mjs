@@ -153,6 +153,8 @@ try {
   })
   await expectTotals(page, ['490.000 đ', '300.000 đ', '190.000 đ'])
   assert.equal(await rows.count(), 1)
+  assert.equal(await rows.locator('td:last-child').innerText(), 'Thu một phần')
+  assert.match(await page.locator('.report-print-head').textContent(), /Trạng thái: Thu một phần/)
   await expectCsv(page, '2026-10,A101,DEMO-AREA,490000,300000,190000,Thu một phần\r\n')
   await screenshot(page, 'TC-S3-21-22-filtered')
 
