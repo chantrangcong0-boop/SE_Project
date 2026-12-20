@@ -76,7 +76,7 @@ export function PaymentHistoryPanel({
           type="button"
           className="button button--secondary"
           disabled={loading}
-          onClick={() => setRevision(value => value + 1)}
+          onClick={refresh}
         >
           Tải lại
         </button>
