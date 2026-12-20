@@ -104,11 +104,11 @@ public class ResidentService {
                     null, "Không có thông tin cần cập nhật.");
         }
 
-        Resident resident = requireResident(residentId);
-        lockApartment(resident.getApartmentId());
+        // Chỉ đọc apartmentId dạng scalar trước khi khóa để tránh lưu bản cũ của Resident trong L1 cache.
+        long apartmentId = requireApartmentId(residentId);
+        lockApartment(apartmentId);
 
-        // Reload after acquiring the apartment lock.
-        resident = residents.findLockedById(residentId)
+        Resident resident = residents.findLockedById(residentId)
                 .orElseThrow(this::residentNotFound);
 
         RowVersion.check(resident.getVersion(), expectedVersion);
@@ -199,10 +199,10 @@ public class ResidentService {
             throw invalidMoveOutDate();
         }
 
-        Resident resident = requireResident(residentId);
-        lockApartment(resident.getApartmentId());
+        long apartmentId = requireApartmentId(residentId);
+        lockApartment(apartmentId);
 
-        resident = residents.findLockedById(residentId)
+        Resident resident = residents.findLockedById(residentId)
                 .orElseThrow(this::residentNotFound);
 
         RowVersion.check(resident.getVersion(), expectedVersion);
@@ -244,8 +244,8 @@ public class ResidentService {
                         null));
     }
 
-    private Resident requireResident(long residentId) {
-        return residents.findById(residentId)
+    private long requireApartmentId(long residentId) {
+        return residents.findApartmentIdById(residentId)
                 .orElseThrow(this::residentNotFound);
     }
 
