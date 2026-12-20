@@ -15,7 +15,7 @@ import {
 import { ReceiptModal } from '../components/payment/ReceiptModal.jsx'
 import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 
-function ReceivablesList({ resource, balances, code, role }) {
+function ReceivablesList({ resource, balances, code, role, onRefreshPeriod, refreshing }) {
   const canRecord = role === 'ACCOUNTANT'
   const [apartmentQuery, setApartmentQuery] = useState('')
   const [feeFilter, setFeeFilter] = useState('')
@@ -61,8 +61,8 @@ function ReceivablesList({ resource, balances, code, role }) {
   return (
     <section className="content-card" ref={card}>
       <div className="card-header"><div><h2>Khoản phải thu đã phát hành</h2><p>Kỳ {code}</p></div>
-        <button className="button button--secondary" type="button" onClick={() => { resource.reload(); reloadPayments() }}
-          disabled={resource.loading || balances.loading}>Tải lại</button>
+        <button className="button button--secondary" type="button" onClick={() => { onRefreshPeriod(); resource.reload(); reloadPayments() }}
+          disabled={refreshing || resource.loading || balances.loading}>Tải lại</button>
       </div>
       {recordedNotice && <div ref={noticeBox} tabIndex={-1}><BillingNotice>{recordedNotice}</BillingNotice></div>}
       {balances.error && <BillingNotice error={balances.error} onRetry={balances.reload}>
@@ -180,7 +180,8 @@ function Preview({ data, onIssue, pending }) {
 }
 
 export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelectionChange }) {
-  const periods = useBillingData(billingRoutes.periods)
+  // Keep the list mounted while refreshing the period so its filters and history are preserved.
+  const periods = useBillingData(billingRoutes.periods, { keepPrevious: true })
   const period = periods.data?.find((item) => item.id === selectedPeriodId)
   const fee = period?.fees.find((item) => item.id === selectedFeeId)
   const rows = useBillingData(period ? `${billingRoutes.receivables}?periodId=${period.id}` : null)
@@ -200,7 +201,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
   const selection = { periodId: period?.id, feeTypeId: fee?.id }
   const preview = calculation && calculation.periodId === selection.periodId
     && calculation.feeTypeId === selection.feeTypeId ? calculation : null
-  const eligible = !!(canIssue && period?.status === 'OPEN' && fee?.active && fee.targets.length && !fee.issued)
+  const eligible = !!(canIssue && !periods.loading && period?.status === 'OPEN' && fee?.active && fee.targets.length && !fee.issued)
 
   function clearSelectionResult() {
     setPreview(null)
@@ -225,6 +226,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
       } else {
         setPreview(null)
         rows.reload()
+        balances.reload()
         periods.reload()
         setNotice(`Đã phát hành ${data.length} khoản cho kỳ ${period.periodCode}.`)
       }
@@ -233,6 +235,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
       setError(failure)
       if (failure.code === 'ALREADY_ISSUED') {
         rows.reload()
+        balances.reload()
         periods.reload()
       }
       if (action === 'issue') setPreview(null)
@@ -252,7 +255,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
         <div className="card-header"><h2>Chọn kỳ và loại phí</h2></div>
         <DataState resource={periods} loading="Đang tải kỳ thu…" empty="Chưa có kỳ thu.">{(options) => (
           <div className="billing-form">
-            <fieldset className="billing-grid" disabled={!!pending}>
+            <fieldset className="billing-grid" disabled={!!pending || periods.loading}>
               <Field label="Kỳ thu" name="periodId">{(props) => <select {...props} value={period?.id ?? ''}
                 onChange={(event) => { onSelectionChange(event.target.value); clearSelectionResult() }}>
                 <option value="">Chọn kỳ thu</option>{options.map((item) => <option key={item.id} value={item.id}>
@@ -290,7 +293,8 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
         periodId={period.id} feeTypeId={fee.id} editable={eligible} onSaved={() => setPreview(null)} />}
       {preview && <Preview data={preview} pending={pending}
         onIssue={eligible ? () => dialog.current.showModal() : null} />}
-      {period && <ReceivablesList key={period.id} resource={rows} balances={balances} code={period.periodCode} role={role} />}
+      {period && <ReceivablesList key={period.id} resource={rows} balances={balances} code={period.periodCode} role={role}
+        refreshing={!!pending || periods.loading} onRefreshPeriod={() => { clearSelectionResult(); periods.reload() }} />}
       <dialog ref={dialog} className="billing-dialog" aria-labelledby="issue-confirmation"
         onCancel={(event) => { if (inFlight.current) event.preventDefault() }}>
         <h2 id="issue-confirmation">Xác nhận phát hành</h2>
