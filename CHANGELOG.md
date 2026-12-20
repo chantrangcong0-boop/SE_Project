@@ -70,6 +70,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 - Tạo loại phí thiếu `calculationMethod` trả 400 thay vì 500 (C-14).
 - Ngày mở đợt đóng góp phải theo dạng `YYYY-MM-DD`, năm từ 1000 đến 9999, sai trả 400 thay vì 500 (E-27).
 - Lý do hủy thu chỉ gồm khoảng trắng Unicode trả 400 (E-24).
+- Hủy lần thu với ID không dương trả 400 thay vì 404 (E-25).
 - `previewKey` tính cả các căn bị bỏ qua. Đổi phạm vi sau khi xem trước thì mã cũ trả 409 `PREVIEW_CHANGED` (C-05).
 
 **Hành vi mới:**
@@ -119,6 +120,8 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-09 | P1 | `PATCH`/`POST` cư dân với `idNumber` là chuỗi rỗng hoặc chỉ khoảng trắng trả 400; chỉ `null` mới xóa CCCD (QĐ-V2-03), cập nhật `bluemoon-api.md` | `ResidentService.readProfile` coi chuỗi rỗng như `null` nên gọi API với chuỗi rỗng xóa mất CCCD đã lưu (CX-1-02) | [#122](https://github.com/chantrangcong0-boop/SE_Project/pull/122) | Thái Minh |
 | E-20 | P2 | Khai báo chưa bắt đầu bị kết thúc khi chuyển đi (`endsOn <= startsOn`) hiển thị đúng "Đã kết thúc"; kiểm chồng lấn dùng khoảng nửa mở `[startsOn, endsOn)` nên cho phép tạo khai báo mới bắt đầu đúng ngày khai báo cũ kết thúc | Khai báo tương lai sau khi cư dân chuyển đi vẫn hiện "Sắp hiệu lực" và khai báo mới chạm đúng ngày kết thúc cũ bị từ chối 409 `REGISTRATION_OVERLAP` (CX-1-03, CX-1-05) | [#123](https://github.com/chantrangcong0-boop/SE_Project/pull/123) | Thái Minh |
 | E-21 | P2 | Ghi sự kiện `HEAD_ASSIGNED` khi tạo mới theo `movedInOn` và chặn chuyển đi trước ngày đặt chủ hộ; nút "Kết thúc hôm nay" lấy ngày Việt Nam tại thời điểm bấm | Tạo chủ hộ với ngày chuyển đến lùi về quá khứ hoặc chuyển đi lùi có thể khiến sự kiện đặt chủ hộ nằm sau ngày chuyển đi; tab mở qua nửa đêm gửi ngày hôm qua khi bấm kết thúc (CX-14-01, CX-7-02) | [#125](https://github.com/chantrangcong0-boop/SE_Project/pull/125) | Thái Minh |
+| E-23 | P2 | Khi căn hộ có hai cư dân trùng tên, hiển thị thêm ngày sinh, 4 số cuối CCCD (hoặc `#id` nếu vẫn trùng) trong danh sách chọn khai báo, bảng tạm trú/tạm vắng và lịch sử biến động | Hai cư dân cùng họ tên không phân biệt được khi khai báo hoặc bấm kết thúc (CX-7-01) | [#144](https://github.com/chantrangcong0-boop/SE_Project/pull/144) | Thái Minh |
+| E-22 | P2 | Chặn ngày chuyển đến trước ngày sinh (và sửa ngày sinh sau ngày chuyển đến), chặn khai báo tạm trú/tạm vắng bắt đầu trước ngày chuyển đến; từ chối họ tên và lý do chỉ gồm khoảng trắng Unicode (`U+00A0`, `U+3000`, `U+FEFF`) | Cho phép tạo mốc thời gian cư trú nghịch lý và lưu tên/lý do trống bằng khoảng trắng Unicode (CX-1-06, CX-1-04) | [#143](https://github.com/chantrangcong0-boop/SE_Project/pull/143) | Thái Minh |
 
 ### 5.3. Phương tiện
 
@@ -157,6 +160,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-07 | P1 | Đọc lại biên nhận từ server trước khi in; đọc lỗi thì không in | Phiếu đã bị hủy ở phiên khác vẫn in ra không có dấu hủy (CX-8-01) | [#116](https://github.com/chantrangcong0-boop/SE_Project/pull/116) | Huấn |
 | E-26 | P2 | Hộp ghi thu và biên nhận giữ nguyên khoảng trắng trong mã căn và xuống dòng khi mã dài | Hai mã khác nhau ở số khoảng trắng hiện giống hệt nhau, mã dài tràn khỏi hộp (CX-4-03) | [#142](https://github.com/chantrangcong0-boop/SE_Project/pull/142) | Huấn |
 | E-24 | P2 | Lý do hủy thu chỉ gồm khoảng trắng Unicode bị từ chối | API nhận lý do chỉ gồm khoảng trắng không ngắt, lần hủy không có lý do đọc được (CX-1-04) | [#117](https://github.com/chantrangcong0-boop/SE_Project/pull/117) | Huấn |
+| E-25 | P3 | Hủy phiếu với ID không dương trả 400 tại trường `paymentId` | ID như `0` hoặc `-1` bị trả 404 như một phiếu không tìm thấy (CX-1-08) | [#141](https://github.com/chantrangcong0-boop/SE_Project/pull/141) | Huấn |
 | E-27 | P2 | Khi mở đợt đóng góp, kiểm tra ngày bắt đầu và kết thúc theo dạng `YYYY-MM-DD` với năm từ 1000 đến 9999, trả 400 tại trường sai | Năm có dấu hoặc quá dài như `+10000` lọt qua bước đọc ngày và gây lỗi 500 khi ghi vào MySQL (CX-1-07) | [#120](https://github.com/chantrangcong0-boop/SE_Project/pull/120) | Huy |
 
 ### 5.6. Báo cáo, thống kê và bản in
@@ -232,6 +236,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-22 | P2 | Chặn chuyển đến trước ngày sinh; tên chỉ gồm khoảng trắng Unicode bị từ chối | CX-1-06, CX-1-04 | Thái Minh |
 | E-23 | P2 | Phân biệt hai cư dân trùng tên khi khai báo | CX-7-01 | Thái Minh |
 | E-25 | P3 | Hủy phiếu với ID không dương trả 400 | CX-1-08 | Huấn |
+| E-26 | P2 | Hộp thu và phiếu hiện đủ mã căn | CX-4-03 | Huấn |
 | E-29 | P3 | Màn xác nhận tài khoản ở 375 px không che tên | CX-10-02 | Huy |
 | E-30 | P2 | Seed 11 không gán lại chủ hộ đã bỏ; seed 14 ghi sự kiện cho khai báo mẫu. PR đang sửa theo review | CX-9-02, CX-9-03 | Công Minh |
 

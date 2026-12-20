@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  buildResidentLabels,
   canEndRegistrationToday,
   endRegistrationToday,
   isRegistrationOpen,
@@ -65,4 +66,26 @@ test('E-21: nút Kết thúc hôm nay lấy ngày Việt Nam tại thời điể
   clock = new Date('2026-12-19T17:01:00Z') // 00:01 giờ VN ngày 20/12 (qua nửa đêm)
   await endRegistrationToday(api, 31, () => todayInVietnam(clock))
   assert.deepEqual(sent, [[31, '2026-12-20']])
+})
+
+test('E-23: hai cư dân trùng tên được phân biệt bằng ngày sinh, 4 số cuối CCCD hoặc #id', () => {
+  const labels = buildResidentLabels([
+    { id: 1001, fullName: 'Nguyễn Văn A', dateOfBirth: '1990-05-20', idNumber: '1234' },
+    { id: 1002, fullName: 'Nguyễn Văn A', dateOfBirth: '1995-08-10', idNumber: null },
+    { id: 1003, fullName: 'Trần Thị B', dateOfBirth: '1992-01-01', idNumber: '9999' },
+  ])
+  assert.equal(labels.get(1001), 'Nguyễn Văn A (Sinh 20/05/1990 · CCCD ••••1234)')
+  assert.equal(labels.get(1002), 'Nguyễn Văn A (Sinh 10/08/1995)')
+  assert.equal(labels.get(1003), 'Trần Thị B')
+
+  const sameProfile = buildResidentLabels([
+    { id: 2001, fullName: 'Lê Văn C', dateOfBirth: null, idNumber: null },
+    { id: 2002, fullName: 'Lê Văn C', dateOfBirth: null, idNumber: null },
+    { id: 2003, fullName: 'Phạm Thị D', dateOfBirth: '2000-01-01', idNumber: null },
+    { id: 2004, fullName: 'Phạm Thị D', dateOfBirth: '2000-01-01', idNumber: null },
+  ])
+  assert.equal(sameProfile.get(2001), 'Lê Văn C (#2001)')
+  assert.equal(sameProfile.get(2002), 'Lê Văn C (#2002)')
+  assert.equal(sameProfile.get(2003), 'Phạm Thị D (Sinh 01/01/2000 · #2003)')
+  assert.equal(sameProfile.get(2004), 'Phạm Thị D (Sinh 01/01/2000 · #2004)')
 })

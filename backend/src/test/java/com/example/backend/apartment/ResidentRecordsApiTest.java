@@ -380,6 +380,48 @@ class ResidentRecordsApiTest {
                 .andExpect(jsonPath("$.status").value("MOVED_OUT"));
     }
 
+    @Test
+    void rejectsMoveInBeforeBirthRegistrationBeforeMoveInAndUnicodeBlankText() throws Exception {
+        // CX-1-06: chuyển đến trước ngày sinh (POST) và sửa ngày sinh sau ngày chuyển đến (PATCH).
+        write(post("/api/v1/apartments/101/residents"),
+                "{\"fullName\":\"Ngày sai\",\"dateOfBirth\":\"2020-05-01\",\"movedInOn\":\"2020-04-30\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("movedInOn"));
+
+        long id = idOf(write(post("/api/v1/apartments/101/residents"),
+                "{\"fullName\":\"Hợp lệ\",\"dateOfBirth\":\"2020-05-01\",\"movedInOn\":\"2020-05-01\"}", 1)
+                .andExpect(status().isCreated()));
+
+        write(patch("/api/v1/residents/" + id), "{\"dateOfBirth\":\"2020-05-02\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("dateOfBirth"));
+
+        // CX-1-06: khai báo tạm trú/tạm vắng bắt đầu trước ngày chuyển đến.
+        write(post("/api/v1/residents/" + id + "/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2020-04-30\",\"reason\":\"Công tác\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("startsOn"));
+        write(post("/api/v1/residents/" + id + "/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2020-05-01\",\"reason\":\"Công tác\"}", 1)
+                .andExpect(status().isCreated());
+
+        // CX-1-04: tên và lý do chỉ gồm khoảng trắng Unicode (U+00A0, U+3000, U+FEFF) bị từ chối 400.
+        for (String blank : java.util.List.of("\u00A0", "\u3000", "\uFEFF", " \u00A0 ")) {
+            write(post("/api/v1/apartments/101/residents"),
+                    "{\"fullName\":\"" + blank + "\"}", 1)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.field").value("fullName"));
+            write(patch("/api/v1/residents/" + id),
+                    "{\"fullName\":\"" + blank + "\"}", 1)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.field").value("fullName"));
+            write(post("/api/v1/residents/" + id + "/registrations"),
+                    "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"" + blank + "\"}", 1)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.field").value("reason"));
+        }
+    }
+
     private ResultActions write(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
             String body, long userId) throws Exception {
         return mvc.perform(request.header("Authorization", bearer(userId))
