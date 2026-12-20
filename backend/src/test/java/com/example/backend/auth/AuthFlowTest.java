@@ -200,6 +200,20 @@ class AuthFlowTest {
     }
 
     @Test
+    void logoutWithoutTokenReturnsUnauthorizedAndPreservesExistingSession() throws Exception {
+        String active = "Bearer " + login("kt_test");
+
+        mvc.perform(post("/api/v1/auth/logout"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", "Bearer"))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
+                .andExpect(jsonPath("$.field").doesNotExist());
+
+        mvc.perform(get("/api/v1/apartments").header("Authorization", active)).andExpect(status().isOk());
+    }
+
+    @Test
     void logoutRevokesOnlyTheCurrentToken() throws Exception {
         String first = "Bearer " + login("bql_test");
         String other = "Bearer " + login("bql_test");
