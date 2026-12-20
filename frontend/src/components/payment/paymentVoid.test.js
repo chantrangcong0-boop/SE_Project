@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { isAlreadyVoided, isVoidOutcomeUnknown, validateVoidReason } from './paymentVoid.js'
 
 test('voiding needs a reason that is not blank and fits the server column', () => {
-  for (const input of ['', '   ', '\n\t', undefined, null]) assert.equal(validateVoidReason(input).code, 'EMPTY')
+  for (const input of ['', '   ', '\n\t', '\u00a0', '\u2007\u202f', '\ufeff \u3000', undefined, null]) assert.equal(validateVoidReason(input).code, 'EMPTY')
   assert.deepEqual(validateVoidReason('  Ghi nhầm căn  '), { ok: true, reason: 'Ghi nhầm căn' })
   assert.equal(validateVoidReason('a'.repeat(65535)).ok, true)
   assert.equal(validateVoidReason('a'.repeat(65536)).code, 'TOO_LONG')
