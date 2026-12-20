@@ -227,6 +227,12 @@ class ReceivableApiTest {
     void tc211FeeCatalogPersistsAndValidatesIdentityAndMethod() throws Exception {
         String url = "/api/v1/billing/fees";
         String bql = bearer(1, "bql", "BQL");
+        mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"code":"s2-demo","name":"Demo","active":true}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("calculationMethod"));
         String input = """
                 {"code":"s2-demo","name":"Phí thử","calculationMethod":"per_m2","active":true}
                 """;

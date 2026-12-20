@@ -70,7 +70,7 @@ class BillingConfigService {
         }
         String name = requiredText("name", input.name(), 120);
         String method = input.calculationMethod();
-        if (!Set.of("fixed", "per_m2", "per_unit", "per_motor", "per_car").contains(method)) {
+        if (method == null || !Set.of("fixed", "per_m2", "per_unit", "per_motor", "per_car").contains(method)) {
             throw ApiException.validation("calculationMethod",
                     "Chọn cách tính: cố định, theo diện tích, theo chỉ số, theo số xe máy hoặc theo số ô tô.");
         }
