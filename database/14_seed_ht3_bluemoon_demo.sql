@@ -44,6 +44,25 @@ WHERE a.code = 'A102' AND r.status = 'ACTIVE' AND @ht3_actor IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM resident_registrations x WHERE x.resident_id = r.id)
 ORDER BY r.id LIMIT 1;
 
+-- Ghi lịch sử cho khai báo mẫu mới hoặc do lượt seed cũ tạo mà còn thiếu sự kiện.
+INSERT INTO resident_events (resident_id, apartment_id, event_type, occurred_on, detail, actor_id, recorded_at_utc)
+SELECT r.id, r.apartment_id, g.kind, g.starts_on, g.reason, g.created_by, g.created_at_utc
+FROM resident_registrations g
+JOIN residents r ON r.id = g.resident_id
+JOIN apartments a ON a.id = r.apartment_id
+WHERE a.code = 'A102' AND g.kind = 'TEMP_ABSENCE'
+  AND g.starts_on = '2026-11-01'
+  AND g.address = 'TP. Hồ Chí Minh' AND g.reason = 'Công tác dài ngày'
+  AND EXISTS (
+      SELECT 1 FROM resident_events e
+      WHERE e.resident_id = r.id AND e.event_type = 'MOVED_IN' AND e.detail = 'Dữ liệu mẫu'
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM resident_events e
+      WHERE e.resident_id = r.id AND e.event_type = g.kind
+        AND e.occurred_on = g.starts_on AND e.detail = g.reason AND e.actor_id = g.created_by
+  );
+
 DROP TEMPORARY TABLE ht3_resident_fixtures;
 
 -- Phương tiện: căn tầng 1 có một xe máy, căn chẵn tòa B có thêm ô tô.

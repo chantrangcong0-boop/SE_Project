@@ -1,4 +1,4 @@
--- Only for an isolated demo DB after seed 02 and migration 10.
+-- Only for an isolated demo DB after seed 02 and migrations 10 and 12.
 -- Includes the base and optional 04 apartment codes. Existing apartments,
 -- residents, and issued balances are preserved when a code already exists.
 CREATE TEMPORARY TABLE ht3_demo_apartments (
@@ -36,6 +36,10 @@ JOIN (
     FROM ht3_demo_apartments fixture
     JOIN apartments a ON a.code = fixture.code
     JOIN residents candidate ON candidate.apartment_id = a.id AND candidate.status = 'ACTIVE'
+    WHERE NOT EXISTS (
+        SELECT 1 FROM resident_events e
+        WHERE e.apartment_id = candidate.apartment_id AND e.event_type = 'HEAD_REMOVED'
+    )
     GROUP BY a.id
     HAVING SUM(candidate.is_head = TRUE) = 0
 ) available_head ON available_head.head_id = r.id
