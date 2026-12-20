@@ -304,7 +304,7 @@ class ResidentRecordsApiTest {
                 "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-11-01\",\"endsOn\":\"2026-11-15\",\"reason\":\"Đã xong\"}", 1)
                 .andExpect(status().isCreated()));
         long upcomingResidence = idOf(write(post("/api/v1/residents/1001/registrations"),
-                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2027-01-10\",\"reason\":\"Dự kiến\"}", 1)
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2027-01-10\",\"endsOn\":\"2027-01-25\",\"reason\":\"Dự kiến\"}", 1)
                 .andExpect(status().isCreated()));
 
         write(post("/api/v1/residents/1001/move-out"), "{\"movedOutOn\":\"2026-12-10\"}", 1)
@@ -327,6 +327,99 @@ class ResidentRecordsApiTest {
         assertEquals(1, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001 AND event_type = 'MOVED_OUT'",
                 Integer.class));
+    }
+
+    @Test
+    void registrationAllowsStartingOnExactEndDateOfPreviousRegistration() throws Exception {
+        long firstId = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"Đợt 1\"}", 1)
+                .andExpect(status().isCreated()));
+        write(post("/api/v1/registrations/" + firstId + "/end"), "{\"endedOn\":\"2026-12-10\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.endsOn").value("2026-12-10"));
+
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-09\",\"reason\":\"Trùng ngày cuối\"}", 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REGISTRATION_OVERLAP"));
+
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-10\",\"reason\":\"Nối tiếp đúng ngày kết thúc\"}", 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.startsOn").value("2026-12-10"));
+    }
+
+    @Test
+    void headAssignedEventDateNeverFollowsMoveOutDate() throws Exception {
+        // Trường hợp 1: tạo chủ hộ với ngày chuyển đến lùi về quá khứ rồi chuyển đi trước hôm nay.
+        long backdatedHeadId = idOf(write(post("/api/v1/apartments/102/residents"),
+                "{\"fullName\":\"Chủ hộ quá khứ\",\"isHead\":true,\"movedInOn\":\"2026-12-01\"}", 1)
+                .andExpect(status().isCreated()));
+        assertEquals(java.time.LocalDate.of(2026, 12, 1), jdbc.queryForObject(
+                "SELECT occurred_on FROM resident_events WHERE resident_id = ? AND event_type = 'HEAD_ASSIGNED'",
+                java.time.LocalDate.class, backdatedHeadId));
+        write(post("/api/v1/residents/" + backdatedHeadId + "/move-out"),
+                "{\"movedOutOn\":\"2026-12-10\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("MOVED_OUT"));
+
+        // Trường hợp 2: đặt chủ hộ hôm nay qua PATCH thì không cho chuyển đi lùi trước ngày đặt chủ hộ.
+        long promotedId = idOf(write(post("/api/v1/apartments/102/residents"),
+                "{\"fullName\":\"Chủ hộ mới\",\"isHead\":false,\"movedInOn\":\"2026-12-01\"}", 1)
+                .andExpect(status().isCreated()));
+        write(patch("/api/v1/residents/" + promotedId), "{\"isHead\":true}", 1)
+                .andExpect(status().isOk());
+        var today = java.time.LocalDate.now(ResidentEventLog.LOCAL_ZONE);
+        write(post("/api/v1/residents/" + promotedId + "/move-out"),
+                "{\"movedOutOn\":\"" + today.minusDays(1) + "\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("movedOutOn"));
+        write(post("/api/v1/residents/" + promotedId + "/move-out"),
+                "{\"movedOutOn\":\"" + today + "\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("MOVED_OUT"));
+    }
+
+    @Test
+    void rejectsMoveInBeforeBirthRegistrationBeforeMoveInAndUnicodeBlankText() throws Exception {
+        // CX-1-06: chuyển đến trước ngày sinh (POST) và sửa ngày sinh sau ngày chuyển đến (PATCH).
+        write(post("/api/v1/apartments/101/residents"),
+                "{\"fullName\":\"Ngày sai\",\"dateOfBirth\":\"2020-05-01\",\"movedInOn\":\"2020-04-30\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("movedInOn"));
+
+        long id = idOf(write(post("/api/v1/apartments/101/residents"),
+                "{\"fullName\":\"Hợp lệ\",\"dateOfBirth\":\"2020-05-01\",\"movedInOn\":\"2020-05-01\"}", 1)
+                .andExpect(status().isCreated()));
+
+        write(patch("/api/v1/residents/" + id), "{\"dateOfBirth\":\"2020-05-02\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("dateOfBirth"));
+
+        // CX-1-06: khai báo tạm trú/tạm vắng bắt đầu trước ngày chuyển đến.
+        write(post("/api/v1/residents/" + id + "/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2020-04-30\",\"reason\":\"Công tác\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("startsOn"));
+        write(post("/api/v1/residents/" + id + "/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2020-05-01\",\"reason\":\"Công tác\"}", 1)
+                .andExpect(status().isCreated());
+
+        // CX-1-04: tên và lý do chỉ gồm khoảng trắng Unicode (U+00A0, U+3000, U+FEFF) bị từ chối 400.
+        for (String blank : java.util.List.of("\u00A0", "\u3000", "\uFEFF", " \u00A0 ")) {
+            write(post("/api/v1/apartments/101/residents"),
+                    "{\"fullName\":\"" + blank + "\"}", 1)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.field").value("fullName"));
+            write(patch("/api/v1/residents/" + id),
+                    "{\"fullName\":\"" + blank + "\"}", 1)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.field").value("fullName"));
+            write(post("/api/v1/residents/" + id + "/registrations"),
+                    "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"" + blank + "\"}", 1)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.field").value("reason"));
+        }
     }
 
     private ResultActions write(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,

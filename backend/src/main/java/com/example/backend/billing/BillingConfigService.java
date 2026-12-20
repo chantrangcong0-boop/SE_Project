@@ -70,7 +70,7 @@ class BillingConfigService {
         }
         String name = requiredText("name", input.name(), 120);
         String method = input.calculationMethod();
-        if (!Set.of("fixed", "per_m2", "per_unit", "per_motor", "per_car").contains(method)) {
+        if (method == null || !Set.of("fixed", "per_m2", "per_unit", "per_motor", "per_car").contains(method)) {
             throw ApiException.validation("calculationMethod",
                     "Chọn cách tính: cố định, theo diện tích, theo chỉ số, theo số xe máy hoặc theo số ô tô.");
         }
@@ -243,10 +243,10 @@ class BillingConfigService {
         Set<String> kept = assignments.stream().flatMap(assignment -> assignment.apartmentIds().stream()
                 .map(apartmentId -> assignment.feeTypeId() + ":" + apartmentId)).collect(Collectors.toSet());
         List<Object[]> restored = readings.stream().filter(row -> kept.contains(row[1] + ":" + row[2])).toList();
-        if (restored.size() < readings.size() && !Boolean.TRUE.equals(input.confirmReadingRemoval())) {
-            throw conflict("READING_REMOVAL_CONFIRMATION_REQUIRED",
-                    "Phạm vi mới sẽ xóa %d chỉ số đã lưu. Hãy xác nhận trước khi tiếp tục."
-                            .formatted(readings.size() - restored.size()), null);
+        int removalCount = readings.size() - restored.size();
+        int confirmedCount = input.confirmedReadingRemovalCount() == null ? 0 : input.confirmedReadingRemovalCount();
+        if (removalCount != confirmedCount) {
+            throw new ReadingRemovalRequired(removalCount);
         }
 
         jdbc.update("DELETE FROM utility_readings WHERE billing_period_id=?", id);
@@ -406,7 +406,20 @@ class BillingConfigService {
     record FeeInput(String code, String name, String calculationMethod, Boolean active) { }
     record RateInput(BigDecimal unitPriceVnd, String effectiveFrom, String effectiveTo) { }
     record PeriodInput(String periodCode, String startsOn, String endsBefore, List<PeriodFeeInput> fees) { }
-    record PeriodScopeInput(String scopeVersion, List<PeriodFeeInput> fees, Boolean confirmReadingRemoval) { }
+    record PeriodScopeInput(String scopeVersion, List<PeriodFeeInput> fees, Integer confirmedReadingRemovalCount) { }
+
+    static final class ReadingRemovalRequired extends ApiException {
+        private final int count;
+
+        ReadingRemovalRequired(int count) {
+            super(HttpStatus.CONFLICT, "READING_REMOVAL_CONFIRMATION_REQUIRED", count == 0
+                    ? "Phạm vi mới hiện không xóa chỉ số nào. Hãy lưu lại để tiếp tục."
+                    : "Phạm vi mới sẽ xóa %d chỉ số đã lưu. Hãy xác nhận trước khi tiếp tục.".formatted(count), null);
+            this.count = count;
+        }
+
+        int count() { return count; }
+    }
     record PeriodFeeInput(Long feeTypeId, List<Long> apartmentIds) { }
     record Fee(long id, String code, String name, String calculationMethod, boolean active) { }
     record Rate(long id, long feeTypeId, BigDecimal unitPriceVnd, LocalDate effectiveFrom, LocalDate effectiveTo) { }

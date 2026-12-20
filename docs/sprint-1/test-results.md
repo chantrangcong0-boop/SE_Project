@@ -31,14 +31,29 @@ Các kiểm tra bổ sung dùng DB demo tạm. Dùng [hợp đồng API](apartme
 
 <a id="s1-us10-11"></a>
 
-## US-10–11 · Kiểm sau khi làm ở Sprint 3
+## US-10–11 · Kết quả Sprint 3 và đối chiếu v2
+
+### Đối chiếu ngày 20/12/2026 trên `release/v2.0` tại `b5d104d` (E-32, CX-16-03)
+
+- **US-10 đạt một phần theo các AC đã kiểm.** BQL thêm được cư dân vào căn tồn tại. AC-10.2 còn lọt họ tên chỉ gồm dấu cách không ngắt. Đây là kết luận đối chiếu AC tại mốc trên.
+- **US-11 không đạt theo rà soát đợt 2.** Ngoài lỗi tương tự ở AC-11.2 (CX-1-04, E-22), thao tác sửa chưa kiểm tra phiên bản hồ sơ. Một phiên cũ có thể ghi đè thay đổi mới (CX-1-01, CX-7-04, E-06). Cần kiểm lại sau khi nhóm chốt QĐ-V2-07 và triển khai cơ chế xử lý.
+- **Kiểm tra lại trên H2.** Trong thư mục `backend`, chạy `.\mvnw.cmd -B "-Dtest=ResidentApiTest,ResidentRecordsApiTest" test`. Cả 28 ca đạt, gồm `unauthenticatedWritesReturn401` và `accountantCannotWriteResidents`. Bộ kiểm thử này chưa bắt được hai trường hợp khoảng trắng dưới đây.
+
+**Cách tái hiện CX-1-04** trên dữ liệu thử riêng của `ResidentApiTest`, dùng quyền BQL. Gửi `{"fullName":"\u00a0"}` cho từng yêu cầu. Kiểm tra cả mã phản hồi và họ tên trả về.
+
+| Tiêu chí | Yêu cầu | Mong đợi | Quan sát bằng MockMvc và H2 |
+| --- | --- | --- | --- |
+| AC-10.2 | `POST /api/v1/apartments/101/residents` | 400, không thêm | 201, trả về tên chỉ có U+00A0 |
+| AC-11.2 | `PATCH /api/v1/residents/1002` | 400, giữ tên cũ | 200, trả về tên chỉ có U+00A0 |
+
+### Bằng chứng lịch sử của Sprint 3
 
 US-10 và US-11 chờ quyết định Q-02 nên chưa làm trong Sprint 1. Chức năng được làm ở Sprint 3 qua HT3.05 ([PR #37](https://github.com/chantrangcong0-boop/SE_Project/pull/37)) và kiểm bằng [`ResidentApiTest`](../../backend/src/test/java/com/example/backend/apartment/ResidentApiTest.java). Các ca dưới đây đạt trên CI `main` tại `29df9fd` ([run 49246499697](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/49246499697)), trừ hai ca đánh dấu "mới" được thêm cùng bản cập nhật này và đạt khi chạy local ngày 14/12/2026 (14/14 ca của lớp).
 
 | AC | Ca kiểm | Kết quả |
 | --- | --- | --- |
 | [AC-10.1](acceptance-criteria.md#ac-10-1) | `bqlCanCreateAndEditResident` | 201, hồ sơ mới gắn A101, số cư dân tăng đúng 1 |
-| [AC-10.2](acceptance-criteria.md#ac-10-2) | `validatesResidentInput` | Họ tên rỗng hoặc chỉ có khoảng trắng trả 400 |
+| [AC-10.2](acceptance-criteria.md#ac-10-2) | `validatesResidentInput` | Họ tên rỗng hoặc chỉ có khoảng trắng trong dữ liệu thử trả 400 |
 | [AC-10.3](acceptance-criteria.md#ac-10-3) | `missingResourcesReturn404` | Thêm vào căn 999 trả 404 |
 | [AC-10.4](acceptance-criteria.md#ac-10-4) | `sameFullNameCreatesSeparateResidents` (mới) | Hai lần thêm trùng họ tên đều 201, A101 có 3 hồ sơ cùng tên |
 | [AC-11.1](acceptance-criteria.md#ac-11-1) | `bqlCanCreateAndEditResident` | 200, họ tên mới được lưu, số điện thoại giữ nguyên |

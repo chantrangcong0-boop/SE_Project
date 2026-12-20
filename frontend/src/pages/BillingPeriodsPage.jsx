@@ -63,8 +63,9 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
   const canSubmit = assignments.size > 0 && [...assignments].every(([feeId, targets]) =>
     targets.length > 0 && availableFees.some((fee) => fee.id === feeId && fee.active))
     && !!apartments.data?.length && !apartments.error && !fees.error && !apartments.loading && !fees.loading
-  const reloadRequired = ['PERIOD_SCOPE_LOCKED', 'PERIOD_SCOPE_CHANGED'].includes(error?.code)
+  const reloadRequired = ['PERIOD_CLOSED', 'PERIOD_SCOPE_LOCKED', 'PERIOD_SCOPE_CHANGED'].includes(error?.code)
   const readingRemovalRequired = error?.code === 'READING_REMOVAL_CONFIRMATION_REQUIRED'
+  const readingRemovalCount = error?.readingRemovalCount
 
   function setTargets(feeId, targets) {
     if (readingRemovalRequired) clearError()
@@ -76,12 +77,12 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
     })
   }
 
-  function savePeriod(confirmReadingRemoval) {
+  function savePeriod(confirmedReadingRemovalCount) {
     if (saving || !canSubmit || reloadRequired) return
     const fees = [...assignments].map(([feeTypeId, apartmentIds]) => ({ feeTypeId, apartmentIds }))
     if (period) {
       save((signal) => billingRequest(`${billingRoutes.periods}/${period.id}/scope`, 'PATCH',
-        { scopeVersion: period.scopeVersion, fees, ...(confirmReadingRemoval ? { confirmReadingRemoval: true } : {}) },
+        { scopeVersion: period.scopeVersion, fees, confirmedReadingRemovalCount },
         signal), onSaved)
     } else {
       save((signal) => billingRequest(billingRoutes.periods, 'POST',
@@ -91,7 +92,7 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
 
   function submit(event) {
     event.preventDefault()
-    if (!readingRemovalRequired) savePeriod(false)
+    if (!readingRemovalRequired) savePeriod()
   }
 
   return (
@@ -134,8 +135,11 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
       {error && !['periodCode', 'startsOn', 'endsBefore', 'fees'].includes(error.field) && <BillingNotice error={error} />}
       <div className="billing-actions">
         {reloadRequired ? <button className="button button--secondary" type="button" onClick={onReload}>Đóng và tải lại</button>
-          : readingRemovalRequired ? <button className="button button--primary" type="button" disabled={saving || !canSubmit}
-            onClick={() => savePeriod(true)}>Xác nhận xóa chỉ số và lưu</button>
+          : readingRemovalRequired ? <button className="button button--primary" type="button"
+            disabled={saving || !canSubmit || readingRemovalCount === undefined}
+            onClick={() => savePeriod(readingRemovalCount)}>
+            {readingRemovalCount === 0 ? 'Lưu phạm vi' : `Xác nhận xóa ${readingRemovalCount ?? ''} chỉ số và lưu`}
+          </button>
             : <button className="button button--primary" disabled={saving || !canSubmit}>
               {saving ? 'Đang lưu…' : period ? 'Lưu phạm vi' : 'Lưu kỳ thu'}
             </button>}

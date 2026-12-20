@@ -1,12 +1,17 @@
 package com.example.backend.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import com.example.backend.security.TokenStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +27,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.json.JsonMapper;
@@ -32,6 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ExtendWith(OutputCaptureExtension.class)
 class UserAdminApiTest {
     @Autowired MockMvc mvc;
+    @MockitoSpyBean UserAdminController controller;
     @Autowired JdbcTemplate jdbc;
     @Autowired JsonMapper mapper;
     @Autowired PasswordEncoder passwords;
@@ -46,6 +53,7 @@ class UserAdminApiTest {
         jdbc.execute("ALTER TABLE app_users ALTER COLUMN id RESTART WITH 100");
         tokens.revokeAllForUser(1);
         tokens.revokeAllForUser(2);
+        tokens.revokeAllForUser(3);
         seedPassword = UUID.randomUUID().toString();
         String hash = passwords.encode(seedPassword);
         jdbc.update("""
@@ -104,6 +112,52 @@ class UserAdminApiTest {
         }
         login("accountant_test", seedPassword).andExpect(status().isOk());
         mvc.perform(get("/api/v1/users").header("Authorization", manager)).andExpect(status().isOk());
+    }
+
+    @Test
+    void concurrentCrossLocksLeaveOneActiveManagerAndOneValidSession() throws Exception {
+        var hash = users.findById(1L).orElseThrow().getPasswordHash();
+        jdbc.update("""
+                INSERT INTO app_users(id,username,password_hash,role_code,active)
+                VALUES (3,'second_manager',?,'BQL',true),(4,'inactive_manager',?,'BQL',false)
+                """, hash, hash);
+        String second = token(3);
+
+        // Both requests must pass the real authentication filter before either can revoke a session.
+        var authenticated = new CyclicBarrier(2);
+        doAnswer(invocation -> {
+            authenticated.await(10, TimeUnit.SECONDS);
+            return invocation.callRealMethod();
+        }).when(controller).changeActive(any(), any(), any());
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var firstRequest = executor.submit(() -> setActive(manager, 3, false));
+            var secondRequest = executor.submit(() -> setActive(second, 1, false));
+            var first = firstRequest.get(15, TimeUnit.SECONDS);
+            var other = secondRequest.get(15, TimeUnit.SECONDS);
+            boolean firstWon = first.andReturn().getResponse().getStatus() == 200;
+            (firstWon ? first : other).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.active").value(false));
+            (firstWon ? other : first).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("LAST_ACTIVE_BQL"))
+                    .andExpect(jsonPath("$.field").value("active"));
+
+            assertThat(jdbc.queryForList("SELECT id FROM app_users WHERE role_code='BQL' AND active", Long.class))
+                    .containsExactly(firstWon ? 1L : 3L);
+            mvc.perform(get("/api/v1/users").header("Authorization", firstWon ? manager : second))
+                    .andExpect(status().isOk());
+            mvc.perform(get("/api/v1/users").header("Authorization", firstWon ? second : manager))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Test
+    void lockingAnAlreadyInactiveManagerIsIdempotentWithOneActiveManagerLeft() throws Exception {
+        jdbc.update("UPDATE app_users SET role_code='BQL', active=false WHERE id=2");
+        var before = snapshot();
+        setActive(2, false).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
+        assertThat(snapshot()).isEqualTo(before);
+        setActive(2, true).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(true));
     }
 
     @Test
@@ -210,7 +264,10 @@ class UserAdminApiTest {
                 .content(json(Map.of("username", username, "password", password))));
     }
     private ResultActions setActive(long id, boolean active) throws Exception {
-        return mvc.perform(patch("/api/v1/users/" + id).header("Authorization", manager).contentType(MediaType.APPLICATION_JSON)
+        return setActive(manager, id, active);
+    }
+    private ResultActions setActive(String bearer, long id, boolean active) throws Exception {
+        return mvc.perform(patch("/api/v1/users/" + id).header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
                 .content(json(Map.of("active", active))));
     }
     private ResultActions reset(long id, String password) throws Exception {

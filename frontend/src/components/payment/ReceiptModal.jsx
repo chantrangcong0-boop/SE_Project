@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { getPaymentReceipt } from '../../api/paymentReadApi.js'
 import { money, vietnamTime } from '../billingPresentation.js'
 import { paymentMethodLabel } from './paymentAmount.js'
+import { printFreshReceipt } from './receiptPrint.js'
 
 export function ReceiptModal({
   paymentId,
@@ -13,6 +15,8 @@ export function ReceiptModal({
   const titleId = useId()
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState(null)
+  const [printState, setPrintState] = useState(null)
+  const printing = useRef(null)
 
   const request = useMemo(
     () => ({ paymentId, open, revision, loadReceipt }),
@@ -53,7 +57,37 @@ export function ReceiptModal({
     return () => controller.abort()
   }, [request])
 
+  // Closing the modal or switching receipts cancels a print that is still reading.
+  useEffect(() => () => {
+    printing.current?.abort()
+    printing.current = null
+  }, [request])
+
+  async function print() {
+    if (printing.current) return
+    const controller = new AbortController()
+    printing.current = controller
+    setPrintState({ request, pending: true })
+    try {
+      await printFreshReceipt({
+        paymentId: request.paymentId,
+        load: request.loadReceipt,
+        signal: controller.signal,
+        show: data => flushSync(() => {
+          setResult({ request, data, error: null })
+          setPrintState(null)
+        }),
+        print: () => window.print(),
+      })
+    } catch (error) {
+      if (!controller.signal.aborted) setPrintState({ request, error })
+    } finally {
+      if (printing.current === controller) printing.current = null
+    }
+  }
+
   const current = result?.request === request
+  const printCheck = printState?.request === request ? printState : null
   const loading = open && !!paymentId && !current
   const error = current ? result.error : null
   const receipt = current ? result.data : null
@@ -142,10 +176,18 @@ export function ReceiptModal({
         </dl>
       )}
 
+      {printCheck?.error && (
+        <p role="alert">
+          {printCheck.error.status === 401
+            ? 'Phiên đã hết hạn. Vui lòng đăng nhập lại.'
+            : 'Chưa in: không kiểm lại được trạng thái mới nhất của biên nhận. Vui lòng thử lại.'}
+        </p>
+      )}
+
       <div className="billing-actions receipt-actions">
         {receipt && (
-          <button type="button" className="button button--primary" onClick={() => window.print()}>
-            In phiếu thu
+          <button type="button" className="button button--primary" disabled={printCheck?.pending} onClick={print}>
+            {printCheck?.pending ? 'Đang kiểm tra…' : 'In phiếu thu'}
           </button>
         )}
         <button

@@ -1,12 +1,26 @@
 import json
 import os
+import re
 import unittest
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 
-BASE_URL = os.getenv("AN_CU_API_URL", "http://127.0.0.1:8080").rstrip("/") + "/api/v1"
+def api_base(origin):
+    match = re.fullmatch(r"https?://(127\.0\.0\.1|localhost|\[::1\])(?::([0-9]{1,5}))?/?", origin)
+    if not match or (match[2] and not 1 <= int(match[2]) <= 65535):
+        raise ValueError("AN_CU_API_URL must be a loopback HTTP(S) origin")
+    return origin.rstrip("/") + "/api/v1"
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError("Sprint 1 smoke does not follow redirects")
+
+
+OPENER = build_opener(ProxyHandler({}), NoRedirect())
+BASE_URL = api_base(os.getenv("AN_CU_API_URL", "http://127.0.0.1:8080"))
 APARTMENTS = "/apartments"
 ACCOUNTS = (
     ("BQL", "demo_bql", "AN_CU_BQL_PASSWORD"),
@@ -25,7 +39,7 @@ def request(method, path, *, token=None, payload=None):
         data = json.dumps(payload).encode("utf-8")
     req = Request(BASE_URL + path, data=data, headers=headers, method=method)
     try:
-        response = urlopen(req, timeout=10)
+        response = OPENER.open(req, timeout=10)
     except HTTPError as error:
         response = error
     with response:

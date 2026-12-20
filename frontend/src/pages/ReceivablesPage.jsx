@@ -188,6 +188,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
   const balances = useBillingData(period ? `${billingRoutes.balances}?periodId=${period.id}` : null)
   const canIssue = role === 'BQL' || role === 'ACCOUNTANT'
   const [calculation, setPreview] = useState(null)
+  const [hasPendingReadings, setHasPendingReadings] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState('')
@@ -210,7 +211,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
   }
 
   async function send(action) {
-    if (!eligible || inFlight.current || (action === 'issue' && !hasIssuableItems(preview))) return
+    if (!eligible || inFlight.current || (action === 'issue' && (hasPendingReadings || !hasIssuableItems(preview)))) return
     const controller = new AbortController()
     inFlight.current = controller
     setPending(action)
@@ -290,9 +291,10 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
         </div>}
       </section>
       {fee?.calculationMethod === 'per_unit' && period && <UtilityReadingsPanel key={`${period.id}-${fee.id}`}
-        periodId={period.id} feeTypeId={fee.id} editable={eligible} onSaved={() => setPreview(null)} />}
+        periodId={period.id} feeTypeId={fee.id} editable={eligible}
+        onPendingChange={setHasPendingReadings} onSaved={() => setPreview(null)} />}
       {preview && <Preview data={preview} pending={pending}
-        onIssue={eligible ? () => dialog.current.showModal() : null} />}
+        onIssue={eligible && !hasPendingReadings ? () => dialog.current.showModal() : null} />}
       {period && <ReceivablesList key={period.id} resource={rows} balances={balances} code={period.periodCode} role={role}
         refreshing={!!pending || periods.loading} onRefreshPeriod={() => { clearSelectionResult(); periods.reload() }} />}
       <dialog ref={dialog} className="billing-dialog" aria-labelledby="issue-confirmation"
@@ -303,7 +305,8 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
         <div className="billing-actions">
           <button type="button" autoFocus className="button button--secondary" disabled={!!pending}
             onClick={() => dialog.current.close()}>Hủy</button>
-          <button type="button" className="button button--primary" disabled={!!pending || !hasIssuableItems(preview)}
+          <button type="button" className="button button--primary"
+            disabled={!!pending || hasPendingReadings || !hasIssuableItems(preview)}
             onClick={() => send('issue')}>{pending === 'issue' ? 'Đang phát hành…' : 'Xác nhận phát hành'}</button>
         </div>
       </dialog>

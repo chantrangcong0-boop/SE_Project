@@ -185,21 +185,35 @@ class BlueMoonBillingApiTest {
         String period = mvc.perform(get("/api/v1/billing/periods/1").header("Authorization", bql))
                 .andReturn().getResponse().getContentAsString();
         String version = com.jayway.jsonpath.JsonPath.read(period, "$.scopeVersion");
+        String scopeBody = """
+                {"scopeVersion":"%s","fees":[{"feeTypeId":3,"apartmentIds":[101]}]%s}
+                """;
         mvc.perform(patch("/api/v1/billing/periods/1/scope").header("Authorization", bql)
-                .contentType(MediaType.APPLICATION_JSON).content("""
-                        {"scopeVersion":"%s","fees":[{"feeTypeId":3,"apartmentIds":[101,103]}]}
-                        """.formatted(version))).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("READING_REMOVAL_CONFIRMATION_REQUIRED"));
+                .contentType(MediaType.APPLICATION_JSON).content(scopeBody.formatted(version, "")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("READING_REMOVAL_CONFIRMATION_REQUIRED"))
+                .andExpect(jsonPath("$.readingRemovalCount").value(1));
         assertEquals(new BigDecimal("6.00"), jdbc.queryForObject(
                 "SELECT quantity FROM utility_readings WHERE apartment_id=102", BigDecimal.class));
         assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM utility_readings", Integer.class));
+
+        String accountant = bearer(2, "bm_kt", "ACCOUNTANT");
+        readings("{\"readings\":[{\"apartmentId\":103,\"quantity\":\"7\"}]}", accountant)
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/billing/periods/1/scope").header("Authorization", bql)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(scopeBody.formatted(version, ",\"confirmedReadingRemovalCount\":1")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("READING_REMOVAL_CONFIRMATION_REQUIRED"))
+                .andExpect(jsonPath("$.readingRemovalCount").value(2));
+        assertEquals(3, jdbc.queryForObject("SELECT COUNT(*) FROM utility_readings", Integer.class));
         mvc.perform(get("/api/v1/billing/periods/1").header("Authorization", bql))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.scopeVersion").value(version));
+
         mvc.perform(patch("/api/v1/billing/periods/1/scope").header("Authorization", bql)
-                .contentType(MediaType.APPLICATION_JSON).content("""
-                        {"scopeVersion":"%s","confirmReadingRemoval":true,
-                         "fees":[{"feeTypeId":3,"apartmentIds":[101,103]}]}
-                        """.formatted(version))).andExpect(status().isOk());
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(scopeBody.formatted(version, ",\"confirmedReadingRemovalCount\":2")))
+                .andExpect(status().isOk());
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM utility_readings", Integer.class));
         assertEquals(new BigDecimal("5.00"), jdbc.queryForObject(
                 "SELECT quantity FROM utility_readings WHERE apartment_id=101", BigDecimal.class));
@@ -221,6 +235,35 @@ class BlueMoonBillingApiTest {
         receivables("/issue", 3, auth).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_RECEIVABLES"));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM receivables", Integer.class));
+    }
+
+    @Test
+    void donationCampaignRejectsInvalidDatesBeforeInsert() throws Exception {
+        String bql = bearer(1, "bm_bql", "BQL");
+        String path = "/api/v1/donations/campaigns";
+        for (String date : List.of("+10000-01-01", "-0001-01-01", "0000-01-01", "0999-12-31",
+                "+02026-01-01", "2026-02-29")) {
+            write(path, """
+                    {"code":"QUY","name":"Quỹ","startsOn":"%s"}
+                    """.formatted(date), bql)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                    .andExpect(jsonPath("$.field").value("startsOn"));
+        }
+        write(path, """
+                {"code":"QUY","name":"Quỹ","startsOn":"2026-01-01","endsOn":"+10000-01-01"}
+                """, bql)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.field").value("endsOn"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM donation_campaigns", Integer.class));
+
+        write(path, """
+                {"code":"QUY","name":"Quỹ","startsOn":"1000-01-01","endsOn":"9999-12-31"}
+                """, bql)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.startsOn").value("1000-01-01"))
+                .andExpect(jsonPath("$.endsOn").value("9999-12-31"));
     }
 
     @Test

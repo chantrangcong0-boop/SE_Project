@@ -3,9 +3,13 @@ import { eventLabels, registrationKinds, residentRecordsApi } from '../api/resid
 import { BillingNotice, Field } from './BillingFields.jsx'
 import { dateLabel } from './billingPresentation.js'
 import { Icon } from './Icon.jsx'
-import { canEndRegistrationToday, registrationStatusLabel } from './registrationStatus.js'
-
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
+import {
+  buildResidentLabels,
+  canEndRegistrationToday,
+  endRegistrationToday,
+  registrationStatusLabel,
+  todayInVietnam,
+} from './registrationStatus.js'
 
 function useRecords(apartmentId, revision, api) {
   const [state, setState] = useState({ loading: true, registrations: [], history: [], error: null })
@@ -23,7 +27,7 @@ function useRecords(apartmentId, revision, api) {
   return { ...state, reload: () => setReloadKey((value) => value + 1) }
 }
 
-function RegistrationForm({ residents, busy, error, onSave, onCancel }) {
+function RegistrationForm({ residents, residentLabels, busy, error, onSave, onCancel }) {
   const first = useRef(null)
   useEffect(() => { first.current?.focus() }, [])
   function submit(event) {
@@ -37,14 +41,18 @@ function RegistrationForm({ residents, busy, error, onSave, onCancel }) {
       <fieldset className="billing-grid" disabled={busy}>
         <Field label="Cư dân" name="residentId" error={error}>{(props) =>
           <select {...props} ref={first} required>
-            {residents.map((resident) => <option key={resident.id} value={resident.id}>{resident.fullName}</option>)}
+            {residents.map((resident) => (
+              <option key={resident.id} value={resident.id}>
+                {residentLabels.get(resident.id) ?? resident.fullName}
+              </option>
+            ))}
           </select>}</Field>
         <Field label="Loại" name="kind" error={error}>{(props) =>
           <select {...props} defaultValue="TEMP_ABSENCE">
             {Object.entries(registrationKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>}</Field>
         <Field label="Từ ngày" name="startsOn" error={error}>{(props) =>
-          <input {...props} type="date" required defaultValue={today()} />}</Field>
+          <input {...props} type="date" required defaultValue={todayInVietnam()} />}</Field>
         <Field label="Đến ngày (bỏ trống nếu chưa rõ)" name="endsOn" error={error}>{(props) =>
           <input {...props} type="date" />}</Field>
         <Field label="Nơi đến / nơi thường trú" name="address" error={error}>{(props) =>
@@ -68,7 +76,8 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
   const active = residents.filter((resident) => resident.status === 'ACTIVE')
-  const current = today()
+  const residentLabels = buildResidentLabels(residents)
+  const current = todayInVietnam()
 
   async function run(operation, message) {
     if (busy) return
@@ -96,7 +105,7 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
             onClick={() => { setNotice(''); setError(null); setEditing(true) }}>Khai báo mới</button>}
         </div>
         {notice && <BillingNotice>{notice}</BillingNotice>}
-        {editing && <RegistrationForm residents={active} busy={busy} error={error}
+        {editing && <RegistrationForm residents={active} residentLabels={residentLabels} busy={busy} error={error}
           onCancel={() => { setEditing(false); setError(null) }}
           onSave={({ residentId, ...values }) => run(() => api.register(residentId, values), 'Đã lưu khai báo.')} />}
         {!editing && error && <BillingNotice error={error} />}
@@ -108,13 +117,13 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
               <th scope="col">Nơi đến / lý do</th><th scope="col">Trạng thái</th></tr></thead>
             <tbody>{records.registrations.map((row) => (
               <tr key={row.id}>
-                <th scope="row">{row.residentName}</th>
+                <th scope="row">{residentLabels.get(row.residentId) ?? row.residentName}</th>
                 <td data-label="Loại">{registrationKinds[row.kind]}</td>
                 <td data-label="Thời gian">{dateLabel(row.startsOn)} → {row.endsOn ? dateLabel(row.endsOn) : 'chưa rõ'}</td>
                 <td data-label="Nơi đến / lý do">{[row.address, row.reason].filter(Boolean).join(' · ')}</td>
                 <td data-label="Trạng thái">{registrationStatusLabel(row, current)}
                   {canManage && canEndRegistrationToday(row, current) && <button className="button button--secondary" type="button"
-                    disabled={busy} onClick={() => run(() => api.end(row.id, current), 'Đã kết thúc khai báo.')}>
+                    disabled={busy} onClick={() => run(() => endRegistrationToday(api, row.id), 'Đã kết thúc khai báo.')}>
                     Kết thúc hôm nay</button>}</td>
               </tr>
             ))}</tbody>
@@ -131,7 +140,7 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
           : <ol className="resident-history">{records.history.map((row) => (
             <li key={row.id}>
               <time dateTime={row.occurredOn}>{dateLabel(row.occurredOn)}</time>
-              <span><strong>{row.residentName}</strong> · {eventLabels[row.eventType]}
+              <span><strong>{residentLabels.get(row.residentId) ?? row.residentName}</strong> · {eventLabels[row.eventType]}
                 {row.detail && <span className="resident-history-detail"> · {row.detail}</span>}</span>
             </li>
           ))}</ol>}

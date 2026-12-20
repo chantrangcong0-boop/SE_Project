@@ -10,7 +10,7 @@ $env:AN_CU_ACCOUNTANT_PASSWORD = Read-Host 'Mật khẩu demo_ketoan'
 python -B tests/api/test_sprint1.py
 ```
 
-Backend mặc định ở `http://127.0.0.1:8080`. Đặt `AN_CU_API_URL` nếu backend demo chạy cổng khác. Lệnh trả mã lỗi nếu kiểm thử thất bại. Kết quả kiểm thử chỉ in tên ca và trạng thái.
+Backend mặc định ở `http://127.0.0.1:8080`. Chỉ đặt `AN_CU_API_URL` thành origin HTTP(S) của `127.0.0.1`, `localhost` hoặc `[::1]` với cổng tùy chọn (1–65535). Không thêm thông tin đăng nhập, đường dẫn, truy vấn hoặc fragment. Smoke Sprint 1 bỏ qua proxy và từ chối chuyển hướng. Lệnh trả mã lỗi nếu kiểm thử thất bại. Kết quả kiểm thử chỉ in tên ca và trạng thái.
 
 | Tiêu chí T2 | Kiểm tra |
 | --- | --- |
