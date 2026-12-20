@@ -140,7 +140,7 @@ export function ReceiptModal({
           <dd>{receipt.receiptCode}</dd>
 
           <dt>Căn hộ</dt>
-          <dd>{receipt.apartmentCode}</dd>
+          <dd className="billing-code">{receipt.apartmentCode}</dd>
 
           <dt>Kỳ thu</dt>
           <dd>{receipt.periodCode}</dd>

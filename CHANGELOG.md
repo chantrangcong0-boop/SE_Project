@@ -88,6 +88,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 - Nhãn công nợ đổi thành "Chưa thu", "Thu một phần", "Đã thu đủ" trên màn hình, PDF và CSV (D-02).
 - Giờ thu, giờ hủy, giờ đóng góp và ngày lập PDF hiện theo giờ Việt Nam thay vì UTC (D-05, D-06).
 - Báo cáo in trên A4 dọc tự xuống dòng khi mã dài hoặc số tiền lớn, giữ đủ bảy cột (E-16).
+- Hộp ghi thu và biên nhận hiện đủ mã căn, giữ nguyên khoảng trắng và xuống dòng khi dài (E-26).
 
 ## 5. Chi tiết từng thay đổi
 
@@ -157,6 +158,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-02 | P1 | Lần ghi thu chưa rõ kết quả giữ mã qua 401 và đăng nhập lại; mỗi người dùng có mã riêng | Lần thử lại sau khi hết phiên sinh mã mới, có thể thu trùng; đổi Kế toán trên cùng tab dùng lại mã cũ (CX-10-01, CX-6-01) | [#115](https://github.com/chantrangcong0-boop/SE_Project/pull/115) | Huấn |
 | E-03 | P1 | Giữ mã yêu cầu đóng góp theo từng tài khoản trong cùng tab, kể cả khi gặp 401 rồi đăng nhập lại | Mất mã sau 401 có thể ghi trùng khoản đã lưu (CX-10-01). Đổi Kế toán có thể dùng nhầm mã của người trước và bỏ sót khoản mới (CX-6-01) | [#119](https://github.com/chantrangcong0-boop/SE_Project/pull/119) | Huy |
 | E-07 | P1 | Đọc lại biên nhận từ server trước khi in; đọc lỗi thì không in | Phiếu đã bị hủy ở phiên khác vẫn in ra không có dấu hủy (CX-8-01) | [#116](https://github.com/chantrangcong0-boop/SE_Project/pull/116) | Huấn |
+| E-26 | P2 | Hộp ghi thu và biên nhận giữ nguyên khoảng trắng trong mã căn và xuống dòng khi mã dài | Hai mã khác nhau ở số khoảng trắng hiện giống hệt nhau, mã dài tràn khỏi hộp (CX-4-03) | [#142](https://github.com/chantrangcong0-boop/SE_Project/pull/142) | Huấn |
 | E-24 | P2 | Lý do hủy thu chỉ gồm khoảng trắng Unicode bị từ chối | API nhận lý do chỉ gồm khoảng trắng không ngắt, lần hủy không có lý do đọc được (CX-1-04) | [#117](https://github.com/chantrangcong0-boop/SE_Project/pull/117) | Huấn |
 | E-25 | P3 | Hủy phiếu với ID không dương trả 400 tại trường `paymentId` | ID như `0` hoặc `-1` bị trả 404 như một phiếu không tìm thấy (CX-1-08) | [#141](https://github.com/chantrangcong0-boop/SE_Project/pull/141) | Huấn |
 | E-27 | P2 | Khi mở đợt đóng góp, kiểm tra ngày bắt đầu và kết thúc theo dạng `YYYY-MM-DD` với năm từ 1000 đến 9999, trả 400 tại trường sai | Năm có dấu hoặc quá dài như `+10000` lọt qua bước đọc ngày và gây lỗi 500 khi ghi vào MySQL (CX-1-07) | [#120](https://github.com/chantrangcong0-boop/SE_Project/pull/120) | Huy |
@@ -233,6 +235,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-19 | P2 | Form xe lấy ngày lúc bấm, tách lỗi hai form, không báo "0 xe" khi tải lỗi | CX-16-01, CX-16-02, CX-7-05 | Dương |
 | E-22 | P2 | Chặn chuyển đến trước ngày sinh; tên chỉ gồm khoảng trắng Unicode bị từ chối | CX-1-06, CX-1-04 | Thái Minh |
 | E-23 | P2 | Phân biệt hai cư dân trùng tên khi khai báo | CX-7-01 | Thái Minh |
+| E-25 | P3 | Hủy phiếu với ID không dương trả 400 | CX-1-08 | Huấn |
 | E-26 | P2 | Hộp thu và phiếu hiện đủ mã căn | CX-4-03 | Huấn |
 | E-29 | P3 | Màn xác nhận tài khoản ở 375 px không che tên | CX-10-02 | Huy |
 | E-30 | P2 | Seed 11 không gán lại chủ hộ đã bỏ; seed 14 ghi sự kiện cho khai báo mẫu. PR đang sửa theo review | CX-9-02, CX-9-03 | Công Minh |
