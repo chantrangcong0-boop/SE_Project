@@ -163,6 +163,21 @@ try {
   await expectCsv(page, '2026-10,A101,DEMO-AREA,490000,300000,190000,Thu một phần\r\n')
   await screenshot(page, 'TC-S3-21-22-filtered')
 
+  // E-15: another session adds a fee while this report is open.
+  await page.route('**/api/v1/billing/periods', async route => {
+    const response = await route.fetch()
+    const items = await response.json()
+    const activePeriod = items.find(item => item.id === october.id)
+    activePeriod.fees.push({ ...activePeriod.fees[0], id: 9999, code: 'NEW', name: 'Phí mới' })
+    await route.fulfill({ response, json: items })
+  }, { times: 1 })
+  await page.getByRole('button', { name: 'Tải lại', exact: true }).click()
+  const feeSelect = page.getByLabel('Loại phí', { exact: true })
+  await feeSelect.locator('option[value="NEW"]').waitFor({ state: 'attached' })
+  assert.equal(await feeSelect.inputValue(), 'DEMO-AREA')
+  assert.equal(await page.getByLabel('Kỳ thu', { exact: true }).inputValue(), String(october.id))
+  await expectTotals(page, ['490.000 đ', '300.000 đ', '190.000 đ'])
+
   await page.getByLabel('Căn hộ', { exact: true }).fill('ZZZ')
   await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click()
   await page.getByText('Không có khoản phải thu khớp bộ lọc.').waitFor()
