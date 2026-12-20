@@ -8,7 +8,7 @@ File này ghi lại bản 2.0 đã sửa những gì so với bản 1.0 và vì 
 
 ## 1. Tóm tắt
 
-Đã merge **82 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến PR_E06: 56 việc từ đợt review chéo (mã `A`–`D`) và 26 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
+Đã merge **82 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#154](https://github.com/chantrangcong0-boop/SE_Project/pull/154): 56 việc từ đợt review chéo (mã `A`–`D`) và 26 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
 
 | Mức | Số việc | Ý nghĩa |
 |---|---|---|
@@ -48,7 +48,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | QĐ-V2-04 | Chặn ngày sau hôm nay cho chuyển đến, chuyển đi, đăng ký xe và thôi gửi xe. Khai báo tạm trú/tạm vắng được bắt đầu ở tương lai, hiện "Sắp hiệu lực". Hiệu lực tính theo khoảng `[ngày bắt đầu, ngày kết thúc)` | B-02, B-03, B-05, B-06, D-01 |
 | QĐ-V2-05 | Chốt mức lỗi: V3-01 là P1, V7-01 (trùng V4-huan-02) là P1 | C-02, A-02 |
 | QĐ-V2-06 | Khi cư dân chuyển đi, các khai báo còn mở tự kết thúc tại ngày chuyển đi, mỗi khai báo có sự kiện kết thúc, trong cùng giao dịch | B-11, E-20 |
-| QĐ-V2-07 | Hai người cùng sửa một bản ghi: căn hộ, cư dân (sửa, chuyển đi), loại phí và đơn giá, phạm vi kỳ có số phiên bản. Thao tác sửa gửi kèm phiên bản đã đọc; lệch thì server trả 409 `STALE_DATA`, giao diện giữ nội dung đang nhập và mời tải lại. Chốt ngày 20/12/2026 | E-05 (căn hộ, loại phí, đơn giá, phạm vi kỳ) [#150](https://github.com/chantrangcong0-boop/SE_Project/pull/150); E-06 (cư dân, chuyển đi) PR_E06 |
+| QĐ-V2-07 | Hai người cùng sửa một bản ghi: căn hộ, cư dân (sửa, chuyển đi), loại phí và đơn giá, phạm vi kỳ có số phiên bản. Thao tác sửa gửi kèm phiên bản đã đọc; lệch thì server trả 409 `STALE_DATA`, giao diện giữ nội dung đang nhập và mời tải lại. Chốt ngày 20/12/2026 | E-05 (căn hộ, loại phí, đơn giá, phạm vi kỳ) [#150](https://github.com/chantrangcong0-boop/SE_Project/pull/150); E-06 (cư dân, chuyển đi) [#154](https://github.com/chantrangcong0-boop/SE_Project/pull/154) |
 
 ## 4. Thay đổi cần biết khi nâng cấp từ v1
 
@@ -128,7 +128,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | B-09 | P2 | Form sửa cư dân chỉ gửi trường thực sự thay đổi; xóa trường thì gửi `null` | Form gửi lại mọi trường, có thể đè thay đổi người khác vừa lưu và sinh sự kiện "cập nhật hồ sơ" thừa (V2-thaiminh-09) | [#83](https://github.com/chantrangcong0-boop/SE_Project/pull/83) | Thái Minh |
 | B-10 | P2 | Tạo và kết thúc khai báo đọc lại dữ liệu sau khi đã khóa căn và cư dân | Đọc dữ liệu trước khi khóa, hai thao tác cùng lúc có thể dựa trên dữ liệu cũ (V2-thaiminh-08) | [#81](https://github.com/chantrangcong0-boop/SE_Project/pull/81) | Thái Minh |
 | B-11 | P2 | Chuyển đi thì tự kết thúc các khai báo còn mở, có sự kiện, cùng giao dịch (QĐ-V2-06) | Người đã chuyển đi vẫn còn khai báo tạm trú/tạm vắng "đang hiệu lực" (V2-thaiminh-04) | [#84](https://github.com/chantrangcong0-boop/SE_Project/pull/84) | Thái Minh |
-| E-06 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho `PATCH` cư dân (sửa hồ sơ, đặt/bỏ chủ hộ) và `POST` chuyển đi dùng cơ chế của E-05. Lệch phiên bản trả 409 `STALE_DATA`, lưu không đổi gì không tăng `version`; form giữ nội dung đang nhập, hiện nút "Tải lại dữ liệu mới" và chỉ nhận `version` mới khi tải lại | Hai phiên cùng chuyển đi có thể ghi hai lần hoặc form chủ hộ cũ đảo ngược thay đổi mới (CX-1-01, CX-7-04) | PR_E06 | Thái Minh |
+| E-06 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho `PATCH` cư dân (sửa hồ sơ, đặt/bỏ chủ hộ) và `POST` chuyển đi dùng cơ chế của E-05. Lệch phiên bản trả 409 `STALE_DATA`, lưu không đổi gì không tăng `version`; form giữ nội dung đang nhập, hiện nút "Tải lại dữ liệu mới" và chỉ nhận `version` mới khi tải lại | Hai phiên cùng chuyển đi có thể ghi hai lần hoặc form chủ hộ cũ đảo ngược thay đổi mới (CX-1-01, CX-7-04) | [#154](https://github.com/chantrangcong0-boop/SE_Project/pull/154) | Thái Minh |
 | E-09 | P1 | `PATCH`/`POST` cư dân với `idNumber` là chuỗi rỗng hoặc chỉ khoảng trắng trả 400; chỉ `null` mới xóa CCCD (QĐ-V2-03), cập nhật `bluemoon-api.md` | `ResidentService.readProfile` coi chuỗi rỗng như `null` nên gọi API với chuỗi rỗng xóa mất CCCD đã lưu (CX-1-02) | [#122](https://github.com/chantrangcong0-boop/SE_Project/pull/122) | Thái Minh |
 | E-20 | P2 | Khai báo chưa bắt đầu bị kết thúc khi chuyển đi (`endsOn <= startsOn`) hiển thị đúng "Đã kết thúc"; kiểm chồng lấn dùng khoảng nửa mở `[startsOn, endsOn)` nên cho phép tạo khai báo mới bắt đầu đúng ngày khai báo cũ kết thúc | Khai báo tương lai sau khi cư dân chuyển đi vẫn hiện "Sắp hiệu lực" và khai báo mới chạm đúng ngày kết thúc cũ bị từ chối 409 `REGISTRATION_OVERLAP` (CX-1-03, CX-1-05) | [#123](https://github.com/chantrangcong0-boop/SE_Project/pull/123) | Thái Minh |
 | E-21 | P2 | Ghi sự kiện `HEAD_ASSIGNED` khi tạo mới theo `movedInOn` và chặn chuyển đi trước ngày đặt chủ hộ; nút "Kết thúc hôm nay" lấy ngày Việt Nam tại thời điểm bấm | Tạo chủ hộ với ngày chuyển đến lùi về quá khứ hoặc chuyển đi lùi có thể khiến sự kiện đặt chủ hộ nằm sau ngày chuyển đi; tab mở qua nửa đêm gửi ngày hôm qua khi bấm kết thúc (CX-14-01, CX-7-02) | [#125](https://github.com/chantrangcong0-boop/SE_Project/pull/125) | Thái Minh |
