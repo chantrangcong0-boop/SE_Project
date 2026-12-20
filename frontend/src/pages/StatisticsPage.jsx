@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { collectionTenths } from '../components/collectionRate.js'
 import { groups, statisticsApi } from '../api/statisticsApi.js'
 import { BillingNotice } from '../components/BillingFields.jsx'
 import { dateLabel, money } from '../components/billingPresentation.js'
@@ -33,8 +34,7 @@ const rowsOf = (values, labels) => Object.entries(labels).map(([key, label]) => 
 }))
 
 function collectionRow(row) {
-  const due = BigInt(row.dueVndExact)
-  const value = due === 0n ? 0n : BigInt(row.paidVndExact) * 1000n / due
+  const value = collectionTenths(row.paidVndExact, row.dueVndExact)
   return {
     key: row.periodId,
     label: row.periodCode,
