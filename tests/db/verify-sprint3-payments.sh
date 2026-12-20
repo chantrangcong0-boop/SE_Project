@@ -5,11 +5,11 @@ set -euo pipefail
 db=${1:?Missing disposable MySQL container}
 suite=${2:-payments-db}
 root_mysql() {
-  docker exec -i -e "MYSQL_PWD=$ANCU_DB_ROOT_PASSWORD" "$db" mysql \
+  MYSQL_PWD="$ANCU_DB_ROOT_PASSWORD" docker exec -i -e MYSQL_PWD "$db" mysql \
     --user=root --database=an_cu_sprint1 --default-character-set=utf8mb4 --batch --skip-column-names "$@"
 }
 app_mysql() {
-  docker exec -i -e "MYSQL_PWD=$ANCU_DB_APP_PASSWORD" "$db" mysql \
+  MYSQL_PWD="$ANCU_DB_APP_PASSWORD" docker exec -i -e MYSQL_PWD "$db" mysql \
     --protocol=TCP --host=127.0.0.1 --user=ancu_ci --database=an_cu_sprint1 \
     --default-character-set=utf8mb4 --batch --skip-column-names "$@"
 }

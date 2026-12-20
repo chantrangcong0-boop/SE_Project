@@ -46,6 +46,11 @@ def request(method, path, *, token=None, payload=None):
         return response.status, json.load(response)
 
 
+def incorrect_password(password):
+    # Replace one character with a different ASCII character without increasing UTF-8 length.
+    return ("!" if password[:1] != "!" else "?") + password[1:]
+
+
 class Sprint1ApiTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -75,7 +80,7 @@ class Sprint1ApiTest(unittest.TestCase):
         return body
 
     def test_ac_01_3_incorrect_password(self):
-        wrong_password = os.environ["AN_CU_BQL_PASSWORD"] + "!"
+        wrong_password = incorrect_password(os.environ["AN_CU_BQL_PASSWORD"])
         response = request("POST", "/auth/login", payload={"username": "demo_bql", "password": wrong_password})
         self.assert_api_error(response, 401, "INVALID_CREDENTIALS")
 

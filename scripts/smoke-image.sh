@@ -32,11 +32,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-db=$(docker run -d --network "$network" --network-alias mysql \
-  -e "MYSQL_ROOT_PASSWORD=$root_password" mysql:8.4)
+db=$(MYSQL_ROOT_PASSWORD="$root_password" docker run -d --network "$network" --network-alias mysql \
+  -e MYSQL_ROOT_PASSWORD mysql:8.4)
 
 for ((attempt = 1; attempt <= 40; attempt++)); do
-  if docker exec -e "MYSQL_PWD=$root_password" "$db" \
+  if MYSQL_PWD="$root_password" docker exec -e MYSQL_PWD "$db" \
     mysql --host=127.0.0.1 --user=root --execute='SELECT 1' >/dev/null 2>&1; then
     break
   fi
@@ -54,9 +54,9 @@ case "$suite" in
     ;;
 esac
 
-app=$(docker run -d --network "$network" -p 127.0.0.1::8080 \
+app=$(DB_PASSWORD="$app_password" docker run -d --network "$network" -p 127.0.0.1::8080 \
   -e DB_URL='jdbc:mysql://mysql:3306/an_cu_sprint1' \
-  -e DB_USER=ancu_ci -e "DB_PASSWORD=$app_password" "$image")
+  -e DB_USER=ancu_ci -e DB_PASSWORD "$image")
 url="http://$(docker port "$app" 8080/tcp)"
 
 html=$(curl -fsS --retry 25 --retry-all-errors --retry-delay 2 --max-time 4 "$url/")

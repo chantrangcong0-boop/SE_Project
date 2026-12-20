@@ -18,7 +18,7 @@ if [[ ! "$ANCU_DB_APP_PASSWORD" =~ ^[[:xdigit:]]{48}$ ]]; then
 fi
 
 root_mysql() {
-  docker exec -i -e "MYSQL_PWD=$ANCU_DB_ROOT_PASSWORD" "$db" \
+  MYSQL_PWD="$ANCU_DB_ROOT_PASSWORD" docker exec -i -e MYSQL_PWD "$db" \
     mysql --user=root --default-character-set=utf8mb4 "$@"
 }
 
