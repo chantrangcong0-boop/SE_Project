@@ -48,9 +48,12 @@ function ReportResults({ periodId, filters, dirty }) {
         {printedAt && <p>Ngày lập: {reportPrintedAt(printedAt)}</p>}
       </div>
       <div className="card-header">
-        <h2 id="period-report-title">Kết quả báo cáo</h2>
+        <div>
+          <h2 id="period-report-title">Kết quả báo cáo</h2>
+          {exported.error && <BillingNotice error={exported.error}>Không thể xuất CSV.</BillingNotice>}
+        </div>
         <div className="billing-actions">
-          <button className="button button--secondary" type="button" onClick={report.reload}
+          <button className="button button--secondary" type="button" onClick={() => { exported.clearError(); report.reload() }}
             disabled={report.loading || exported.saving}>
             <Icon name="refresh" size={17} /> Tải lại
           </button>
@@ -66,7 +69,6 @@ function ReportResults({ periodId, filters, dirty }) {
       </div>
       {report.error && <BillingNotice error={report.error} />}
       {report.loading && <BillingNotice>Đang tải báo cáo…</BillingNotice>}
-      {exported.error && <BillingNotice error={exported.error}>Không thể xuất CSV.</BillingNotice>}
       {report.data && (
         <ReceivableReport report={report.data} emptyMessage="Không có khoản phải thu khớp bộ lọc." showApartment />
       )}
