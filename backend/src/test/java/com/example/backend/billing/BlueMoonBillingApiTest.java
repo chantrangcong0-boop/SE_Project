@@ -1,6 +1,7 @@
 package com.example.backend.billing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -101,6 +102,49 @@ class BlueMoonBillingApiTest {
         jdbc.update("UPDATE vehicles SET status='REMOVED', removed_on='2020-02-01' WHERE vehicle_type='CAR'");
         receivables("/issue", 2, auth).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("NOTHING_TO_ISSUE"));
+    }
+
+    @Test
+    void rejectsAnOldPreviewWhenOnlySkippedApartmentsChange() throws Exception {
+        String bql = bearer(1, "bm_bql", "BQL");
+        String before = receivables("/preview", 1, bql).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].apartmentCode").value("A101"))
+                .andExpect(jsonPath("$.totalVndExact").value("140000"))
+                .andExpect(jsonPath("$.skipped.length()").value(2))
+                .andReturn().getResponse().getContentAsString();
+        String oldKey = com.jayway.jsonpath.JsonPath.read(before, "$.previewKey");
+        String period = mvc.perform(get("/api/v1/billing/periods/1").header("Authorization", bql))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String version = com.jayway.jsonpath.JsonPath.read(period, "$.scopeVersion");
+        mvc.perform(patch("/api/v1/billing/periods/1/scope").header("Authorization", bql)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"scopeVersion":"%s","fees":[
+                          {"feeTypeId":1,"apartmentIds":[101,102]},
+                          {"feeTypeId":2,"apartmentIds":[101,102]},
+                          {"feeTypeId":3,"apartmentIds":[101,102,103]}]}
+                        """.formatted(version))).andExpect(status().isOk());
+
+        String issueBody = """
+                {"periodId":1,"feeTypeId":1,"previewKey":"%s"}
+                """;
+        write("/api/v1/receivables/issue", issueBody.formatted(oldKey), bql)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PREVIEW_CHANGED"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM receivables", Integer.class));
+
+        String refreshed = receivables("/preview", 1, bql).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].apartmentCode").value("A101"))
+                .andExpect(jsonPath("$.totalVndExact").value("140000"))
+                .andExpect(jsonPath("$.skipped.length()").value(1))
+                .andExpect(jsonPath("$.skipped[0].apartmentCode").value("A102"))
+                .andReturn().getResponse().getContentAsString();
+        String newKey = com.jayway.jsonpath.JsonPath.read(refreshed, "$.previewKey");
+        assertNotEquals(oldKey, newKey);
+        write("/api/v1/receivables/issue", issueBody.formatted(newKey), bql)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].amountVndExact").value("140000"));
     }
 
     @Test

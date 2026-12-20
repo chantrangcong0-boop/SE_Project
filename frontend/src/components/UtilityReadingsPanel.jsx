@@ -25,6 +25,11 @@ export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, a
 
   const changes = changedUtilityReadings(state.rows, values)
 
+  function retryReadings() {
+    setState({ loading: true, rows: [], error: null })
+    setRevision((value) => value + 1)
+  }
+
   async function save(event) {
     event.preventDefault()
     if (!editable || busy || !changes.length) return
@@ -45,12 +50,14 @@ export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, a
   }
 
   const missing = state.rows.filter((row) => row.quantity === null).length
+  const summary = state.rows.length === 0 ? 'Chưa có căn hộ trong phạm vi.'
+    : missing ? `Còn ${missing} căn chưa có chỉ số.` : 'Đã đủ chỉ số cho các căn trong phạm vi.'
   return (
     <section className="content-card" aria-labelledby="readings-title">
       <div className="card-header"><div><h2 id="readings-title">Chỉ số tiêu thụ trong kỳ</h2>
-        <p>{missing ? `Còn ${missing} căn chưa có chỉ số.` : 'Đã đủ chỉ số cho các căn trong phạm vi.'}</p></div></div>
+        {!state.loading && !state.error && <p>{summary}</p>}</div></div>
       {notice && <BillingNotice>{notice}</BillingNotice>}
-      {state.error ? <BillingNotice error={state.error} onRetry={() => setRevision((value) => value + 1)} />
+      {state.error ? <BillingNotice error={state.error} onRetry={retryReadings} />
         : state.loading ? <BillingNotice>Đang tải…</BillingNotice>
         : <form className="readings-form" onSubmit={save}><div className="table-scroll"><table className="data-table billing-table">
           <thead><tr><th scope="col">Căn hộ</th><th scope="col">Chỉ số tiêu thụ</th></tr></thead>
