@@ -64,6 +64,9 @@ public class VehicleService {
         LocalDate registeredOn = body.has("registeredOn") && !body.get("registeredOn").isNull()
                 ? ResidentService.readDate(body.get("registeredOn"), "registeredOn", "Ngày đăng ký")
                 : clock.today();
+        if (registeredOn.isAfter(clock.today())) {
+            throw ApiException.validation("registeredOn", "Ngày đăng ký không được sau hôm nay.");
+        }
 
         apartments.findOneById(apartmentId).orElseThrow(VehicleService::apartmentNotFound);
         if (plate != null && !jdbc.queryForList(
@@ -105,6 +108,9 @@ public class VehicleService {
                         "Không tìm thấy phương tiện.", "vehicleId"));
         if (!"ACTIVE".equals(vehicle.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "VEHICLE_ALREADY_REMOVED", "Phương tiện đã thôi gửi.", null);
+        }
+        if (removedOn.isAfter(clock.today())) {
+            throw ApiException.validation("removedOn", "Ngày thôi gửi không được sau hôm nay.");
         }
         if (removedOn.isBefore(vehicle.registeredOn())) {
             throw ApiException.validation("removedOn", "Ngày thôi gửi không được trước ngày đăng ký.");

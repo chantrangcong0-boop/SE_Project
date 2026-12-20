@@ -21,8 +21,8 @@ Mã lỗi: 400 sai dữ liệu; 404 `RESIDENT_NOT_FOUND`, `REGISTRATION_NOT_FOUN
 | Phương thức, đường dẫn | Vai trò | Ghi chú |
 | --- | --- | --- |
 | `GET /api/v1/apartments/{id}/vehicles` | Cả hai | `id, apartmentId, vehicleType, plateNumber, description, status, registeredOn, removedOn`. |
-| `POST /api/v1/apartments/{id}/vehicles` | BQL | `{ vehicleType, plateNumber?, description?, registeredOn? }` → 201. Xe đạp không cần biển. |
-| `POST /api/v1/vehicles/{id}/remove` | BQL | `{ removedOn }` → 200, trạng thái `REMOVED`. |
+| `POST /api/v1/apartments/{id}/vehicles` | BQL | `{ vehicleType, plateNumber?, description?, registeredOn? }` → 201. Xe đạp không cần biển. `registeredOn` không được sau ngày hiện tại theo giờ Việt Nam. |
+| `POST /api/v1/vehicles/{id}/remove` | BQL | `{ removedOn }` → 200, trạng thái `REMOVED`. `removedOn` không được sau ngày hiện tại theo giờ Việt Nam. |
 | `POST /api/v1/auth/password` | Mọi người đã đăng nhập | `{ currentPassword, newPassword }` → 204. Mật khẩu mới có ít nhất 12 ký tự và tối đa 72 byte UTF-8, không cắt khoảng trắng, phải khác mật khẩu hiện tại (cùng quy tắc với quản trị tài khoản). Thành công thì mọi phiên bị thu hồi. |
 
 Mã lỗi: 400 sai dữ liệu hoặc sai mật khẩu hiện tại (`field: currentPassword`); 404 `APARTMENT_NOT_FOUND`, `VEHICLE_NOT_FOUND`; 409 `PLATE_EXISTS`, `VEHICLE_ALREADY_REMOVED`.
