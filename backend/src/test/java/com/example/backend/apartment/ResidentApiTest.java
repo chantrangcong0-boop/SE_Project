@@ -419,6 +419,45 @@ class ResidentApiTest {
     }
 
     @Test
+    void patchIdNumberRejectsBlankStringsAndOnlyNullClears() throws Exception {
+        String auth = bearer("bql");
+        String createdJson = mvc.perform(post(LIST)
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"Cư dân CCCD\",\"idNumber\":\"001090000077\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.idNumber").value("0077"))
+            .andReturn().getResponse().getContentAsString();
+        long id = mapper.readTree(createdJson).get("id").asLong();
+
+        for (String blankBody : java.util.List.of(
+                "{\"idNumber\":\"\"}",
+                "{\"idNumber\":\"   \"}",
+                "{\"idNumber\":\"\u00A0\"}")) {
+            mvc.perform(patch("/api/v1/residents/" + id)
+                    .header("Authorization", auth)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(blankBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.field").value("idNumber"));
+        }
+
+        assertEquals("001090000077", jdbc.queryForObject(
+                "SELECT id_number FROM residents WHERE id = ?", String.class, id));
+
+        mvc.perform(patch("/api/v1/residents/" + id)
+                .header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"idNumber\":null}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.idNumber").value(org.hamcrest.Matchers.nullValue()));
+
+        assertEquals(null, jdbc.queryForObject(
+                "SELECT id_number FROM residents WHERE id = ?", String.class, id));
+    }
+
+    @Test
     void sameFullNameCreatesSeparateResidents() throws Exception {
         String auth = bearer("bql");
 
