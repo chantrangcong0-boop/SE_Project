@@ -134,6 +134,11 @@ try {
   await expectTotals(page, ['1.047.500 đ', '420.000 đ', '627.500 đ'])
   assert.equal(await rows.count(), 3)
   assert.deepEqual(await page.getByLabel('Số khoản theo trạng thái').locator('dd').allTextContents(), ['1', '1', '1'])
+  await page.emulateMedia({ media: 'print' })
+  const borders = await rows.last().locator('td').evaluateAll(cells =>
+    cells.map(cell => getComputedStyle(cell).borderBottomWidth))
+  assert.deepEqual(borders, Array(7).fill('1px'))
+  await page.emulateMedia({ media: 'screen' })
   await screenshot(page, 'TC-S3-20-report')
   console.log('PASS TC-S3-20 | report totals, counts and void exclusion on MySQL')
 
