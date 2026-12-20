@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { billingActionsApi, changedUtilityReadings } from '../api/billingActionsApi.js'
+import { billingActionsApi, utilityReadingDraft } from '../api/billingActionsApi.js'
 import { BillingNotice } from './BillingFields.jsx'
 
 // HT3.16: nhập chỉ số (điện, nước...) cho loại phí per_unit trước khi xem trước và phát hành.
-export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, api = billingActionsApi }) {
+export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, onPendingChange, api = billingActionsApi }) {
   const [state, setState] = useState({ loading: true, rows: [], error: null })
   const [values, setValues] = useState({})
   const [busy, setBusy] = useState(false)
@@ -23,7 +23,16 @@ export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, a
     return () => controller.abort()
   }, [periodId, feeTypeId, revision, api])
 
-  const changes = changedUtilityReadings(state.rows, values)
+  const { changes, hasClearedReading, hasPendingChanges } = utilityReadingDraft(state.rows, values)
+  useEffect(() => {
+    onPendingChange?.(hasPendingChanges)
+    return () => onPendingChange?.(false)
+  }, [hasPendingChanges, onPendingChange])
+
+  function changeReading(apartmentId, value) {
+    setValues((current) => ({ ...current, [apartmentId]: value }))
+    setNotice('')
+  }
 
   function retryReadings() {
     setState({ loading: true, rows: [], error: null })
@@ -32,7 +41,7 @@ export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, a
 
   async function save(event) {
     event.preventDefault()
-    if (!editable || busy || !changes.length) return
+    if (!editable || busy || !changes.length || hasClearedReading) return
     setBusy(true)
     setError(null)
     setNotice('')
@@ -56,7 +65,10 @@ export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, a
     <section className="content-card" aria-labelledby="readings-title">
       <div className="card-header"><div><h2 id="readings-title">Chỉ số tiêu thụ trong kỳ</h2>
         {!state.loading && !state.error && <p>{summary}</p>}</div></div>
-      {notice && <BillingNotice>{notice}</BillingNotice>}
+      {hasPendingChanges ? <BillingNotice>{hasClearedReading
+        ? 'Có chỉ số đã lưu bị để trống. Nhập giá trị hợp lệ hoặc điền lại chỉ số cũ trước khi tiếp tục.'
+        : 'Có chỉ số chưa lưu. Bản xem trước dùng chỉ số đã lưu. Hãy lưu trước khi phát hành.'}</BillingNotice>
+        : notice && <BillingNotice>{notice}</BillingNotice>}
       {state.error ? <BillingNotice error={state.error} onRetry={retryReadings} />
         : state.loading ? <BillingNotice>Đang tải…</BillingNotice>
         : <form className="readings-form" onSubmit={save}><div className="table-scroll"><table className="data-table billing-table">
@@ -64,12 +76,13 @@ export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, a
           <tbody>{state.rows.map((row) => <tr key={row.apartmentId}><th scope="row">{row.apartmentCode}</th>
             <td>{editable ? <input aria-label={`Chỉ số ${row.apartmentCode}`} inputMode="decimal"
               value={values[row.apartmentId] ?? ''} disabled={busy}
-              onChange={(event) => setValues({ ...values, [row.apartmentId]: event.target.value })} />
+              onChange={(event) => changeReading(row.apartmentId, event.target.value)} />
               : row.quantity ?? '—'}</td></tr>)}</tbody>
         </table></div>
         {error && <BillingNotice error={error} />}
         {editable && <div className="billing-actions">
-          <button className="button button--primary" disabled={busy || !changes.length}>{busy ? 'Đang lưu…' : 'Lưu chỉ số'}</button>
+          <button className="button button--primary" disabled={busy || !changes.length || hasClearedReading}>
+            {busy ? 'Đang lưu…' : 'Lưu chỉ số'}</button>
         </div>}</form>}
     </section>
   )
