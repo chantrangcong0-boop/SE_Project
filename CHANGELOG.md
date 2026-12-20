@@ -75,6 +75,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 |---|---|---|---|---|---|
 | A-07 | P3 | Ô mật khẩu không cắt bớt ký tự; kiểm giới hạn 72 byte UTF-8 và báo lỗi tại ô | Ô mật khẩu đặt `maxLength`, mật khẩu dài bị cắt bớt mà người dùng không biết (V1-huan-03) | [#90](https://github.com/chantrangcong0-boop/SE_Project/pull/90) | Huy |
 | A-09 | Gợi ý | Tự đổi mật khẩu thành công thì về ngay màn đăng nhập | Đổi mật khẩu thu hồi phiên, nhưng người dùng vẫn ở trang cũ, thao tác tiếp mới thấy báo hết phiên (gợi ý G2 vùng 1) | [#92](https://github.com/chantrangcong0-boop/SE_Project/pull/92) | Huy |
+| E-28 | P2 | Hiện xác nhận đổi mật khẩu thành công trên màn đăng nhập kể cả khi chuyển trang sớm | Yêu cầu của trang mới có thể nhận 401 trước phản hồi 204 nên người dùng chỉ thấy báo hết phiên (CX-15-01) | — | Huy |
 | A-05 | P2 | Thông báo lỗi 400 theo từng trường của form cư dân | Mọi lỗi nhập cư dân đều báo "kiểm tra mã căn hộ hoặc ID", người dùng không biết sai ở đâu (V1-huan-02) | [#85](https://github.com/chantrangcong0-boop/SE_Project/pull/85) | Huy |
 | D-13 | P3 | Xác nhận khóa hoặc mở khóa tài khoản dùng hộp thoại, Esc để hủy, trả tiêu điểm về nút | Vùng xác nhận nằm trong trang, không hủy được bằng bàn phím (V7-06) | [#101](https://github.com/chantrangcong0-boop/SE_Project/pull/101) | Tiến Nam |
 
