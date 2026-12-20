@@ -13,6 +13,12 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
     List<AppUser> findAllByOrderByUsernameAscIdAsc();
 
+    boolean existsByIdAndRoleCode(long id, String roleCode);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from AppUser u where u.roleCode = 'BQL' and u.active = true order by u.id")
+    List<AppUser> findActiveManagersForUpdate();
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from AppUser u where u.id = :id")
     Optional<AppUser> findOneByIdForUpdate(@Param("id") long id);
