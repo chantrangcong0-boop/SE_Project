@@ -14,7 +14,8 @@ public record ResidentDto(
         LocalDate dateOfBirth,
         String idNumber,
         String relationship,
-        LocalDate movedInOn
+        LocalDate movedInOn,
+        int version
 ) {
     static ResidentDto from(Resident resident) {
         return new ResidentDto(
@@ -29,7 +30,8 @@ public record ResidentDto(
                 resident.getDateOfBirth(),
                 lastFour(resident.getIdNumber()),
                 resident.getRelationship(),
-                resident.getMovedInOn()
+                resident.getMovedInOn(),
+                resident.getVersion()
         );
     }
 

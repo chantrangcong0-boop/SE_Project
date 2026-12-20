@@ -1,12 +1,15 @@
 import { useRef, useState, useEffect } from 'react'
 import { Icon } from './Icon.jsx'
 import { errorPresentation } from '../api/errorPresentation.js'
+import { StaleDataNotice } from './StaleDataNotice.jsx'
+import { isStaleData, useStaleReload } from './staleData.js'
 import {
   MIN_DATE_OF_BIRTH,
   editIdNumberHint,
   maskedIdNumber,
   residentEditPatch,
   residentProfilePayload,
+  residentReloadSummary,
   validateResidentDates,
 } from './residentProfileForm.js'
 
@@ -37,12 +40,42 @@ export function ResidentList({
   dataSource,
   canManage = false,
   onChanged,
+  onReloadResidents,
 }) {
   const [editor, setEditor] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  // QĐ-V2-07 · E-06: giữ version lúc mở form; chỉ cập nhật khi người dùng bấm "Tải lại dữ liệu mới".
+  const [version, setVersion] = useState(undefined)
+  const [stale, setStale] = useState(false)
+  const [reloadedNote, setReloadedNote] = useState('')
+  const [residentUnavailable, setResidentUnavailable] = useState(false)
   const pending = useRef(null)
+  const editorRef = useRef(null)
+
+  useEffect(() => {
+    editorRef.current = editor
+  }, [editor])
+
+  const staleReload = useStaleReload(
+    (signal) => onReloadResidents(signal),
+    (freshResidents) => {
+      const current = editorRef.current
+      if (!current?.resident) return
+      const fresh = freshResidents.find((item) => item.id === current.resident.id) ?? null
+      const summary = residentReloadSummary(fresh)
+      if (fresh) {
+        setVersion(fresh.version)
+        setEditor((active) => (active?.resident?.id === fresh.id
+          ? { ...active, resident: fresh }
+          : active))
+      }
+      setStale(false)
+      setResidentUnavailable(!summary.available)
+      setReloadedNote(summary.message)
+    },
+  )
 
   useEffect(() => () => pending.current?.abort(), [])
 
@@ -61,6 +94,10 @@ export function ResidentList({
 
   function openEditor(mode, resident = null) {
     setError('')
+    setStale(false)
+    setReloadedNote('')
+    setResidentUnavailable(false)
+    setVersion(resident?.version)
     setForm({
       fullName: resident?.fullName ?? '',
       phone: resident?.phone ?? '',
@@ -80,6 +117,10 @@ export function ResidentList({
 
     setEditor(null)
     setError('')
+    setStale(false)
+    setReloadedNote('')
+    setResidentUnavailable(false)
+    setVersion(undefined)
     setForm(emptyForm)
   }
 
@@ -93,7 +134,7 @@ export function ResidentList({
   async function saveResident(event) {
     event.preventDefault()
 
-    if (!writable || !editor || pending.current) return
+    if (!writable || !editor || pending.current || stale || residentUnavailable) return
 
     const { mode, resident } = editor
 
@@ -125,6 +166,8 @@ export function ResidentList({
 
     setSaving(true)
     setError('')
+    setStale(false)
+    setReloadedNote('')
 
     const options = { signal: controller.signal }
 
@@ -144,19 +187,19 @@ export function ResidentList({
       } else if (mode === 'edit') {
         await dataSource.updateResident(
           resident.id,
-          editPatch,
+          { ...editPatch, version },
           options,
         )
       } else if (mode === 'head') {
         await dataSource.updateResident(
           resident.id,
-          { isHead: form.isHead },
+          { isHead: form.isHead, version },
           options,
         )
       } else if (mode === 'move-out') {
         await dataSource.moveOutResident(
           resident.id,
-          { movedOutOn: form.movedOutOn },
+          { movedOutOn: form.movedOutOn, version },
           options,
         )
       }
@@ -164,12 +207,15 @@ export function ResidentList({
       if (controller.signal.aborted) return
 
       setEditor(null)
+      setVersion(undefined)
       setForm(emptyForm)
       onChanged?.()
     } catch (caught) {
       if (controller.signal.aborted) return
 
-      if (caught.code === 'ACTIVE_HEAD_EXISTS') {
+      if (isStaleData(caught) && onReloadResidents) {
+        setStale(true)
+      } else if (caught.code === 'ACTIVE_HEAD_EXISTS') {
         setError(
           'Căn hộ đã có chủ hộ đang ở. Hãy bỏ chủ hộ cũ trước.',
         )
@@ -510,11 +556,25 @@ export function ResidentList({
             </p>
           )}
 
+          {stale && (
+            <StaleDataNotice
+              onReload={staleReload.reload}
+              reloading={staleReload.reloading}
+              failed={staleReload.failed}
+            />
+          )}
+
+          {reloadedNote && (
+            <p className="billing-notice stale-notice" role="status">
+              {reloadedNote}
+            </p>
+          )}
+
           <div className="apartment-actions">
             <button
               className="button button--primary"
               type="submit"
-              disabled={saving}
+              disabled={saving || stale || residentUnavailable}
             >
               {saving ? 'Đang lưu…' : 'Xác nhận'}
             </button>
