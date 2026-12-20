@@ -185,10 +185,35 @@ class BlueMoonBillingApiTest {
         String period = mvc.perform(get("/api/v1/billing/periods/1").header("Authorization", bql))
                 .andReturn().getResponse().getContentAsString();
         String version = com.jayway.jsonpath.JsonPath.read(period, "$.scopeVersion");
+        String scopeBody = """
+                {"scopeVersion":"%s","fees":[{"feeTypeId":3,"apartmentIds":[101]}]%s}
+                """;
         mvc.perform(patch("/api/v1/billing/periods/1/scope").header("Authorization", bql)
-                .contentType(MediaType.APPLICATION_JSON).content("""
-                        {"scopeVersion":"%s","fees":[{"feeTypeId":3,"apartmentIds":[101,103]}]}
-                        """.formatted(version))).andExpect(status().isOk());
+                .contentType(MediaType.APPLICATION_JSON).content(scopeBody.formatted(version, "")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("READING_REMOVAL_CONFIRMATION_REQUIRED"))
+                .andExpect(jsonPath("$.readingRemovalCount").value(1));
+        assertEquals(new BigDecimal("6.00"), jdbc.queryForObject(
+                "SELECT quantity FROM utility_readings WHERE apartment_id=102", BigDecimal.class));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM utility_readings", Integer.class));
+
+        String accountant = bearer(2, "bm_kt", "ACCOUNTANT");
+        readings("{\"readings\":[{\"apartmentId\":103,\"quantity\":\"7\"}]}", accountant)
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/billing/periods/1/scope").header("Authorization", bql)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(scopeBody.formatted(version, ",\"confirmedReadingRemovalCount\":1")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("READING_REMOVAL_CONFIRMATION_REQUIRED"))
+                .andExpect(jsonPath("$.readingRemovalCount").value(2));
+        assertEquals(3, jdbc.queryForObject("SELECT COUNT(*) FROM utility_readings", Integer.class));
+        mvc.perform(get("/api/v1/billing/periods/1").header("Authorization", bql))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.scopeVersion").value(version));
+
+        mvc.perform(patch("/api/v1/billing/periods/1/scope").header("Authorization", bql)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(scopeBody.formatted(version, ",\"confirmedReadingRemovalCount\":2")))
+                .andExpect(status().isOk());
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM utility_readings", Integer.class));
         assertEquals(new BigDecimal("5.00"), jdbc.queryForObject(
                 "SELECT quantity FROM utility_readings WHERE apartment_id=101", BigDecimal.class));

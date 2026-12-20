@@ -18,7 +18,10 @@ function ApartmentPicker({ rows, selected, onChange }) {
   return (
     <div className="period-picker">
       <Field label="Tìm theo mã căn hộ" name="targetSearch">{(props) =>
-        <input {...props} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />}</Field>
+        <input {...props} type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault()
+          }} />}</Field>
       <div className="billing-actions period-picker-actions">
         <button type="button" className="button button--secondary"
           disabled={!visible.some(({ id }) => !selected.includes(id))}
@@ -48,7 +51,7 @@ function ApartmentPicker({ rows, selected, onChange }) {
 function PeriodForm({ period, onSaved, onCancel, onReload }) {
   const fees = useBillingData(billingRoutes.fees)
   const apartments = useBillingData(billingRoutes.apartments)
-  const { save, saving, error } = useBillingSave()
+  const { save, saving, error, clearError } = useBillingSave()
   const [month, setMonth] = useState(period?.periodCode ?? '')
   const [assignments, setAssignments] = useState(() =>
     new Map(period?.fees.map((fee) => [fee.id, fee.targets.map(({ id }) => id)])))
@@ -61,8 +64,11 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
     targets.length > 0 && availableFees.some((fee) => fee.id === feeId && fee.active))
     && !!apartments.data?.length && !apartments.error && !fees.error && !apartments.loading && !fees.loading
   const reloadRequired = ['PERIOD_CLOSED', 'PERIOD_SCOPE_LOCKED', 'PERIOD_SCOPE_CHANGED'].includes(error?.code)
+  const readingRemovalRequired = error?.code === 'READING_REMOVAL_CONFIRMATION_REQUIRED'
+  const readingRemovalCount = error?.readingRemovalCount
 
   function setTargets(feeId, targets) {
+    if (readingRemovalRequired) clearError()
     setAssignments((current) => {
       const next = new Map(current)
       if (targets) next.set(feeId, targets)
@@ -71,17 +77,22 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
     })
   }
 
-  function submit(event) {
-    event.preventDefault()
-    if (!canSubmit || reloadRequired) return
+  function savePeriod(confirmedReadingRemovalCount) {
+    if (saving || !canSubmit || reloadRequired) return
     const fees = [...assignments].map(([feeTypeId, apartmentIds]) => ({ feeTypeId, apartmentIds }))
     if (period) {
       save((signal) => billingRequest(`${billingRoutes.periods}/${period.id}/scope`, 'PATCH',
-        { scopeVersion: period.scopeVersion, fees }, signal), onSaved)
+        { scopeVersion: period.scopeVersion, fees, confirmedReadingRemovalCount },
+        signal), onSaved)
     } else {
       save((signal) => billingRequest(billingRoutes.periods, 'POST',
         { periodCode: month, startsOn: start, endsBefore: end, fees }, signal), onSaved)
     }
+  }
+
+  function submit(event) {
+    event.preventDefault()
+    if (!readingRemovalRequired) savePeriod()
   }
 
   return (
@@ -124,9 +135,14 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
       {error && !['periodCode', 'startsOn', 'endsBefore', 'fees'].includes(error.field) && <BillingNotice error={error} />}
       <div className="billing-actions">
         {reloadRequired ? <button className="button button--secondary" type="button" onClick={onReload}>Đóng và tải lại</button>
-          : <button className="button button--primary" disabled={saving || !canSubmit}>
-            {saving ? 'Đang lưu…' : period ? 'Lưu phạm vi' : 'Lưu kỳ thu'}
-          </button>}
+          : readingRemovalRequired ? <button className="button button--primary" type="button"
+            disabled={saving || !canSubmit || readingRemovalCount === undefined}
+            onClick={() => savePeriod(readingRemovalCount)}>
+            {readingRemovalCount === 0 ? 'Lưu phạm vi' : `Xác nhận xóa ${readingRemovalCount ?? ''} chỉ số và lưu`}
+          </button>
+            : <button className="button button--primary" disabled={saving || !canSubmit}>
+              {saving ? 'Đang lưu…' : period ? 'Lưu phạm vi' : 'Lưu kỳ thu'}
+            </button>}
         <button className="button button--secondary" disabled={saving} type="button" onClick={onCancel}>Hủy</button>
       </div>
     </form>

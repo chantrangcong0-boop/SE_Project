@@ -40,6 +40,13 @@ của các căn phát sinh giữ nguyên.
 | `GET /api/v1/billing/periods/{p}/fees/{f}/readings` | Cả hai | Mỗi căn trong phạm vi: `apartmentId, apartmentCode, quantity` (chuỗi số hoặc null). |
 | `POST /api/v1/billing/periods/{p}/fees/{f}/readings` | Cả hai | `{ readings: [{ apartmentId, quantity }] }`, `quantity` là chuỗi số không âm, tối đa 2 chữ số thập phân. Trả lại danh sách đã lưu. |
 
+Khi `PATCH /api/v1/billing/periods/{p}/scope` sẽ bỏ một căn đã có chỉ số khỏi loại phí,
+server trả 409 `READING_REMOVAL_CONFIRMATION_REQUIRED` kèm `readingRemovalCount`
+và giữ nguyên phạm vi lẫn chỉ số. Sau khi người dùng xác nhận xóa, gửi lại phạm vi
+với `confirmedReadingRemovalCount` bằng số vừa được cảnh báo. Nếu số cần xóa thay đổi,
+server trả lại 409 với số mới để người dùng xác nhận lại.
+Các chỉ số thuộc phạm vi giữ lại vẫn được bảo toàn.
+
 Giao diện chỉ gửi các căn có chỉ số thay đổi. Những căn không có trong yêu cầu giữ
 nguyên chỉ số đã lưu.
 Giao diện yêu cầu lưu hoặc hoàn tác thay đổi chỉ số trước khi phát hành. Bản xem trước

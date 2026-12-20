@@ -240,6 +240,15 @@ class BillingConfigService {
                 (rs, row) -> new Object[] {id, rs.getLong("fee_type_id"), rs.getLong("apartment_id"),
                         rs.getBigDecimal("quantity"), rs.getLong("recorded_by"),
                         rs.getObject("recorded_at_utc", LocalDateTime.class)}, id);
+        Set<String> kept = assignments.stream().flatMap(assignment -> assignment.apartmentIds().stream()
+                .map(apartmentId -> assignment.feeTypeId() + ":" + apartmentId)).collect(Collectors.toSet());
+        List<Object[]> restored = readings.stream().filter(row -> kept.contains(row[1] + ":" + row[2])).toList();
+        int removalCount = readings.size() - restored.size();
+        int confirmedCount = input.confirmedReadingRemovalCount() == null ? 0 : input.confirmedReadingRemovalCount();
+        if (removalCount != confirmedCount) {
+            throw new ReadingRemovalRequired(removalCount);
+        }
+
         jdbc.update("DELETE FROM utility_readings WHERE billing_period_id=?", id);
         jdbc.update("DELETE FROM billing_targets WHERE billing_period_id=?", id);
         jdbc.update("DELETE FROM billing_period_fees WHERE billing_period_id=?", id);
@@ -248,9 +257,6 @@ class BillingConfigService {
         } catch (DataIntegrityViolationException ex) {
             throw ApiException.validation("fees", "Có căn hộ trong phạm vi tính phí không còn tồn tại.");
         }
-        Set<String> kept = assignments.stream().flatMap(assignment -> assignment.apartmentIds().stream()
-                .map(apartmentId -> assignment.feeTypeId() + ":" + apartmentId)).collect(Collectors.toSet());
-        List<Object[]> restored = readings.stream().filter(row -> kept.contains(row[1] + ":" + row[2])).toList();
         if (!restored.isEmpty()) {
             jdbc.batchUpdate("""
                     INSERT INTO utility_readings(billing_period_id,fee_type_id,apartment_id,quantity,recorded_by,
@@ -400,7 +406,20 @@ class BillingConfigService {
     record FeeInput(String code, String name, String calculationMethod, Boolean active) { }
     record RateInput(BigDecimal unitPriceVnd, String effectiveFrom, String effectiveTo) { }
     record PeriodInput(String periodCode, String startsOn, String endsBefore, List<PeriodFeeInput> fees) { }
-    record PeriodScopeInput(String scopeVersion, List<PeriodFeeInput> fees) { }
+    record PeriodScopeInput(String scopeVersion, List<PeriodFeeInput> fees, Integer confirmedReadingRemovalCount) { }
+
+    static final class ReadingRemovalRequired extends ApiException {
+        private final int count;
+
+        ReadingRemovalRequired(int count) {
+            super(HttpStatus.CONFLICT, "READING_REMOVAL_CONFIRMATION_REQUIRED", count == 0
+                    ? "Phạm vi mới hiện không xóa chỉ số nào. Hãy lưu lại để tiếp tục."
+                    : "Phạm vi mới sẽ xóa %d chỉ số đã lưu. Hãy xác nhận trước khi tiếp tục.".formatted(count), null);
+            this.count = count;
+        }
+
+        int count() { return count; }
+    }
     record PeriodFeeInput(Long feeTypeId, List<Long> apartmentIds) { }
     record Fee(long id, String code, String name, String calculationMethod, boolean active) { }
     record Rate(long id, long feeTypeId, BigDecimal unitPriceVnd, LocalDate effectiveFrom, LocalDate effectiveTo) { }
