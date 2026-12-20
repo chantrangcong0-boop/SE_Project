@@ -132,6 +132,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-07 | P1 | Đọc lại biên nhận từ server trước khi in; đọc lỗi thì không in | Phiếu đã bị hủy ở phiên khác vẫn in ra không có dấu hủy (CX-8-01) | [#116](https://github.com/chantrangcong0-boop/SE_Project/pull/116) | Huấn |
 | A-11 | P2 | Cập nhật `receipt-contract.md`, `payment-api.md` cho hủy lần thu | Tài liệu ghi "không hủy" và thiếu các trường hủy trong khi code đã có chức năng hủy (V4-huan-04) | [#80](https://github.com/chantrangcong0-boop/SE_Project/pull/80) | Huấn |
 | E-24 | P2 | Lý do hủy thu chỉ gồm khoảng trắng Unicode bị từ chối | API nhận lý do chỉ gồm khoảng trắng không ngắt, lần hủy không có lý do đọc được (CX-1-04) | [#117](https://github.com/chantrangcong0-boop/SE_Project/pull/117) | Huấn |
+| E-25 | P3 | Hủy phiếu với ID không dương trả 400 tại trường `paymentId` | ID như `0` hoặc `-1` bị trả 404 như một phiếu không tìm thấy (CX-1-08) | [#141](https://github.com/chantrangcong0-boop/SE_Project/pull/141) | Huấn |
 
 ### 5.6. Báo cáo, thống kê và bản in
 
