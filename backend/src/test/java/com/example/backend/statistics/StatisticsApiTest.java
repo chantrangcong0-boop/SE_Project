@@ -121,6 +121,9 @@ class StatisticsApiTest {
                 .andExpect(jsonPath("$.activeRegistrations.TEMP_RESIDENCE").value(0))
                 .andExpect(jsonPath("$.activeVehicles.MOTORBIKE").value(1))
                 .andExpect(jsonPath("$.activeVehicles.CAR").value(0))
+                .andExpect(jsonPath("$.collection[0].due").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.collection[0].paid").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.donations[0].total").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.collection[0].dueVndExact").value("200000"))
                 .andExpect(jsonPath("$.collection[0].paidVndExact").value("60000"))
                 .andExpect(jsonPath("$.donations[0].totalVndExact").value("500000"));
