@@ -143,6 +143,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | C-14 | P2 | Tạo loại phí thiếu `calculationMethod` trả 400 tại trường đó | Thiếu trường làm server lỗi 500 (V3-04) | [#131](https://github.com/chantrangcong0-boop/SE_Project/pull/131) | Chấn |
 | C-15 | P2 | Sửa phạm vi kỳ đã đóng nhận `PERIOD_CLOSED` thì form chặn gửi lại và mời tải lại; tài liệu Sprint 2 ghi đúng mã 409 | Form không xử lý `PERIOD_CLOSED`, tài liệu ghi kỳ đã đóng trả `PERIOD_SCOPE_LOCKED` (V3-05) | [#132](https://github.com/chantrangcong0-boop/SE_Project/pull/132) | Chấn |
 | E-01 | P0 | Enter trong ô tìm căn không gửi form kỳ thu. Chỉ xóa chỉ số khi số phải xóa khớp số người dùng đã xác nhận | Tìm căn có thể vô tình lưu phạm vi và làm mất chỉ số (CX-5-02) | [#112](https://github.com/chantrangcong0-boop/SE_Project/pull/112) | Công Minh |
+| E-10 | P1 | Tải lại danh sách phí áp dụng chưa phát hành khi mở hộp thoại đóng kỳ. Nếu danh sách đổi, yêu cầu BQL xem lại và xác nhận | Hộp thoại dùng dữ liệu từ lần tải danh sách kỳ và có thể cảnh báo sai loại phí (CX-5-03) | — | Công Minh |
 | D-12 | P3 | Nút "Tải lại" làm mới cả trạng thái kỳ và bỏ bản tính cũ | Chỉ tải lại danh sách khoản, trạng thái kỳ trên màn hình có thể đã cũ (V7-05) | [#100](https://github.com/chantrangcong0-boop/SE_Project/pull/100) | Tiến Nam |
 | E-11 | P1 | Báo rõ chỉ số chưa lưu và chặn phát hành khi còn bản sửa | Thông báo lưu từ lượt trước còn hiển thị và có thể phát hành theo chỉ số cũ (CX-2-01) | [#114](https://github.com/chantrangcong0-boop/SE_Project/pull/114) | Công Minh |
 
@@ -231,7 +232,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-04 | P1 | Phần số của biển xe phải có chữ số | CX-7-03 | Dương |
 | E-05 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho căn hộ, phí và đơn giá, phạm vi kỳ (migration `17_`) | CX-5-01, CX-11-01, CX-12-01 | Hiển |
 | E-06 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho cư dân và chuyển đi | CX-1-01, CX-7-04 | Thái Minh |
-| E-10 | P1 | Cảnh báo đóng kỳ nêu đúng loại phí chưa phát hành | CX-5-03 | Công Minh |
 | E-12 | P2 | Chi tiết quỹ lấy tổng cùng lúc với danh sách | CX-3-01 | Huy |
 | E-17 | P2 | Kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 | Dương |
 | E-18 | P2 | Tạo và tìm mã căn dùng cùng cách chuẩn hóa Unicode | CX-4-05, CX-10-03 | Dương |

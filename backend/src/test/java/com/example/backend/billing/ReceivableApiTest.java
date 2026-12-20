@@ -59,6 +59,8 @@ class ReceivableApiTest {
         // Ràng buộc snapshot bản H2 (HT3.02) và phần thu phí của migration 13 (HT3.12).
         new ResourceDatabasePopulator(migration, new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
                 new ClassPathResource("h2/ht3-billing-alter.sql")).execute(dataSource);
+        jdbc.execute("ALTER TABLE billing_periods ADD closed_at_utc DATETIME(6)");
+        jdbc.execute("ALTER TABLE billing_periods ADD closed_by BIGINT REFERENCES app_users(id)");
     }
 
     @BeforeEach
@@ -74,7 +76,7 @@ class ReceivableApiTest {
                 + "(1,'DEMO-AREA','Area','per_m2'),(2,'DEMO-FIXED','Fixed','fixed')");
         jdbc.update("INSERT INTO fee_rates (id,fee_type_id,unit_price_vnd,effective_from) VALUES "
                 + "(1,1,7000,'2000-01-01'),(2,2,120000,'2000-01-01')");
-        jdbc.update("INSERT INTO billing_periods VALUES "
+        jdbc.update("INSERT INTO billing_periods (id,period_code,starts_on,ends_before,status) VALUES "
                 + "(1,'2026-10','2026-10-01','2026-11-01','OPEN'),(2,'2026-11','2026-11-01','2026-12-01','OPEN')");
         jdbc.update("INSERT INTO billing_period_fees VALUES (1,1),(1,2),(2,1)");
         jdbc.update("INSERT INTO billing_targets VALUES (1,1,101),(1,1,102),(1,2,101),(2,1,101)");
@@ -120,6 +122,36 @@ class ReceivableApiTest {
                 .andExpect(jsonPath("$.code").value("ALREADY_ISSUED"));
         assertEquals(initialRows, jdbc.queryForList("SELECT * FROM receivables ORDER BY id"));
         call("/issue", "{\"periodId\":2,\"feeTypeId\":1}", auth).andExpect(status().isCreated());
+        assertEquals(3, count());
+    }
+
+    @Test
+    void closePeriodChecksTheConfirmedUnissuedFees() throws Exception {
+        String bql = bearer(1, "bql", "BQL");
+        String accountant = bearer(2, "accountant", "ACCOUNTANT");
+        String close = PERIOD + "/close";
+        jdbc.update("INSERT INTO fee_types (id,code,name,calculation_method,active) VALUES "
+                + "(3,'STOPPED','Stopped','fixed',false),(4,'EMPTY','Empty','fixed',true)");
+        jdbc.update("INSERT INTO billing_period_fees VALUES (1,3),(1,4)");
+        jdbc.update("INSERT INTO billing_targets VALUES (1,3,101)");
+        call("/issue", "{\"periodId\":2,\"feeTypeId\":1}", accountant).andExpect(status().isCreated());
+
+        mvc.perform(post(close).header("Authorization", accountant).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"unissuedFeeIds\":[1,2]}")).andExpect(status().isForbidden());
+        mvc.perform(post(close).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"unissuedFeeIds\":[1,3]}")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PERIOD_CLOSE_PREVIEW_CHANGED"));
+
+        call("/issue", DEMO, accountant).andExpect(status().isCreated());
+        mvc.perform(post(close).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"unissuedFeeIds\":[1,2]}")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PERIOD_CLOSE_PREVIEW_CHANGED"));
+        mvc.perform(get(PERIOD).header("Authorization", bql)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("OPEN"));
+
+        mvc.perform(post(close).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"unissuedFeeIds\":[2]}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CLOSED"));
         assertEquals(3, count());
     }
 

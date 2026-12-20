@@ -199,8 +199,28 @@ class BillingConfigService {
     record ClosedPeriod(String periodCode, String status) { }
 
     @Transactional
-    public ClosedPeriod closePeriod(long id, long actorId) {
+    public ClosedPeriod closePeriod(long id, long actorId, PeriodCloseInput input) {
         Period period = lockOpenPeriod(id);
+        List<Long> confirmed = input == null ? null : input.unissuedFeeIds();
+        if (confirmed != null) {
+            Set<Long> confirmedIds = new HashSet<>(confirmed);
+            if (confirmedIds.size() != confirmed.size()
+                    || confirmedIds.stream().anyMatch(feeId -> feeId == null || feeId <= 0)) {
+                throw ApiException.validation("unissuedFeeIds", "Cần danh sách mã loại phí chưa phát hành hợp lệ.");
+            }
+            // The period lock serializes issuance and scope edits. Lock fee status before reading the warning.
+            jdbc.queryForList("""
+                    SELECT f.id FROM billing_period_fees pf JOIN fee_types f ON f.id=pf.fee_type_id
+                    WHERE pf.billing_period_id=? ORDER BY f.id FOR UPDATE OF f
+                    """, Long.class, id);
+            Set<Long> unissued = periodFees(id).getOrDefault(id, List.of()).stream()
+                    .filter(fee -> fee.active() && !fee.issued() && !fee.targets().isEmpty())
+                    .map(PeriodFee::id).collect(Collectors.toSet());
+            if (!unissued.equals(confirmedIds)) {
+                throw conflict("PERIOD_CLOSE_PREVIEW_CHANGED",
+                        "Danh sách phí chưa phát hành đã thay đổi. Hãy xem lại trước khi đóng kỳ.", null);
+            }
+        }
         jdbc.update("""
                 UPDATE billing_periods SET status='CLOSED', closed_at_utc=?, closed_by=? WHERE id=?
                 """, LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC), actorId, id);
@@ -406,6 +426,7 @@ class BillingConfigService {
     record FeeInput(String code, String name, String calculationMethod, Boolean active) { }
     record RateInput(BigDecimal unitPriceVnd, String effectiveFrom, String effectiveTo) { }
     record PeriodInput(String periodCode, String startsOn, String endsBefore, List<PeriodFeeInput> fees) { }
+    record PeriodCloseInput(List<Long> unissuedFeeIds) { }
     record PeriodScopeInput(String scopeVersion, List<PeriodFeeInput> fees, Integer confirmedReadingRemovalCount) { }
 
     static final class ReadingRemovalRequired extends ApiException {

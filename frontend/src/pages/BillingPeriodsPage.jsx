@@ -152,14 +152,19 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
 function ClosePeriodDialog({ period, onClose, onClosed, onStale }) {
   const dialog = useRef(null)
   const titleId = useId()
+  const latest = useBillingData(`${billingRoutes.periods}/${period.id}`)
   const { save, saving, error } = useBillingSave()
-  const notIssued = period.fees.filter((fee) => !fee.issued).map((fee) => fee.code)
+  const notIssued = latest.data?.fees.filter((fee) => fee.active && !fee.issued && fee.targets.length > 0) ?? []
+  const canConfirm = latest.data?.status === 'OPEN' && !saving
   useEffect(() => { if (!dialog.current.open) dialog.current.showModal() }, [])
 
   function confirm() {
-    save(() => closePeriod(period.id).catch((failure) => {
-      // Someone else closed or removed it: the list on screen is out of date.
-      if (failure?.status === 409 || failure?.status === 404) onStale()
+    if (!canConfirm) return
+    save(() => closePeriod(period.id, notIssued.map((fee) => fee.id)).catch((failure) => {
+      if (failure?.status === 409 || failure?.status === 404) {
+        latest.reload()
+        onStale()
+      }
       throw failure
     }), () => {
       dialog.current?.close()
@@ -175,12 +180,17 @@ function ClosePeriodDialog({ period, onClose, onClosed, onStale }) {
         Sau khi đóng: không phát hành thêm, không sửa phạm vi và không mở lại được. Khoản đã phát hành vẫn ghi thu
         và hủy lần thu được.
       </p>
-      {notIssued.length > 0 && <p>Chưa phát hành: {notIssued.join(', ')}. Đóng kỳ rồi sẽ không phát hành được nữa.</p>}
+      {latest.loading && <BillingNotice>Đang kiểm tra phí chưa phát hành…</BillingNotice>}
+      {latest.error && <BillingNotice error={latest.error} onRetry={latest.reload} />}
+      {latest.data?.status === 'CLOSED' && <BillingNotice>Kỳ thu đã đóng.</BillingNotice>}
+      {latest.data?.status === 'OPEN' && (notIssued.length > 0
+        ? <p>Chưa phát hành: {notIssued.map((fee) => fee.code).join(', ')}. Đóng kỳ rồi sẽ không phát hành được nữa.</p>
+        : <p>Không còn loại phí đang áp dụng nào chưa phát hành.</p>)}
       {error && <BillingNotice error={error} />}
       <div className="billing-actions">
         <button type="button" autoFocus className="button button--secondary" disabled={saving}
           onClick={() => dialog.current.close()}>Hủy</button>
-        <button type="button" className="button button--primary" disabled={saving} onClick={confirm}>
+        <button type="button" className="button button--primary" disabled={!canConfirm} onClick={confirm}>
           {saving ? 'Đang đóng kỳ…' : 'Xác nhận đóng kỳ'}
         </button>
       </div>

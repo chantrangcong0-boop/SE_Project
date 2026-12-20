@@ -19,8 +19,8 @@ export function recordPayment(receivableId, { amountVndExact, clientRequestId, p
 }
 
 // POST /api/v1/billing/periods/{id}/close (docs/sprint-3/payment-api.md). BQL only; a closed period stays closed.
-export function closePeriod(periodId) {
-  return billingRequest(`${billingRoutes.periods}/${periodId}/close`, 'POST')
+export function closePeriod(periodId, unissuedFeeIds) {
+  return billingRequest(`${billingRoutes.periods}/${periodId}/close`, 'POST', { unissuedFeeIds })
 }
 
 export async function billingRequest(path, method, body, signal) {
