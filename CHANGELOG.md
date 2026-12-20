@@ -61,6 +61,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 **Hành vi mới:**
 - Cư dân chuyển đi thì các khai báo tạm trú/tạm vắng còn mở tự kết thúc (B-11).
 - Ô tiền ở form đóng góp và form ghi thu nhận dạng `500.000` (A-01, A-12).
+- Tải lại báo cáo cập nhật cả danh sách loại phí của kỳ đang xem. (E-15)
 - Tự đổi mật khẩu xong thì về màn đăng nhập (A-09).
 
 **Hiển thị:**
@@ -127,6 +128,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 |---|---|---|---|---|---|
 | D-01 | P2 | Thống kê khai báo tính theo `[ngày bắt đầu, ngày kết thúc)` và ngày Việt Nam | Đếm cả khai báo kết thúc hôm nay, lệch với trạng thái trên màn hình (V5-hien-04) | [#102](https://github.com/chantrangcong0-boop/SE_Project/pull/102) | Tiến Nam |
 | D-02 | P3 | Một bộ nhãn trạng thái công nợ cho màn hình, PDF và CSV | Màn hình ghi "Chưa thanh toán" trong khi CSV ghi "Chưa thu" (V5-hien-01) | [#93](https://github.com/chantrangcong0-boop/SE_Project/pull/93) | Tiến Nam |
+| E-15 | P2 | Cập nhật bộ lọc loại phí khi tải lại báo cáo | Danh sách phí cũ khiến người dùng không lọc được phí vừa thêm (CX-14-02) | [#127](https://github.com/chantrangcong0-boop/SE_Project/pull/127) | Tiến Nam |
 | D-03 | P3 | API thống kê chỉ trả tiền dạng chuỗi chính xác | API trả kèm số JSON, số lớn có thể bị JavaScript làm tròn (V5-hien-02) | [#94](https://github.com/chantrangcong0-boop/SE_Project/pull/94) | Tiến Nam |
 | D-04 | P3 | Làm tròn tỷ lệ đã thu đến 0,1% | Tỷ lệ bị cắt bỏ phần lẻ thay vì làm tròn (V5-hien-03) | [#95](https://github.com/chantrangcong0-boop/SE_Project/pull/95) | Tiến Nam |
 | D-05 | P3 | Giờ thu, hủy và đóng góp hiện theo giờ Việt Nam | Hiện giờ UTC, lệch 7 giờ và có thể sai ngày (V5-hien-05) | [#96](https://github.com/chantrangcong0-boop/SE_Project/pull/96) | Tiến Nam |
