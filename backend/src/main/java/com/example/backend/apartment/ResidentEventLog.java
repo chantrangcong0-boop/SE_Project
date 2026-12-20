@@ -31,6 +31,13 @@ public class ResidentEventLog {
         return LocalDate.now(clock.withZone(LOCAL_ZONE));
     }
 
+    LocalDate latestOccurredOn(long residentId, String eventType) {
+        return jdbc.queryForObject("""
+                SELECT MAX(occurred_on) FROM resident_events
+                WHERE resident_id = ? AND event_type = ?
+                """, LocalDate.class, residentId, eventType);
+    }
+
     void record(Resident resident, String type, LocalDate occurredOn,
                 String detail, long actorId) {
         jdbc.update("""

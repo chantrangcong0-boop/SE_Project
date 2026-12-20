@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { canEndRegistrationToday, isRegistrationOpen, registrationStatusLabel } from './registrationStatus.js'
+import {
+  canEndRegistrationToday,
+  endRegistrationToday,
+  isRegistrationOpen,
+  registrationStatusLabel,
+  todayInVietnam,
+} from './registrationStatus.js'
 
 test('B-02: khai báo kết thúc đúng hôm nay chuyển sang Đã kết thúc và ẩn nút', () => {
   const endedToday = { startsOn: '2026-12-01', endsOn: '2026-12-19' }
@@ -47,4 +53,16 @@ test('E-20: khai báo chưa bắt đầu đã bị kết thúc khi chuyển đi 
   assert.equal(isRegistrationOpen(closedUpcoming, '2026-12-20'), false)
   assert.equal(registrationStatusLabel(closedUpcoming, '2026-12-20'), 'Đã kết thúc')
   assert.equal(canEndRegistrationToday(closedUpcoming, '2026-12-20'), false)
+})
+
+test('E-21: nút Kết thúc hôm nay lấy ngày Việt Nam tại thời điểm bấm (không dùng ngày cũ qua nửa đêm)', async () => {
+  let clock = new Date('2026-12-19T16:59:00Z') // 23:59 giờ VN ngày 19/12
+  assert.equal(todayInVietnam(clock), '2026-12-19')
+
+  const sent = []
+  const api = { end: async (id, endedOn) => { sent.push([id, endedOn]); return { id, endsOn: endedOn } } }
+
+  clock = new Date('2026-12-19T17:01:00Z') // 00:01 giờ VN ngày 20/12 (qua nửa đêm)
+  await endRegistrationToday(api, 31, () => todayInVietnam(clock))
+  assert.deepEqual(sent, [[31, '2026-12-20']])
 })

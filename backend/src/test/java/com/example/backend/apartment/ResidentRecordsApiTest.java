@@ -349,6 +349,37 @@ class ResidentRecordsApiTest {
                 .andExpect(jsonPath("$.startsOn").value("2026-12-10"));
     }
 
+    @Test
+    void headAssignedEventDateNeverFollowsMoveOutDate() throws Exception {
+        // Trường hợp 1: tạo chủ hộ với ngày chuyển đến lùi về quá khứ rồi chuyển đi trước hôm nay.
+        long backdatedHeadId = idOf(write(post("/api/v1/apartments/102/residents"),
+                "{\"fullName\":\"Chủ hộ quá khứ\",\"isHead\":true,\"movedInOn\":\"2026-12-01\"}", 1)
+                .andExpect(status().isCreated()));
+        assertEquals(java.time.LocalDate.of(2026, 12, 1), jdbc.queryForObject(
+                "SELECT occurred_on FROM resident_events WHERE resident_id = ? AND event_type = 'HEAD_ASSIGNED'",
+                java.time.LocalDate.class, backdatedHeadId));
+        write(post("/api/v1/residents/" + backdatedHeadId + "/move-out"),
+                "{\"movedOutOn\":\"2026-12-10\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("MOVED_OUT"));
+
+        // Trường hợp 2: đặt chủ hộ hôm nay qua PATCH thì không cho chuyển đi lùi trước ngày đặt chủ hộ.
+        long promotedId = idOf(write(post("/api/v1/apartments/102/residents"),
+                "{\"fullName\":\"Chủ hộ mới\",\"isHead\":false,\"movedInOn\":\"2026-12-01\"}", 1)
+                .andExpect(status().isCreated()));
+        write(patch("/api/v1/residents/" + promotedId), "{\"isHead\":true}", 1)
+                .andExpect(status().isOk());
+        var today = java.time.LocalDate.now(ResidentEventLog.LOCAL_ZONE);
+        write(post("/api/v1/residents/" + promotedId + "/move-out"),
+                "{\"movedOutOn\":\"" + today.minusDays(1) + "\"}", 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("movedOutOn"));
+        write(post("/api/v1/residents/" + promotedId + "/move-out"),
+                "{\"movedOutOn\":\"" + today + "\"}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("MOVED_OUT"));
+    }
+
     private ResultActions write(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
             String body, long userId) throws Exception {
         return mvc.perform(request.header("Authorization", bearer(userId))
