@@ -7,6 +7,9 @@ export const vehicleTypes = { MOTORBIKE: 'Xe máy', CAR: 'Ô tô', BICYCLE: 'Xe 
 const id = (value) => Number.isSafeInteger(value) && value > 0
 const day = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 export const vehicleToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
+export const normalizeVehiclePlate = (value) => typeof value === 'string'
+  ? value.trim().toUpperCase().replace(/\s+/g, '-')
+  : value
 
 function invalid() {
   return new ApiError(502, { code: 'INVALID_RESPONSE' })
@@ -51,7 +54,7 @@ export function createVehicleApi(request = (...args) => authSession.request(...a
     async register(apartmentId, { vehicleType, plateNumber, description, registeredOn }) {
       rejectFutureDay(registeredOn, 'registeredOn', 'Ngày đăng ký')
       const vehicle = parseVehicle(await write(`/api/v1/apartments/${positive(apartmentId, 'apartmentId')}/vehicles`, {
-        vehicleType, plateNumber: plateNumber?.trim() || null, description: description?.trim() || null,
+        vehicleType, plateNumber: normalizeVehiclePlate(plateNumber) || null, description: description?.trim() || null,
         registeredOn: registeredOn || null,
       }))
       if (vehicle.apartmentId !== Number(apartmentId) || vehicle.status !== 'ACTIVE') throw invalid()

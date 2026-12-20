@@ -25,6 +25,12 @@ Mã lỗi: 400 sai dữ liệu; 404 `RESIDENT_NOT_FOUND`, `REGISTRATION_NOT_FOUN
 | `POST /api/v1/vehicles/{id}/remove` | BQL | `{ removedOn }` → 200, trạng thái `REMOVED`. `removedOn` không được sau ngày hiện tại theo giờ Việt Nam. |
 | `POST /api/v1/auth/password` | Mọi người đã đăng nhập | `{ currentPassword, newPassword }` → 204. Mật khẩu mới có ít nhất 12 ký tự và tối đa 72 byte UTF-8, không cắt khoảng trắng, phải khác mật khẩu hiện tại (cùng quy tắc với quản trị tài khoản). Thành công thì mọi phiên bị thu hồi. |
 
+Biển số trong phản hồi giữ dạng hiển thị sau khi bỏ khoảng trắng hai đầu, viết hoa và
+đổi nhóm khoảng trắng bên trong thành `-`. Để thực thi tính duy nhất theo QĐ-06, backend
+và CSDL dùng thêm khóa kỹ thuật chỉ gồm phần chữ và số (bỏ `-`, `.` và khoảng trắng),
+không coi đây là quy tắc định dạng biển số nghiệp vụ mới. Vì vậy `29A-123.45` và
+`29a12345` cùng khóa; lần đăng ký đang gửi thứ hai trả 409 `PLATE_EXISTS`.
+
 Mã lỗi: 400 sai dữ liệu hoặc sai mật khẩu hiện tại (`field: currentPassword`); 404 `APARTMENT_NOT_FOUND`, `VEHICLE_NOT_FOUND`; 409 `PLATE_EXISTS`, `VEHICLE_ALREADY_REMOVED`.
 
 ## Phí theo số lượng và quỹ đóng góp (HT3.12)

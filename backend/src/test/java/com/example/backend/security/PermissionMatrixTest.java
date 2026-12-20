@@ -60,7 +60,8 @@ class PermissionMatrixTest {
     void migrateIsolatedH2() {
         new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
                 new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
-                new ClassPathResource("h2/ht3-billing-alter.sql"))
+                new ClassPathResource("h2/ht3-billing-alter.sql"),
+                new ClassPathResource("h2/v2-vehicle-plate-key.sql"))
                 .execute(dataSource);
         // H2 shape of migrations 08 and 10; this does not claim MySQL grants/locking coverage.
         jdbc.execute("ALTER TABLE billing_periods ADD closed_at_utc DATETIME(6)");

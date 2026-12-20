@@ -1,6 +1,7 @@
 package com.example.backend.apartment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -25,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
@@ -56,7 +58,8 @@ class VehicleAndPasswordApiTest {
     void migrate() {
         new ResourceDatabasePopulator(
                 new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
-                new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")))
+                new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
+                new ClassPathResource("h2/v2-vehicle-plate-key.sql"))
                 .execute(dataSource);
     }
 
@@ -147,6 +150,59 @@ class VehicleAndPasswordApiTest {
         assertEquals("REMOVED", jdbc.queryForObject("SELECT status FROM vehicles WHERE id = ?", String.class, id));
     }
 
+    @Test
+    void canonicalPlateKeyRejectsEquivalentFormsButAllowsDifferentPlatesAndBicycles() throws Exception {
+        LocalDate today = events.today();
+        long originalId = idOf(write(post("/api/v1/apartments/101/vehicles"),
+                "{\"vehicleType\":\"MOTORBIKE\",\"plateNumber\":\"29a-123.45\"}", 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.plateNumber").value("29A-123.45")));
+        write(post("/api/v1/apartments/102/vehicles"),
+                "{\"vehicleType\":\"MOTORBIKE\",\"plateNumber\":\"29A12345\"}", 1)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PLATE_EXISTS"));
+        write(post("/api/v1/apartments/102/vehicles"),
+                "{\"vehicleType\":\"MOTORBIKE\",\"plateNumber\":\"29A12346\"}", 1)
+                .andExpect(status().isCreated());
+        write(post("/api/v1/apartments/101/vehicles"), "{\"vehicleType\":\"BICYCLE\"}", 1)
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.plateNumber").isEmpty());
+        write(post("/api/v1/apartments/101/vehicles"), "{\"vehicleType\":\"BICYCLE\"}", 1)
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.plateNumber").isEmpty());
+
+        write(post("/api/v1/vehicles/" + originalId + "/remove"),
+                mapper.writeValueAsString(Map.of("removedOn", today)), 1).andExpect(status().isOk());
+        write(post("/api/v1/apartments/102/vehicles"),
+                "{\"vehicleType\":\"MOTORBIKE\",\"plateNumber\":\"29A12345\"}", 1)
+                .andExpect(status().isCreated());
+
+        assertEquals("29A-123.45", jdbc.queryForObject(
+                "SELECT plate_number FROM vehicles WHERE id = ?", String.class, originalId));
+        assertEquals("REMOVED", jdbc.queryForObject(
+                "SELECT status FROM vehicles WHERE id = ?", String.class, originalId));
+        assertEquals(5, jdbc.queryForObject("SELECT COUNT(*) FROM vehicles", Integer.class));
+    }
+
+    @Test
+    void concurrentEquivalentRegistrationsCreateOnlyOneVehicle() throws Exception {
+        String authorization = bearer(1);
+        var ready = new java.util.concurrent.CountDownLatch(2);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> registerConcurrently(
+                    authorization, "29A-123.45", ready, start));
+            var second = executor.submit(() -> registerConcurrently(
+                    authorization, "29a12345", ready, start));
+            assertTrue(ready.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            start.countDown();
+            var responses = java.util.List.of(
+                    first.get(20, java.util.concurrent.TimeUnit.SECONDS),
+                    second.get(20, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(1, responses.stream().filter(response -> response.status() == 201).count());
+            assertEquals(1, responses.stream().filter(response -> response.status() == 409
+                    && response.body().contains("PLATE_EXISTS")).count());
+        }
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM vehicles", Integer.class));
+    }
+
     @ParameterizedTest
     @ValueSource(longs = {1, 2})
     void userChangesOwnPasswordAndOldSessionsEnd(long userId) throws Exception {
@@ -199,6 +255,19 @@ class VehicleAndPasswordApiTest {
                 .content(mapper.writeValueAsString(Map.of("username", username, "password", password))));
     }
 
+    private ConcurrentResponse registerConcurrently(String authorization, String plate,
+            java.util.concurrent.CountDownLatch ready, java.util.concurrent.CountDownLatch start) throws Exception {
+        ready.countDown();
+        if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+            throw new IllegalStateException("Concurrent vehicle requests did not start in time.");
+        }
+        var response = mvc.perform(post("/api/v1/apartments/101/vehicles")
+                .header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("vehicleType", "MOTORBIKE", "plateNumber", plate))))
+                .andReturn().getResponse();
+        return new ConcurrentResponse(response.getStatus(), response.getContentAsString());
+    }
+
     private ResultActions write(MockHttpServletRequestBuilder request, String body, long userId) throws Exception {
         return mvc.perform(request.header("Authorization", bearer(userId))
                 .contentType(MediaType.APPLICATION_JSON).content(body));
@@ -213,4 +282,6 @@ class VehicleAndPasswordApiTest {
         return "Bearer " + tokens.issue(new UserDto(id, user.getUsername(), user.getRoleCode()),
                 user.getSessionChangedAt()).value();
     }
+
+    private record ConcurrentResponse(int status, String body) { }
 }

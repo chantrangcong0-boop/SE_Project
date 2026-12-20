@@ -48,7 +48,8 @@ class BlueMoonBillingApiTest {
         new ResourceDatabasePopulator(
                 new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
                 new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
-                new ClassPathResource("h2/ht3-billing-alter.sql")).execute(dataSource);
+                new ClassPathResource("h2/ht3-billing-alter.sql"),
+                new ClassPathResource("h2/v2-vehicle-plate-key.sql")).execute(dataSource);
     }
 
     @BeforeEach
@@ -102,6 +103,25 @@ class BlueMoonBillingApiTest {
         jdbc.update("UPDATE vehicles SET status='REMOVED', removed_on='2020-02-01' WHERE vehicle_type='CAR'");
         receivables("/issue", 2, auth).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("NOTHING_TO_ISSUE"));
+    }
+
+    @Test
+    void parkingFeeCountsEquivalentLegacyPlateRowsOnce() throws Exception {
+        jdbc.execute("DROP INDEX uq_vehicles_active_plate_key");
+        try {
+            jdbc.update("""
+                    INSERT INTO vehicles(apartment_id,vehicle_type,plate_number,status,registered_on,created_by)
+                    VALUES (101,'MOTORBIKE','29X100001','ACTIVE','2020-01-01',1)
+                    """);
+            receivables("/preview", 1, bearer(2, "bm_kt", "ACCOUNTANT"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[0].apartmentCode").value("A101"))
+                    .andExpect(jsonPath("$.items[0].quantity").value(2))
+                    .andExpect(jsonPath("$.items[0].amountVnd").value(140000));
+        } finally {
+            jdbc.update("DELETE FROM vehicles WHERE plate_number = '29X100001'");
+            jdbc.execute("CREATE UNIQUE INDEX uq_vehicles_active_plate_key ON vehicles(active_plate_key)");
+        }
     }
 
     @Test

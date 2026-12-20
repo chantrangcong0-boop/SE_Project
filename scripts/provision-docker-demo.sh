@@ -41,7 +41,7 @@ account_sql=$(docker run --rm --network none --entrypoint java \
   if [[ "$mode" != upgrade-check ]]; then
     cat database/08_sprint3_payments.sql database/10_ht3_completion.sql \
       database/12_ht3_bluemoon_tables.sql database/13_ht3_bluemoon_alter.sql \
-      database/15_v2_resident_event_detail.sql
+      database/15_v2_resident_event_detail.sql database/16_v2_vehicle_plate_key.sql
   fi
   printf '%s\n' "$account_sql"
   if [[ "$mode" == payments || "$mode" == ht3 ]]; then

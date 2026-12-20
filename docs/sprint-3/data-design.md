@@ -127,3 +127,17 @@ Chạy [migration 10](../../database/10_ht3_completion.sql) bằng tài khoản 
 Chế độ Docker `ht3` và PowerShell `-Ht3DemoData` nạp [seed 11](../../database/11_seed_ht3_20_apartments.sql) cho DB demo. Seed đưa bộ dữ liệu chuẩn lên 20 căn dựa trên mã trong 02 và 04. Căn đã có giữ diện tích hiện tại. Seed thêm cư dân giả cho căn chưa có hồ sơ và đánh dấu một chủ hộ đang ở khi căn còn thiếu chủ hộ. Fixture A101 dùng seed 09. A102 giữ 62,50 m². Đơn giá 7.001 đ là dữ liệu đầu vào của ca kiểm làm tròn, còn seed 06 vẫn giữ giá 7.000 đ cho fixture A101.
 
 Chạy `bash scripts/smoke-image.sh ancu:ci ht3-db` để kiểm DB sạch và chạy lại seed, hoặc dùng `payments-db` để kiểm nâng cấp DB đã có giao dịch và các ràng buộc mới. [Minh chứng HT3.02](verification-ht3-02.md)
+
+## B-07 · Khóa kỹ thuật biển số
+
+[Migration 16](../../database/16_v2_vehicle_plate_key.sql) thêm hai cột sinh tự động,
+không sửa `plate_number`, trạng thái hay ngày của hồ sơ đã có. `plate_key` viết hoa và
+bỏ `-`, `.` cùng khoảng trắng để đối chiếu kỹ thuật; `active_plate_key` chỉ có giá trị
+cho xe `ACTIVE`. UNIQUE trên `active_plate_key` chặn hai request đồng thời nhưng vẫn cho
+nhiều xe đạp không biển và cho đăng ký lại biển sau khi hồ sơ cũ thôi gửi.
+
+Trước khi nâng cấp, đối chiếu các xe `ACTIVE` có cùng `plate_key`. Nếu có xung đột,
+bước tạo UNIQUE dừng và giữ nguyên dữ liệu nghiệp vụ; không được tự chọn một hồ sơ để
+xóa hoặc chuyển trạng thái. Sau khi xử lý xung đột theo hồ sơ thực tế, chạy lại migration.
+Phí `per_motor`/`per_car` đếm `DISTINCT plate_key` theo khoảng ngày đăng ký–thôi gửi để
+dữ liệu legacy cùng một biển trong một căn không bị nhân đôi tại ngày phát hành.

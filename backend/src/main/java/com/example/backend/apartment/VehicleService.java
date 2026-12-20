@@ -1,7 +1,6 @@
 package com.example.backend.apartment;
 
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -59,7 +58,7 @@ public class VehicleService {
             throw ApiException.validation("vehicleType", "Loại xe phải là MOTORBIKE, CAR hoặc BICYCLE.");
         }
         String type = typeNode.asString();
-        String plate = readPlate(body.get("plateNumber"), type);
+        Plate plate = readPlate(body.get("plateNumber"), type);
         String description = readText(body.get("description"), "description", 120, "Mô tả tối đa 120 ký tự.");
         LocalDate registeredOn = body.has("registeredOn") && !body.get("registeredOn").isNull()
                 ? ResidentService.readDate(body.get("registeredOn"), "registeredOn", "Ngày đăng ký")
@@ -70,7 +69,7 @@ public class VehicleService {
 
         apartments.findOneById(apartmentId).orElseThrow(VehicleService::apartmentNotFound);
         if (plate != null && !jdbc.queryForList(
-                "SELECT id FROM vehicles WHERE plate_number = ? AND status = 'ACTIVE'", Long.class, plate).isEmpty()) {
+                "SELECT id FROM vehicles WHERE active_plate_key = ?", Long.class, plate.key()).isEmpty()) {
             throw plateExists();
         }
         var keys = new GeneratedKeyHolder();
@@ -80,10 +79,10 @@ public class VehicleService {
                         INSERT INTO vehicles (apartment_id, vehicle_type, plate_number, description, status,
                             registered_on, created_by)
                         VALUES (?, ?, ?, ?, 'ACTIVE', ?, ?)
-                        """, Statement.RETURN_GENERATED_KEYS);
+                        """, new String[] {"id"});
                 statement.setLong(1, apartmentId);
                 statement.setString(2, type);
-                statement.setString(3, plate);
+                statement.setString(3, plate == null ? null : plate.display());
                 statement.setString(4, description);
                 statement.setObject(5, registeredOn);
                 statement.setLong(6, actorId);
@@ -123,7 +122,7 @@ public class VehicleService {
         return jdbc.query(SELECT + " WHERE id = ?", ROW, id).getFirst();
     }
 
-    private static String readPlate(JsonNode value, String type) {
+    private static Plate readPlate(JsonNode value, String type) {
         if (value == null || value.isNull() || (value.isString() && value.asString().isBlank())) {
             if ("BICYCLE".equals(type)) {
                 return null;
@@ -133,11 +132,12 @@ public class VehicleService {
         if (!value.isString()) {
             throw ApiException.validation("plateNumber", "Biển số không hợp lệ.");
         }
-        String plate = value.asString().strip().toUpperCase(Locale.ROOT).replace(' ', '-');
+        String plate = value.asString().strip().toUpperCase(Locale.ROOT)
+                .replaceAll("[\\p{javaWhitespace}\\p{Zs}]+", "-");
         if (!plate.matches("[0-9]{2}[A-Z][A-Z0-9]?-?[0-9.]{4,6}")) {
             throw ApiException.validation("plateNumber", "Biển số chưa đúng dạng, ví dụ 29X1-12345 hoặc 30K-123.45.");
         }
-        return plate;
+        return new Plate(plate, plate.replace("-", "").replace(".", ""));
     }
 
     private static String readText(JsonNode value, String field, int max, String message) {
@@ -170,6 +170,8 @@ public class VehicleService {
     private static ApiException apartmentNotFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "APARTMENT_NOT_FOUND", "Không tìm thấy căn hộ.", null);
     }
+
+    private record Plate(String display, String key) { }
 
     public record Vehicle(long id, long apartmentId, String vehicleType, String plateNumber, String description,
                           String status, LocalDate registeredOn, LocalDate removedOn) { }
