@@ -334,8 +334,7 @@ public class ResidentService {
         }
         if (body.has("idNumber")) {
             JsonNode value = body.get("idNumber");
-            if (value.isNull()
-                    || (value.isString() && value.asString().isBlank())) {
+            if (value.isNull()) {
                 idNumber = null;
             } else if (!value.isString()
                     || !value.asString().strip().matches("[0-9]{12}")) {
