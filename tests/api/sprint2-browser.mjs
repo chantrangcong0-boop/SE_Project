@@ -196,8 +196,9 @@ try {
   await capture(staleBql, 'ht-03-scope-conflict.png')
   await reloadScope.click()
   await staleBql.getByText(/Đã tải dữ liệu mới: phạm vi trên máy chủ gồm S2-UI \(1 căn\)/).waitFor()
+  // The search still filters to A101: it stays unticked and the other ticked apartment (A102) is kept.
   assert.equal(await stalePicker.getByRole('checkbox', { name: /A101/ }).isChecked(), false)
-  assert.equal(await stalePicker.getByRole('checkbox', { name: /A102/ }).isChecked(), true)
+  await stalePicker.getByText('Đã chọn 1 căn · 1 kết quả').waitFor()
   assert.equal(await button(staleBql, 'Lưu phạm vi').isDisabled(), false)
   await stalePeriod.getByText('S2-UI · A101', { exact: true }).waitFor()
   await button(staleBql, 'Hủy').click()
