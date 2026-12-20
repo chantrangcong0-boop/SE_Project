@@ -38,7 +38,7 @@ const list = (value, parse) => {
 // 409 DUPLICATE_REQUEST: an earlier send with this request id was already saved.
 export const isDonationRecorded = (error) => error?.status === 409 && error?.code === 'DUPLICATE_REQUEST'
 
-// Only a 4xx proves nothing new was written; after a network error or a 5xx the donation may exist.
+// A 4xx rejects this send. A network error or a 5xx can leave its outcome unknown.
 export const isDonationOutcomeUnknown = (error) => !(error?.status >= 400 && error?.status < 500)
 
 export function createDonationApi(request = (...args) => authSession.request(...args),
@@ -79,7 +79,8 @@ export function createDonationApi(request = (...args) => authSession.request(...
         apartmentId: Number(apartmentId), amountVndExact: amount, paymentMethod,
         contributorName: contributorName?.trim() || null, note: note?.trim() || null,
       }
-      const key = JSON.stringify([campaignId, body])
+      // Capture the account before sending. A 401 can clear the session before the catch runs.
+      const key = JSON.stringify([authSession.getSnapshot().user?.id, campaignId, body])
       let clientRequestId = pendingIds.get(key)
       if (clientRequestId === undefined) {
         try {
@@ -99,7 +100,8 @@ export function createDonationApi(request = (...args) => authSession.request(...
         clearIfCurrent()
         return saved
       } catch (error) {
-        if (!isDonationOutcomeUnknown(error)) clearIfCurrent()
+        // A rejected session tells us nothing about an earlier send whose response was lost.
+        if (error?.status !== 401 && !isDonationOutcomeUnknown(error)) clearIfCurrent()
         throw error
       }
     },
