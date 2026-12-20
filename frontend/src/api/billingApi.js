@@ -54,7 +54,7 @@ export function useBillingSave() {
       if (!controller.signal.aborted) setSaving(false)
     }
   }
-  return { save, saving, error }
+  return { save, saving, error, clearError: () => setError(null) }
 }
 
 export function useBillingData(path) {
