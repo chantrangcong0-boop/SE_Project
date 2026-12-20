@@ -136,8 +136,14 @@ class PaymentWriteApiTest {
                 .contentType(MediaType.APPLICATION_JSON).content(reason)).andExpect(status().isNotFound());
         mvc.perform(post(url).header("Authorization", accountant).contentType(MediaType.APPLICATION_JSON)
                 .content(reason.replace("Ghi nhầm căn", "   "))).andExpect(status().isBadRequest());
+        // CX-1-04: a reason made only of no-break spaces is blank too.
+        for (String blank : List.of("\\u00a0", "\\u2007\\u202f", "\\ufeff \\u3000")) {
+            mvc.perform(post(url).header("Authorization", accountant).contentType(MediaType.APPLICATION_JSON)
+                    .content(reason.replace("Ghi nhầm căn", blank))).andExpect(status().isBadRequest());
+        }
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM payment_voids", Integer.class));
-        mvc.perform(post(url).header("Authorization", accountant).contentType(MediaType.APPLICATION_JSON).content(reason))
+        mvc.perform(post(url).header("Authorization", accountant).contentType(MediaType.APPLICATION_JSON)
+                        .content(reason.replace("Ghi nhầm căn", "\\u00a0Ghi nhầm căn\\u202f")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.voided").value(true))
                 .andExpect(jsonPath("$.voidedBy").value(2)).andExpect(jsonPath("$.voidedAt").isString())
                 .andExpect(jsonPath("$.paidVndExact").value("0")).andExpect(jsonPath("$.remainingVndExact").value("490000"));
