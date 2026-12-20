@@ -194,6 +194,24 @@ try {
   assert.deepEqual(await debtRows.locator('td:first-child').allTextContents(), ['2026-10', '2026-10', '2026-11'])
   assert.equal(await debt.getByText('A102', { exact: true }).count(), 0)
   await screenshot(mobile, 'TC-S3-23-apartment-debt')
+  // E-14: same apartment, new debt request. A filter for another code must not hide the result.
+  async function quickFindA101() {
+    await mobile.keyboard.press('Control+k')
+    await mobile.locator('#workspace-search-input').fill('A101')
+    const read = mobile.waitForResponse(res =>
+      new URL(res.url()).pathname === '/api/v1/apartments/' + idFor('A101') + '/receivables')
+    await mobile.locator('#workspace-search-input').press('Enter')
+    assert.equal((await read).status(), 200)
+    await expectTotals(debt, ['1.100.000 đ', '910.000 đ', '190.000 đ'])
+  }
+  await quickFindA101()
+  await mobile.getByRole('button', { name: 'Quay lại danh sách' }).click()
+  await mobile.locator('#apartment-code').fill('B201')
+  await mobile.getByRole('button', { name: 'Tìm kiếm', exact: true }).click()
+  await quickFindA101()
+  await mobile.getByRole('button', { name: 'Quay lại danh sách' }).click()
+  await mobile.getByRole('button', { name: /Xem chi tiết căn hộ A101/i }).click()
+  await expectTotals(debt, ['1.100.000 đ', '910.000 đ', '190.000 đ'])
   await mobile.getByRole('button', { name: 'Quay lại danh sách' }).click()
   await mobile.getByRole('button', { name: /Xem chi tiết căn hộ B201/i }).click()
   await debt.getByText('Căn hộ này chưa có khoản phải thu.').waitFor()

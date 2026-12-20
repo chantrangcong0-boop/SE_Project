@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ApartmentForm } from '../components/ApartmentForm.jsx'
 import { ApartmentSearch } from '../components/ApartmentSearch.jsx'
 import { ApartmentTable } from '../components/ApartmentTable.jsx'
@@ -8,13 +8,14 @@ import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 
 const byCode = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' })
 
-export function ApartmentListPage({ dataSource, onOpenApartment, onApartmentsChanged, canManage, revision }) {
+export function ApartmentListPage({ dataSource, onOpenApartment, onApartmentsChanged, canManage, revision, quickSearch }) {
   const [inputValue, setInputValue] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [creating, setCreating] = useState(false)
   const [order, setOrder] = useState('code')
   const [state, setState] = useState({ status: 'loading', apartments: [], error: null })
+  const handledSearch = useRef(null)
   const addButton = useRef(null)
   const restoreAddFocus = useRef(false)
 
@@ -25,6 +26,18 @@ export function ApartmentListPage({ dataSource, onOpenApartment, onApartmentsCha
     }
   }, [creating])
 
+  const clearSearch = () => {
+    setInputValue('')
+    setAppliedQuery('')
+  }
+
+  const revealSearchResult = useEffectEvent((apartments) => {
+    if (!quickSearch || handledSearch.current === quickSearch) return
+    handledSearch.current = quickSearch
+    const opened = apartments.find(item => item.id === quickSearch.id)
+    if (opened && !normalizeApartmentCode(opened.code).includes(appliedQuery)) clearSearch()
+  })
+
   useEffect(() => {
     const controller = new AbortController()
     let active = true
@@ -32,6 +45,7 @@ export function ApartmentListPage({ dataSource, onOpenApartment, onApartmentsCha
     dataSource.listApartments({ signal: controller.signal })
       .then((apartments) => {
         if (!active) return
+        revealSearchResult(apartments)
         setState({
           status: apartments.length === 0 ? 'empty' : 'success',
           apartments,
@@ -47,18 +61,13 @@ export function ApartmentListPage({ dataSource, onOpenApartment, onApartmentsCha
       active = false
       controller.abort()
     }
-  }, [dataSource, reloadKey, revision])
+  }, [dataSource, reloadKey, revision, quickSearch])
 
   const submitSearch = (event) => {
     event.preventDefault()
     const normalizedQuery = normalizeApartmentCode(inputValue)
     setInputValue(normalizedQuery)
     setAppliedQuery(normalizedQuery)
-  }
-
-  const clearSearch = () => {
-    setInputValue('')
-    setAppliedQuery('')
   }
 
   const retry = () => {

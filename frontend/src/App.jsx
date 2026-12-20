@@ -75,6 +75,7 @@ function Brand({ onOpen }) {
 function Dashboard({ user, dark, toggleTheme }) {
   const [route, setRoute] = useState(readRoute)
   const [apartmentsRevision, setApartmentsRevision] = useState(0)
+  const [quickSearch, setQuickSearch] = useState(null)
   const [changingPassword, setChangingPassword] = useState(false)
   const mainRef = useRef(null)
   const previous = useRef(route)
@@ -122,6 +123,10 @@ function Dashboard({ user, dark, toggleTheme }) {
   }
 
   const openApartment = (id) => navigate('apartments', id)
+  function openSearchResult(id) {
+    setQuickSearch(previous => ({ id, revision: (previous?.revision ?? 0) + 1 }))
+    openApartment(id)
+  }
   const refreshApartments = () => setApartmentsRevision((value) => value + 1)
 
   return (
@@ -136,7 +141,7 @@ function Dashboard({ user, dark, toggleTheme }) {
           </nav>
 
           <div className="header-context">
-            <WorkspaceSearch items={navItems} onNavigate={navigate} onOpenApartment={openApartment}
+            <WorkspaceSearch items={navItems} onNavigate={navigate} onOpenApartment={openSearchResult}
               dataSource={apartmentDataSource} />
             <button className="icon-button theme-switch" type="button"
               aria-label={dark ? 'Dùng giao diện sáng' : 'Dùng giao diện tối'}
@@ -189,9 +194,9 @@ function Dashboard({ user, dark, toggleTheme }) {
           {section === 'apartments' && <>
             <div hidden={apartmentId !== null}>
               <ApartmentListPage dataSource={apartmentDataSource} canManage={user?.role === 'BQL'}
-                revision={apartmentsRevision} onOpenApartment={openApartment} onApartmentsChanged={refreshApartments} />
+                revision={apartmentsRevision} quickSearch={quickSearch} onOpenApartment={openApartment} onApartmentsChanged={refreshApartments} />
             </div>
-            {apartmentId !== null && <ApartmentDetailPage key={apartmentId} apartmentId={apartmentId}
+            {apartmentId !== null && <ApartmentDetailPage key={apartmentId} apartmentId={apartmentId} debtRevision={quickSearch?.revision}
               dataSource={apartmentDataSource} canManage={user?.role === 'BQL'} billingEnabled={!!user}
               onBack={() => navigate('apartments')}
               onApartmentsChanged={refreshApartments} />}
