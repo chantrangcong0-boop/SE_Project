@@ -142,7 +142,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | Mã | Mức | Đã sửa | Vì sao (lỗi ở v1) | PR | Người làm |
 |---|---|---|---|---|---|
 | D-10 | P3 | Mỗi trang có khung bắt lỗi riêng, giữ menu và cho thử lại | Một trang lỗi hiển thị làm hỏng cả ứng dụng, mất luôn menu điều hướng (V5-hien-08) | [#99](https://github.com/chantrangcong0-boop/SE_Project/pull/99) | Tiến Nam |
-| E-14 | P2 | Làm mới công nợ và danh sách khi tìm nhanh căn hộ | Tìm lại cùng căn vẫn thấy số nợ cũ, quay về danh sách có thể thiếu căn vừa tìm (CX-4-01, CX-4-04) | [#125](https://github.com/chantrangcong0-boop/SE_Project/pull/125) | Tiến Nam |
+| E-14 | P2 | Làm mới công nợ và danh sách khi tìm nhanh căn hộ | Tìm lại cùng căn vẫn thấy số nợ cũ, quay về danh sách có thể thiếu căn vừa tìm (CX-4-01, CX-4-04) | [#126](https://github.com/chantrangcong0-boop/SE_Project/pull/126) | Tiến Nam |
 
 ### 5.8. CSDL, script, CI và tài liệu
 
