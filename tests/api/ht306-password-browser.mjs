@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
-// A-07 (HT3.06, HT3.14). Run from the repo root after an API-mode build. All requests are intercepted.
+// A-07, A-09 (HT3.06, HT3.14). Run from the repo root after an API-mode build. All requests are intercepted.
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const dist = process.argv[2] || 'frontend/dist'
 const origin = 'https://accounts.invalid'
@@ -14,6 +14,7 @@ const current = randomBytes(18).toString('hex')
 const overLimit = randomBytes(36).toString('hex') + 'x'
 const atLimit = 'ấ'.repeat(24) // 72 bytes in UTF-8
 const writes = []
+let logoutRequests = 0
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE })
 try {
@@ -32,9 +33,18 @@ try {
     } })
     if (path === users && request.method() === 'GET') return route.fulfill({ json: accounts })
     if (request.method() !== 'POST') return route.abort()
-    const { password, newPassword } = request.postDataJSON()
+    if (path === '/api/v1/auth/logout') {
+      logoutRequests++
+      return route.fulfill({ status: 401 })
+    }
+    const { password, currentPassword, newPassword } = request.postDataJSON()
     writes.push({ path, intact: (password ?? newPassword) === atLimit })
-    if (path === '/api/v1/auth/password') return route.fulfill({ status: 204 })
+    if (path === '/api/v1/auth/password') {
+      if (currentPassword !== current) return route.fulfill({ status: 400, json: {
+        code: 'VALIDATION_ERROR', field: 'currentPassword', message: 'Mật khẩu hiện tại không đúng.',
+      } })
+      return route.fulfill({ status: 204 })
+    }
     if (path === users) {
       accounts.push(account)
       return route.fulfill({ status: 201, json: account })
@@ -57,9 +67,9 @@ try {
     assert.equal(writes.length, before)
 
     for (const field of fields) await field.fill(atLimit)
-    const saved = page.waitForResponse(origin + path)
+    const response = page.waitForResponse(origin + path)
     await submit.click()
-    await saved
+    await response
     assert.deepEqual(writes.slice(before), [{ path, intact: true }])
   }
 
@@ -82,10 +92,23 @@ try {
   await page.getByLabel('Tài khoản demo').click()
   await page.getByRole('button', { name: 'Đổi mật khẩu' }).click()
   const change = page.getByRole('region', { name: 'Đổi mật khẩu' })
-  await change.getByLabel('Mật khẩu hiện tại').fill(current)
+  const currentField = change.getByLabel('Mật khẩu hiện tại')
+  await currentField.fill(randomBytes(18).toString('hex'))
   await checkPassword(change, 'Đổi mật khẩu', '/api/v1/auth/password',
     change.getByLabel(/^Mật khẩu mới/), change.getByLabel('Nhập lại mật khẩu mới'))
-  console.log('PASS A-07 | Tạo, đặt lại và đổi mật khẩu không cắt chuỗi, chỉ gửi mật khẩu hợp lệ.')
+  await change.locator('.field-error').filter({ hasText: 'Mật khẩu hiện tại không đúng' }).waitFor()
+  assert.equal(await currentField.getAttribute('aria-invalid'), 'true')
+
+  await currentField.fill(current)
+  const changed = page.waitForResponse(origin + '/api/v1/auth/password')
+  await change.getByRole('button', { name: 'Đổi mật khẩu' }).click()
+  assert.equal((await changed).status(), 204)
+  await page.getByRole('heading', { name: 'Đăng nhập vào An Cư' }).waitFor()
+  await page.getByRole('status').filter({ hasText: /Đã đổi mật khẩu.*đăng nhập lại/i }).waitFor()
+  assert.equal(await change.count(), 0)
+  assert.equal(await page.getByLabel('Tài khoản demo').count(), 0)
+  assert.equal(logoutRequests, 0)
+  console.log('PASS A-07, A-09 | Không cắt mật khẩu, chỉ về màn đăng nhập khi tự đổi thành công.')
 } finally {
   await browser.close()
 }

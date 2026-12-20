@@ -7,7 +7,6 @@ import { BillingNotice, Field } from './BillingFields.jsx'
 export function ChangePasswordPanel({ onClose, api = accountApi }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const [done, setDone] = useState(false)
   const first = useRef(null)
   const inFlight = useRef(false)
   const mounted = useRef(false)
@@ -29,8 +28,9 @@ export function ChangePasswordPanel({ onClose, api = accountApi }) {
     setBusy(true)
     setError(null)
     try {
+      const sessionAtSubmit = authSession.getSnapshot()
       await api.changeOwnPassword(values.get('currentPassword'), values.get('newPassword'))
-      if (mounted.current) setDone(true)
+      authSession.passwordChanged(sessionAtSubmit)
     } catch (failure) {
       if (mounted.current) setError(failure.field === 'password' ? { status: failure.status, code: failure.code, field: 'newPassword', message: failure.message } : failure)
     } finally {
@@ -42,10 +42,7 @@ export function ChangePasswordPanel({ onClose, api = accountApi }) {
   return (
     <section className="content-card page-container" aria-labelledby="change-password-title">
       <h2 id="change-password-title">Đổi mật khẩu</h2>
-      {done ? <>
-        <BillingNotice>Đã đổi mật khẩu. Các phiên đăng nhập cũ đã bị thu hồi, vui lòng đăng nhập lại.</BillingNotice>
-        <button className="button button--primary" type="button" onClick={authSession.logout}>Đăng nhập lại</button>
-      </> : <form className="billing-form" onSubmit={submit}>
+      <form className="billing-form" onSubmit={submit}>
         <fieldset className="billing-grid" disabled={busy}>
           <Field label="Mật khẩu hiện tại" name="currentPassword" error={error}>{(props) =>
             <input {...props} ref={first} type="password" required autoComplete="current-password" />}</Field>
@@ -59,7 +56,7 @@ export function ChangePasswordPanel({ onClose, api = accountApi }) {
           <button className="button button--primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Đổi mật khẩu'}</button>
           <button className="button button--secondary" type="button" disabled={busy} onClick={onClose}>Hủy</button>
         </div>
-      </form>}
+      </form>
     </section>
   )
 }

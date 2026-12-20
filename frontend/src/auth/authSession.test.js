@@ -20,6 +20,35 @@ test('UI lifecycle publishes login and logout without storing credentials or tok
   unsubscribe()
 })
 
+test('changing own password clears the revoked session locally without a logout request', async () => {
+  const calls = []
+  const client = createAuthClient(async path => {
+    calls.push(path)
+    return loginResponse()
+  })
+  const session = createAuthSession(client)
+  await session.login(user.username, 'test-only-password')
+  const active = session.getSnapshot()
+  session.passwordChanged(active)
+  assert.equal(client.currentUser(), null)
+  assert.equal(session.getSnapshot().status, 'anonymous')
+  assert.equal(session.getSnapshot().user, null)
+  assert.match(session.getSnapshot().notice, /Đã đổi mật khẩu.*đăng nhập lại/i)
+  await assert.rejects(session.request('/api/v1/apartments'), { status: 401 })
+  assert.deepEqual(calls, ['/api/v1/auth/login'])
+})
+
+test('a late password change response cannot sign out a newer session of the same user', async () => {
+  const client = createAuthClient(async () => loginResponse())
+  const session = createAuthSession(client)
+  await session.login(user.username, 'test-only-password')
+  const previous = session.getSnapshot()
+  await session.login(user.username, 'test-only-password')
+  session.passwordChanged(previous)
+  assert.equal(session.getSnapshot().status, 'authenticated')
+  assert.deepEqual(client.currentUser(), user)
+})
+
 test('TTL expiry returns UI to login and blocks further transport calls', async () => {
   let now = 0
   let calls = 0
