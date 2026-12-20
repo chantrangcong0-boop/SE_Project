@@ -117,6 +117,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | A-04 | P2 | Báo lỗi và cho tải lại khi không tải được danh sách căn ở form đóng góp | Form đóng góp biến mất khi tải danh sách căn lỗi (V4-huan-06) | [#89](https://github.com/chantrangcong0-boop/SE_Project/pull/89) | Huy |
 | A-10 | P2 | Hộp thoại ghi thu nhớ lần gửi chưa rõ kết quả theo từng khoản phải thu | Đóng hộp thoại hoặc thu khoản khác làm mất mã, gửi lại có thể thu trùng (V4-huan-03) | [#78](https://github.com/chantrangcong0-boop/SE_Project/pull/78) | Huấn |
 | A-12 | P2 | Form ghi thu nhận dạng `190.000`, dùng chung hàm của A-01 | Mỗi form tiền nhận một kiểu viết khác nhau (QĐ-V2-02) | [#106](https://github.com/chantrangcong0-boop/SE_Project/pull/106) | Huấn |
+| E-07 | P1 | Đọc lại biên nhận từ server trước khi in; đọc lỗi thì không in | Phiếu đã bị hủy ở phiên khác vẫn in ra không có dấu hủy (CX-8-01) | [#116](https://github.com/chantrangcong0-boop/SE_Project/pull/116) | Huấn |
 | A-11 | P2 | Cập nhật `receipt-contract.md`, `payment-api.md` cho hủy lần thu | Tài liệu ghi "không hủy" và thiếu các trường hủy trong khi code đã có chức năng hủy (V4-huan-04) | [#80](https://github.com/chantrangcong0-boop/SE_Project/pull/80) | Huấn |
 
 ### 5.6. Báo cáo, thống kê và bản in
