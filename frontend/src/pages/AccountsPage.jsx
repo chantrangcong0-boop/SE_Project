@@ -52,7 +52,8 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
   const mounted = useRef(false)
   const trigger = useRef(null)
   const title = useRef(null)
-  const confirmButton = useRef(null)
+  const dialog = useRef(null)
+  const cancelButton = useRef(null)
   const canManage = role === 'BQL'
 
   useEffect(() => {
@@ -76,7 +77,18 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
     setRevision(value => value + 1)
   }
 
-  useEffect(() => { if (confirmation) confirmButton.current?.focus() }, [confirmation])
+  useEffect(() => {
+    if (!confirmation) return
+    if (!dialog.current.open) dialog.current.showModal()
+    cancelButton.current.focus()
+  }, [confirmation])
+
+  function cancelConfirmation() {
+    if (inFlight.current) return
+    setConfirmation(null)
+    setError(null)
+  }
+
   useEffect(() => {
     if (!editor && !confirmation && !resource.loading && trigger.current) {
       const target = document.getElementById(trigger.current) ?? title.current
@@ -131,18 +143,22 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
             mutate(() => editor.user ? api.resetPassword(editor.user.id, input.password) : api.create(input),
               editor.user ? 'Đã đặt lại mật khẩu và thu hồi các phiên cũ.' : 'Đã tạo tài khoản.')
           }} />}
-        {confirmation && <div className="billing-form" role="region" aria-labelledby="account-confirm-title">
-          <h3 id="account-confirm-title">{confirmation.active ? 'Khóa' : 'Mở khóa'} tài khoản {confirmation.username}?</h3>
-          <p>{confirmation.active ? 'Người dùng sẽ không thể đăng nhập và các phiên đang mở sẽ bị thu hồi.'
+        {confirmation && <dialog ref={dialog} className="billing-dialog" aria-labelledby="account-confirm-title"
+          aria-describedby="account-confirm-description" onCancel={event => {
+            event.preventDefault()
+            cancelConfirmation()
+          }}>
+          <h2 id="account-confirm-title">{confirmation.active ? 'Khóa' : 'Mở khóa'} tài khoản {confirmation.username}?</h2>
+          <p id="account-confirm-description">{confirmation.active ? 'Người dùng sẽ không thể đăng nhập và các phiên đang mở sẽ bị thu hồi.'
             : 'Người dùng có thể đăng nhập lại. Các token cũ vẫn không dùng lại được.'}</p>
           {error && <BillingNotice error={error} />}
           <div className="billing-actions">
-            <button ref={confirmButton} className="button button--primary" disabled={busy} onClick={() =>
+            <button type="button" className="button button--primary" disabled={busy} onClick={() =>
               mutate(() => api.changeActive(confirmation.id, !confirmation.active), confirmation.active ? 'Đã khóa tài khoản và thu hồi phiên.' : 'Đã mở khóa tài khoản.')}>
               {busy ? 'Đang lưu…' : 'Xác nhận'}</button>
-            <button className="button button--secondary" disabled={busy} onClick={() => { setConfirmation(null); setError(null) }}>Hủy</button>
+            <button type="button" ref={cancelButton} className="button button--secondary" disabled={busy} onClick={cancelConfirmation}>Hủy</button>
           </div>
-        </div>}
+        </dialog>}
         <DataState resource={{ ...resource, reload }} loading="Đang tải tài khoản…" empty="Chưa có tài khoản.">{rows => (
           <div className="table-scroll"><table className="data-table billing-table">
             <thead><tr><th scope="col">Tên đăng nhập</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
