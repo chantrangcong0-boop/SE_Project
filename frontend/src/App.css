@@ -207,6 +207,8 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
 .billing-detail { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: var(--space-3) 0 0; }
 .billing-detail dt { color: var(--text-secondary); }
 .billing-detail dd { margin: 0; }
+/* Codes may differ only in repeated spaces or in their last characters: show every one of them. */
+.billing-detail .billing-code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .billing-status { white-space: nowrap; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--primary-soft); color: var(--primary); }
 .billing-list { margin: 0; padding-left: 17px; }
 .billing-scope, .billing-targets { min-width: 0; margin: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); }
@@ -529,12 +531,20 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
   .report-printable .report-print-head p { margin: 0 0 2px; font-size: 13px; }
   .report-printable .card-header { display: none !important; }
   .report-printable .table-scroll { overflow: visible; }
-  .report-printable .report-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  .report-printable .report-table :is(th, td) { border: 1px solid #000; padding: 4px 6px; }
+  .report-printable .report-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .report-printable .report-table :is(th, td) {
+    border: 1px solid #000; padding: 4px; white-space: normal; overflow-wrap: anywhere;
+  }
+  .report-printable .billing-summary dd, .report-printable .report-print-head p { overflow-wrap: anywhere; }
+  .report-printable .billing-summary > div { min-width: 0; }
   .report-printable .report-table thead { display: table-header-group; }
   .report-printable .report-table tr { break-inside: avoid; }
 }
+@media print and (min-width: 680px) {
+  .report-printable .report-table :is(.billing-money, td:first-child) { white-space: nowrap; }
+  .report-printable .report-table th:last-child { width: 12%; }
+}
 @media print and (max-width: 620px) {
   .report-printable .report-table { table-layout: fixed; font-size: 10px; }
-  .report-printable .report-table :is(th, td) { padding: 3px; white-space: normal; overflow-wrap: anywhere; }
+  .report-printable .report-table :is(th, td) { padding: 3px; }
 }

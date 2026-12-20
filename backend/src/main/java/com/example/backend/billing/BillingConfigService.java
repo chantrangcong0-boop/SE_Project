@@ -70,7 +70,7 @@ class BillingConfigService {
         }
         String name = requiredText("name", input.name(), 120);
         String method = input.calculationMethod();
-        if (!Set.of("fixed", "per_m2", "per_unit", "per_motor", "per_car").contains(method)) {
+        if (method == null || !Set.of("fixed", "per_m2", "per_unit", "per_motor", "per_car").contains(method)) {
             throw ApiException.validation("calculationMethod",
                     "Chọn cách tính: cố định, theo diện tích, theo chỉ số, theo số xe máy hoặc theo số ô tô.");
         }
@@ -199,8 +199,28 @@ class BillingConfigService {
     record ClosedPeriod(String periodCode, String status) { }
 
     @Transactional
-    public ClosedPeriod closePeriod(long id, long actorId) {
+    public ClosedPeriod closePeriod(long id, long actorId, PeriodCloseInput input) {
         Period period = lockOpenPeriod(id);
+        List<Long> confirmed = input == null ? null : input.unissuedFeeIds();
+        if (confirmed != null) {
+            Set<Long> confirmedIds = new HashSet<>(confirmed);
+            if (confirmedIds.size() != confirmed.size()
+                    || confirmedIds.stream().anyMatch(feeId -> feeId == null || feeId <= 0)) {
+                throw ApiException.validation("unissuedFeeIds", "Cần danh sách mã loại phí chưa phát hành hợp lệ.");
+            }
+            // The period lock serializes issuance and scope edits. Lock fee status before reading the warning.
+            jdbc.queryForList("""
+                    SELECT f.id FROM billing_period_fees pf JOIN fee_types f ON f.id=pf.fee_type_id
+                    WHERE pf.billing_period_id=? ORDER BY f.id FOR UPDATE OF f
+                    """, Long.class, id);
+            Set<Long> unissued = periodFees(id).getOrDefault(id, List.of()).stream()
+                    .filter(fee -> fee.active() && !fee.issued() && !fee.targets().isEmpty())
+                    .map(PeriodFee::id).collect(Collectors.toSet());
+            if (!unissued.equals(confirmedIds)) {
+                throw conflict("PERIOD_CLOSE_PREVIEW_CHANGED",
+                        "Danh sách phí chưa phát hành đã thay đổi. Hãy xem lại trước khi đóng kỳ.", null);
+            }
+        }
         jdbc.update("""
                 UPDATE billing_periods SET status='CLOSED', closed_at_utc=?, closed_by=? WHERE id=?
                 """, LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC), actorId, id);
@@ -240,6 +260,15 @@ class BillingConfigService {
                 (rs, row) -> new Object[] {id, rs.getLong("fee_type_id"), rs.getLong("apartment_id"),
                         rs.getBigDecimal("quantity"), rs.getLong("recorded_by"),
                         rs.getObject("recorded_at_utc", LocalDateTime.class)}, id);
+        Set<String> kept = assignments.stream().flatMap(assignment -> assignment.apartmentIds().stream()
+                .map(apartmentId -> assignment.feeTypeId() + ":" + apartmentId)).collect(Collectors.toSet());
+        List<Object[]> restored = readings.stream().filter(row -> kept.contains(row[1] + ":" + row[2])).toList();
+        int removalCount = readings.size() - restored.size();
+        int confirmedCount = input.confirmedReadingRemovalCount() == null ? 0 : input.confirmedReadingRemovalCount();
+        if (removalCount != confirmedCount) {
+            throw new ReadingRemovalRequired(removalCount);
+        }
+
         jdbc.update("DELETE FROM utility_readings WHERE billing_period_id=?", id);
         jdbc.update("DELETE FROM billing_targets WHERE billing_period_id=?", id);
         jdbc.update("DELETE FROM billing_period_fees WHERE billing_period_id=?", id);
@@ -248,9 +277,6 @@ class BillingConfigService {
         } catch (DataIntegrityViolationException ex) {
             throw ApiException.validation("fees", "Có căn hộ trong phạm vi tính phí không còn tồn tại.");
         }
-        Set<String> kept = assignments.stream().flatMap(assignment -> assignment.apartmentIds().stream()
-                .map(apartmentId -> assignment.feeTypeId() + ":" + apartmentId)).collect(Collectors.toSet());
-        List<Object[]> restored = readings.stream().filter(row -> kept.contains(row[1] + ":" + row[2])).toList();
         if (!restored.isEmpty()) {
             jdbc.batchUpdate("""
                     INSERT INTO utility_readings(billing_period_id,fee_type_id,apartment_id,quantity,recorded_by,
@@ -400,7 +426,21 @@ class BillingConfigService {
     record FeeInput(String code, String name, String calculationMethod, Boolean active) { }
     record RateInput(BigDecimal unitPriceVnd, String effectiveFrom, String effectiveTo) { }
     record PeriodInput(String periodCode, String startsOn, String endsBefore, List<PeriodFeeInput> fees) { }
-    record PeriodScopeInput(String scopeVersion, List<PeriodFeeInput> fees) { }
+    record PeriodCloseInput(List<Long> unissuedFeeIds) { }
+    record PeriodScopeInput(String scopeVersion, List<PeriodFeeInput> fees, Integer confirmedReadingRemovalCount) { }
+
+    static final class ReadingRemovalRequired extends ApiException {
+        private final int count;
+
+        ReadingRemovalRequired(int count) {
+            super(HttpStatus.CONFLICT, "READING_REMOVAL_CONFIRMATION_REQUIRED", count == 0
+                    ? "Phạm vi mới hiện không xóa chỉ số nào. Hãy lưu lại để tiếp tục."
+                    : "Phạm vi mới sẽ xóa %d chỉ số đã lưu. Hãy xác nhận trước khi tiếp tục.".formatted(count), null);
+            this.count = count;
+        }
+
+        int count() { return count; }
+    }
     record PeriodFeeInput(Long feeTypeId, List<Long> apartmentIds) { }
     record Fee(long id, String code, String name, String calculationMethod, boolean active) { }
     record Rate(long id, long feeTypeId, BigDecimal unitPriceVnd, LocalDate effectiveFrom, LocalDate effectiveTo) { }

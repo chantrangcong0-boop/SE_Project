@@ -1,6 +1,6 @@
 # Hồ sơ cuối kỳ · An Cư
 
-Mục lục bản nộp IT3180, theo `main` tại `8128fbf` (14/12/2026). Dự án làm theo 3 sprint; phần sau Sprint Review 3 là hoàn thiện và bàn giao.
+Mục lục bản nộp IT3180, theo [bản bàn giao ngày 14/12/2026](../sprint-3/vercel-deployment.md) tại `8574e65` trên `main`. Dự án làm theo 3 sprint; phần sau Sprint Review 3 là hoàn thiện và bàn giao.
 
 | Thư mục nộp theo bộ môn | Nội dung trong repo |
 | --- | --- |
@@ -23,6 +23,8 @@ Mục lục bản nộp IT3180, theo `main` tại `8128fbf` (14/12/2026). Dự �
 
 ## Số liệu chốt
 
+Số liệu dưới đây ghi nhận tại `8128fbf`, trước bản bàn giao.
+
 | Hạng mục | Giá trị |
 | --- | --- |
 | User story | 27 (Sprint 1: 11, Sprint 2: 5, Sprint 3: 11) và 7 quyết định mở rộng QĐ-03–QĐ-09 |
@@ -34,6 +36,5 @@ Mục lục bản nộp IT3180, theo `main` tại `8128fbf` (14/12/2026). Dự �
 
 ## Việc còn mở
 
-- Bản online đang chạy `8808b60`; cần triển khai lại để có PR #52 và #54.
 - Chưa có lượt E2E đủ ma trận trên 20 căn; kịch bản B1–B11 chưa có kết quả bấm tay.
 - Chưa đo hiệu năng (mục tiêu ≤ 2 giây chưa được khẳng định).

@@ -129,6 +129,7 @@ Chấn gộp hai matcher đầu vào `SecurityConfig.java` cho cả hai vai trò
 ## Giao diện HT3.08
 
 - Trong chế độ API, BQL và Kế toán mở **Báo cáo kỳ thu** ở nhóm **Thu phí**. Màn hình mở kỳ mới nhất. Chọn kỳ rồi **Áp dụng bộ lọc** để cập nhật chi tiết, tổng và số khoản theo trạng thái. Đổi kỳ đặt lại bộ lọc.
+- **Xuất PDF** hoặc **Ctrl+P** (macOS dùng **Cmd+P**) tải lại số liệu của kỳ theo bộ lọc đã áp dụng. Nếu tải lỗi, ứng dụng không mở hộp thoại in. Lệnh in từ menu trình duyệt chỉ hiện hướng dẫn dùng **Xuất PDF** để tránh in số liệu cũ.
 - **Xuất CSV** dùng cùng phiên Bearer, bộ lọc đã áp dụng và phiên bản báo cáo đang hiển thị. Nếu bộ lọc đang sửa hoặc dữ liệu đang tải, nút chờ áp dụng hoặc tải xong. Khi dữ liệu xuất đã đổi, màn hình báo dùng **Tải lại** rồi xuất lại.
 - Trong **Căn hộ**, mở căn cần xem rồi tìm mục **Công nợ**. Mục này liệt kê các khoản đã phát hành qua các kỳ, kể cả đã thanh toán đủ, và hiển thị tổng bằng 0 nếu căn chưa có khoản.
 

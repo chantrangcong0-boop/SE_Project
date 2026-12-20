@@ -133,6 +133,8 @@ expect_error 1142 "DELETE FROM payment_voids WHERE payment_id = $first_payment;"
 [[ $(app_mysql --execute="SELECT p.amount_vnd FROM receivable_payments p
   JOIN payment_voids v ON v.payment_id = p.id WHERE v.payment_id = $first_payment;") == 300000 ]]
 
+# Seed 11 now checks resident history, which is absent in the upgrade-check bootstrap.
+root_mysql < database/12_ht3_bluemoon_tables.sql
 root_mysql < database/04_seed_demo_extended.sql
 root_mysql < database/11_seed_ht3_20_apartments.sql
 verify_ht3_fixture "$before" 2

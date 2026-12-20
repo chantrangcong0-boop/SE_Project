@@ -38,6 +38,38 @@ test('changing own password clears the revoked session locally without a logout 
   assert.deepEqual(calls, ['/api/v1/auth/login'])
 })
 
+test('E-28 / CX-15-01: password success replaces the expiry notice from a concurrent 401', async () => {
+  const session = createAuthSession(createAuthClient(async path =>
+    path.endsWith('/login') ? loginResponse() : response({}, 401)))
+  await session.login(user.username, 'test-only-password')
+  const atSubmit = session.getSnapshot()
+  await assert.rejects(session.request('/api/v1/donations/campaigns'), { status: 401 })
+  assert.match(session.getSnapshot().notice, /hết hạn/)
+  session.passwordChanged(atSubmit)
+  assert.equal(session.getSnapshot().status, 'anonymous')
+  assert.match(session.getSnapshot().notice, /Đã đổi mật khẩu.*đăng nhập lại/i)
+})
+
+test('E-28: password success from an older session cannot overwrite a later expiry or explicit logout', async () => {
+  const session = createAuthSession(createAuthClient(async path =>
+    path.endsWith('/login') ? loginResponse() : response({}, 401)))
+  await session.login(user.username, 'test-only-password')
+  const previous = session.getSnapshot()
+  await assert.rejects(session.request('/api/v1/apartments'), { status: 401 })
+  await session.login(user.username, 'test-only-password')
+  await assert.rejects(session.request('/api/v1/apartments'), { status: 401 })
+  const expired = session.getSnapshot()
+  session.passwordChanged(previous)
+  assert.equal(session.getSnapshot(), expired)
+
+  await session.login(user.username, 'test-only-password')
+  const active = session.getSnapshot()
+  await session.logout()
+  const signedOut = session.getSnapshot()
+  session.passwordChanged(active)
+  assert.equal(session.getSnapshot(), signedOut)
+})
+
 test('a late password change response cannot sign out a newer session of the same user', async () => {
   const client = createAuthClient(async () => loginResponse())
   const session = createAuthSession(client)

@@ -164,9 +164,15 @@ try {
   await stalePeriod.getByRole('button', { name: 'Sửa phạm vi' }).click()
   const stalePicker = staleBql.getByRole('group', { name: 'Căn hộ áp dụng · S2-UI' })
   await row(bql, '2027-01').getByRole('button', { name: 'Sửa phạm vi' }).click()
-  await picker.getByLabel('Tìm theo mã căn hộ').fill('a102')
+  const targetSearch = picker.getByLabel('Tìm theo mã căn hộ')
+  await targetSearch.fill('a102')
   await picker.getByRole('button', { name: 'Bỏ chọn kết quả' }).click()
   await picker.getByText('Đã chọn 1 căn · 1 kết quả').waitFor()
+  await targetSearch.evaluate((input) => {
+    input.form.addEventListener('submit', () => { input.dataset.submitted = 'yes' }, { once: true })
+  })
+  await targetSearch.press('Enter')
+  assert.equal(await targetSearch.getAttribute('data-submitted'), null, 'Enter in target search must not submit the scope')
   await button(bql, 'Lưu phạm vi').click()
   await text(bql, 'Đã cập nhật phạm vi kỳ 2027-01.')
   await row(bql, '2027-01').getByText('S2-UI · A101', { exact: true }).waitFor()
@@ -328,6 +334,42 @@ try {
   await button(bql, periodMenu).click()
   await row(bql, '2027-01').getByText('Đã khóa phạm vi').waitFor()
   console.log('TC-S2-15: BQL rejected outdated confirmation, recalculated after rate change and then published')
+
+  const closeMonth = '2027-02'
+  const apartmentId = configuredPeriod.fees[0].targets[0].id
+  const created = await bql.request.post(config + '/periods', {
+    headers: bqlHeaders,
+    data: {
+      periodCode: closeMonth, startsOn: '2027-02-01', endsBefore: '2027-03-01',
+      fees: [1, configuredFee.id].map((feeTypeId) => ({ feeTypeId, apartmentIds: [apartmentId] })),
+    },
+  })
+  assert.equal(created.status(), 201)
+  const closePeriod = await created.json()
+  const closePath = `${config}/periods/${closePeriod.id}`
+  async function issueBeforeClose(feeTypeId) {
+    const issued = await accountant.request.post(api + '/receivables/issue', {
+      headers, data: { periodId: closePeriod.id, feeTypeId },
+    })
+    assert.equal(issued.status(), 201)
+  }
+  await button(bql, receivableMenu).click()
+  await button(bql, periodMenu).click()
+  await row(bql, closeMonth).waitFor()
+  await issueBeforeClose(1)
+  await button(bql, `Đóng kỳ ${closeMonth}`).click()
+  const closeDialog = bql.getByRole('dialog')
+  await text(closeDialog, 'Chưa phát hành: S2-UI. Đóng kỳ rồi sẽ không phát hành được nữa.')
+  await issueBeforeClose(configuredFee.id)
+  const confirmClose = button(closeDialog, 'Xác nhận đóng kỳ')
+  await confirmClose.click()
+  await closeDialog.getByRole('alert').filter({ hasText: 'Danh sách phí chưa phát hành đã thay đổi' }).waitFor()
+  const stillOpen = await bql.request.get(closePath, { headers: bqlHeaders })
+  assert.equal((await stillOpen.json()).status, 'OPEN')
+  await text(closeDialog, 'Không còn loại phí đang áp dụng nào chưa phát hành.')
+  await confirmClose.click()
+  await text(bql, `Đã đóng kỳ ${closeMonth}.`)
+  console.log('E-10: Chromium and MySQL verified the current warning and reconfirmation after issuance')
 
   await accountant.route('**/api/v1/receivables?periodId=1', (route) => route.abort(), { times: 1 })
   await accountant.getByLabel('Kỳ thu', { exact: true }).selectOption('1')

@@ -6,6 +6,9 @@ export class ApiError extends Error {
     this.status = status
     this.code = body?.code || 'REQUEST_ERROR'
     this.field = body?.field
+    if (Number.isSafeInteger(body?.readingRemovalCount) && body.readingRemovalCount >= 0) {
+      this.readingRemovalCount = body.readingRemovalCount
+    }
   }
 }
 

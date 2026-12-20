@@ -33,8 +33,10 @@ function ReceivablesList({ resource, balances, code, role, onRefreshPeriod, refr
   useEffect(() => { if (recordedNotice) noticeBox.current?.focus() }, [recordedNotice])
   useEffect(() => { if (history) historyBox.current?.focus() }, [history])
 
-  // Balances and history describe the same payments, so they are always re-read together.
+  // Balances and history describe the same payments, so they are always re-read together. A message with the old
+  // amount still owed would contradict what comes back, so it goes too.
   function reloadPayments() {
+    setRecordedNotice('')
     balances.reload()
     setHistoryKey((key) => key + 1)
   }
@@ -65,7 +67,7 @@ function ReceivablesList({ resource, balances, code, role, onRefreshPeriod, refr
           disabled={refreshing || resource.loading || balances.loading}>Tải lại</button>
       </div>
       {recordedNotice && <div ref={noticeBox} tabIndex={-1}><BillingNotice>{recordedNotice}</BillingNotice></div>}
-      {balances.error && <BillingNotice error={balances.error} onRetry={balances.reload}>
+      {balances.error && <BillingNotice error={balances.error} onRetry={reloadPayments}>
         Chưa tải được số đã thu và số còn nợ, nên chưa thể ghi thu.
       </BillingNotice>}
       <DataState resource={resource} loading="Đang tải khoản phải thu…" empty="Kỳ này chưa có khoản phải thu.">{(rows) => {
@@ -130,7 +132,7 @@ function ReceivablesList({ resource, balances, code, role, onRefreshPeriod, refr
         </div>
         <PaymentHistoryPanel key={history.id} receivableId={history.id} refreshKey={historyKey}
           onSelectPayment={setReceiptId} canVoid={canRecord}
-          onPaymentsChanged={() => { setRecordedNotice(''); reloadPayments() }} />
+          onPaymentsChanged={reloadPayments} />
       </div>}
       <ReceiptModal paymentId={receiptId} open={receiptId !== null} onClose={() => setReceiptId(null)} />
       {canRecord && <PaymentFormDialog receivable={current ? paymentReceivable(current) : null} open={!!selected}
@@ -188,6 +190,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
   const balances = useBillingData(period ? `${billingRoutes.balances}?periodId=${period.id}` : null)
   const canIssue = role === 'BQL' || role === 'ACCOUNTANT'
   const [calculation, setPreview] = useState(null)
+  const [hasPendingReadings, setHasPendingReadings] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState('')
@@ -210,7 +213,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
   }
 
   async function send(action) {
-    if (!eligible || inFlight.current || (action === 'issue' && !hasIssuableItems(preview))) return
+    if (!eligible || inFlight.current || (action === 'issue' && (hasPendingReadings || !hasIssuableItems(preview)))) return
     const controller = new AbortController()
     inFlight.current = controller
     setPending(action)
@@ -290,9 +293,10 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
         </div>}
       </section>
       {fee?.calculationMethod === 'per_unit' && period && <UtilityReadingsPanel key={`${period.id}-${fee.id}`}
-        periodId={period.id} feeTypeId={fee.id} editable={eligible} onSaved={() => setPreview(null)} />}
+        periodId={period.id} feeTypeId={fee.id} editable={eligible}
+        onPendingChange={setHasPendingReadings} onSaved={() => setPreview(null)} />}
       {preview && <Preview data={preview} pending={pending}
-        onIssue={eligible ? () => dialog.current.showModal() : null} />}
+        onIssue={eligible && !hasPendingReadings ? () => dialog.current.showModal() : null} />}
       {period && <ReceivablesList key={period.id} resource={rows} balances={balances} code={period.periodCode} role={role}
         refreshing={!!pending || periods.loading} onRefreshPeriod={() => { clearSelectionResult(); periods.reload() }} />}
       <dialog ref={dialog} className="billing-dialog" aria-labelledby="issue-confirmation"
@@ -303,7 +307,8 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
         <div className="billing-actions">
           <button type="button" autoFocus className="button button--secondary" disabled={!!pending}
             onClick={() => dialog.current.close()}>Hủy</button>
-          <button type="button" className="button button--primary" disabled={!!pending || !hasIssuableItems(preview)}
+          <button type="button" className="button button--primary"
+            disabled={!!pending || hasPendingReadings || !hasIssuableItems(preview)}
             onClick={() => send('issue')}>{pending === 'issue' ? 'Đang phát hành…' : 'Xác nhận phát hành'}</button>
         </div>
       </dialog>

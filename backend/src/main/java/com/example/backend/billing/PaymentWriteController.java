@@ -50,11 +50,31 @@ class PaymentWriteController {
     @PostMapping(path = "/api/v1/payments/{paymentId}/void", consumes = MediaType.APPLICATION_JSON_VALUE)
     PaymentWriteService.VoidedPayment voidPayment(@PathVariable long paymentId, @RequestBody VoidRequest request,
             @AuthenticationPrincipal UserDto actor) {
-        String reason = request.reason();
-        if (reason == null || reason.isBlank() || reason.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 65535) {
+        if (paymentId <= 0) {
+            throw ApiException.validation("paymentId", "Mã lần thu phải là số nguyên dương.");
+        }
+        String reason = request.reason() == null ? "" : stripSpaces(request.reason());
+        if (reason.isEmpty() || reason.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 65535) {
             throw ApiException.validation("reason", "Cần lý do hủy, tối đa 65.535 byte UTF-8.");
         }
-        return service.voidPayment(paymentId, reason.strip(), actor.id());
+        return service.voidPayment(paymentId, reason, actor.id());
+    }
+
+    // String.strip() keeps no-break spaces; the web form's trim() does not, so a reason made of them would pass here.
+    private static String stripSpaces(String value) {
+        int start = 0;
+        int end = value.length();
+        while (start < end && isSpace(value.codePointAt(start))) {
+            start += Character.charCount(value.codePointAt(start));
+        }
+        while (start < end && isSpace(value.codePointBefore(end))) {
+            end -= Character.charCount(value.codePointBefore(end));
+        }
+        return value.substring(start, end);
+    }
+
+    private static boolean isSpace(int codePoint) {
+        return Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint) || codePoint == 0xfeff;
     }
 
     record VoidRequest(String reason) { }

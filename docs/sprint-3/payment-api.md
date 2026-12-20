@@ -28,7 +28,7 @@ HTTP 200 trả số dư hiện tại sau khi loại lần thu đã hủy.
 {"paymentId":1,"voided":true,"voidedAt":"2026-12-12T08:00:00Z","voidedBy":2,"paidVndExact":"0","remainingVndExact":"490000"}
 ```
 
-Lý do thiếu, trống hoặc vượt 65.535 byte UTF-8 (cột TEXT) trả 400, không tìm thấy trả 404 `PAYMENT_NOT_FOUND`,
+Lý do thiếu, trống hoặc vượt 65.535 byte UTF-8 (cột TEXT) trả 400, ID không dương trả 400 (`field` là `paymentId`), không tìm thấy trả 404 `PAYMENT_NOT_FOUND`,
 hủy lại trả 409 `PAYMENT_ALREADY_VOIDED`. Giữ nguyên giao dịch gốc và mã yêu cầu.
 Ghi lại dùng `clientRequestId` mới. Lịch sử và biên nhận vẫn giữ lần thu đã hủy, kèm
 `voided`, `voidedAt`, `voidedBy`, `voidReason`; số dư không cộng lần này. Xem
@@ -37,6 +37,12 @@ Ghi lại dùng `clientRequestId` mới. Lịch sử và biên nhận vẫn gi�
 ### Đóng kỳ
 
 Chỉ BQL gọi `POST /api/v1/billing/periods/{periodId}/close` không cần body.
+Giao diện tải chi tiết kỳ ngay khi mở hộp thoại và gửi danh sách ID của các phí
+đang áp dụng, có căn hộ trong phạm vi và chưa phát hành mà BQL vừa xem. Gửi
+`{"unissuedFeeIds":[]}` khi không còn phí nào cần cảnh báo. Server kiểm tra lại
+trong giao dịch đóng kỳ. Nếu danh sách đã đổi, API trả 409
+`PERIOD_CLOSE_PREVIEW_CHANGED` và kỳ vẫn mở để BQL xem lại trước khi xác nhận.
+
 HTTP 200 trả
 
 ```json

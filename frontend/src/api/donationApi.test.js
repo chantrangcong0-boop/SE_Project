@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { authSession } from '../auth/authSession.js'
 import { createDonationApi, isDonationOutcomeUnknown } from './donationApi.js'
 
 const campaign = { id: 5, code: 'QUY', name: 'Quỹ', description: null, startsOn: '2026-12-01', endsOn: null,
@@ -64,6 +65,51 @@ test('HT3.16: gửi lại khi chưa rõ kết quả dùng đúng mã yêu cầu 
   await api.record(5, input)
   await api.record(5, input)
   assert.deepEqual(ids, ['req-1', 'req-1', 'req-2', 'req-3'])
+})
+
+test('E-03 / CX-10-01: cùng kế toán đăng nhập lại sau 401 vẫn gửi mã của khoản chưa rõ kết quả', async (t) => {
+  let user = { id: 7 }
+  t.mock.method(authSession, 'getSnapshot', () => ({ user }))
+  const ids = []
+  let made = 0
+  const api = createDonationApi(async (path, { body }) => {
+    const { clientRequestId } = JSON.parse(body)
+    ids.push(clientRequestId)
+    if (ids.length === 1) throw new TypeError('mất phản hồi sau khi lưu')
+    if (ids.length === 2) {
+      user = null
+      throw { status: 401 }
+    }
+    if (clientRequestId === ids[0]) throw { status: 409, code: 'DUPLICATE_REQUEST' }
+    return donation
+  }, () => `req-${++made}`)
+
+  await assert.rejects(api.record(5, donation), TypeError)
+  await assert.rejects(api.record(5, donation), { status: 401 })
+  user = { id: 7 }
+  await assert.rejects(api.record(5, { ...donation, amountVndExact: '500.000' }),
+    { status: 409, code: 'DUPLICATE_REQUEST' })
+  await api.record(5, donation)
+  assert.deepEqual(ids, ['req-1', 'req-1', 'req-1', 'req-2'])
+})
+
+test('E-03 / CX-6-01: hai kế toán cùng tab có mã riêng cho cùng nội dung đóng góp', async (t) => {
+  let userId = 7
+  t.mock.method(authSession, 'getSnapshot', () => ({ user: { id: userId } }))
+  const ids = []
+  let made = 0
+  const api = createDonationApi(async (path, { body }) => {
+    ids.push(JSON.parse(body).clientRequestId)
+    if (ids.length === 1) throw { status: 503 }
+    return donation
+  }, () => `req-${++made}`)
+
+  await assert.rejects(api.record(5, donation), { status: 503 })
+  userId = 8
+  await api.record(5, donation)
+  userId = 7
+  await api.record(5, donation)
+  assert.deepEqual(ids, ['req-1', 'req-2', 'req-1'])
 })
 
 for (const status of [201, 400, 503]) {

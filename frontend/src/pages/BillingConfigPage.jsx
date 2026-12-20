@@ -1,3 +1,4 @@
+import { parseUnitPrice } from '../utils/unitPrice.js'
 import { useEffect, useRef, useState } from 'react'
 import { billingRequest, billingRoutes, useBillingData, useBillingSave } from '../api/billingApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
@@ -66,8 +67,14 @@ function RateForm({ rate, path, fee, onSaved, onCancel }) {
   function submit(event) {
     event.preventDefault()
     const values = new FormData(event.currentTarget)
+    const unitPriceVnd = parseUnitPrice(values.get('unitPriceVnd'))
+    if (unitPriceVnd === null) {
+      firstField.current.setCustomValidity('Nhập từ 1 đến 999.999.999.999 đồng, ví dụ 30000 hoặc 30.000.')
+      firstField.current.reportValidity()
+      return
+    }
     const payload = {
-      unitPriceVnd: Number(values.get('unitPriceVnd')),
+      unitPriceVnd,
       effectiveFrom: values.get('effectiveFrom'),
       effectiveTo: values.get('effectiveTo') || null,
     }
@@ -78,7 +85,8 @@ function RateForm({ rate, path, fee, onSaved, onCancel }) {
       <h3>{rate ? 'Sửa đơn giá' : 'Thêm đơn giá'}</h3>
       <fieldset disabled={saving} className="billing-grid">
         <Field label={`Đơn giá (${unit(fee.calculationMethod)})`} name="unitPriceVnd" error={error}>{(props) =>
-          <input {...props} ref={firstField} type="number" min="1" max="999999999999" step="1" required defaultValue={rate?.unitPriceVnd} />}</Field>
+          <input {...props} ref={firstField} type="text" inputMode="numeric" required
+            onChange={(event) => event.currentTarget.setCustomValidity('')} defaultValue={rate?.unitPriceVnd} />}</Field>
         <Field label="Ngày bắt đầu hiệu lực" name="effectiveFrom" error={error}>{(props) =>
           <input {...props} type="date" required defaultValue={rate?.effectiveFrom} />}</Field>
         <Field label="Ngày hết hiệu lực (không bao gồm)" name="effectiveTo" error={error}>{(props) =>

@@ -97,7 +97,7 @@ Ví dụ: A101 phải thu 490.000 đ. Thu 300.000 đ thì còn nợ 190.000 đ. 
 
 ## 4. Báo cáo và thống kê (cả hai vai trò)
 
-- **Báo cáo kỳ thu**: chọn kỳ, lọc theo căn, loại phí, trạng thái. Báo cáo có tổng phải thu, đã thu, còn nợ và số khoản theo trạng thái. **Xuất CSV** tải đúng dữ liệu đang lọc; **Xuất PDF** mở hộp thoại in, chọn "Lưu dưới dạng PDF". Sau khi đổi bộ lọc, bấm **Tải lại** trước khi xuất.
+- **Báo cáo kỳ thu**: chọn kỳ, lọc theo căn, loại phí, trạng thái. Báo cáo có tổng phải thu, đã thu, còn nợ và số khoản theo trạng thái. **Xuất CSV** tải đúng dữ liệu đang lọc; **Xuất PDF** mở hộp thoại in, chọn "Lưu dưới dạng PDF". Sau khi đổi bộ lọc, bấm **Áp dụng bộ lọc** và chờ kết quả trước khi xuất. **Tải lại** chỉ cập nhật dữ liệu theo bộ lọc đã áp dụng.
 - Trang chi tiết căn hộ có mục **Công nợ** của căn qua các kỳ.
 - **Thống kê**: nhân khẩu theo giới tính và nhóm tuổi, tạm trú/tạm vắng đang hiệu lực, xe đang gửi, tỷ lệ đã thu theo kỳ, tổng đóng góp theo đợt. Bấm **Tải lại** để cập nhật.
 
@@ -112,3 +112,23 @@ Ví dụ: A101 phải thu 490.000 đ. Thu 300.000 đ thì còn nợ 190.000 đ. 
 | Thiếu chỉ số | Phí theo chỉ số chưa có chỉ số cho một số căn. | Nhập đủ chỉ số rồi xem trước lại. |
 | Kỳ đã đóng | Thao tác sửa phạm vi hoặc phát hành trên kỳ đã đóng. | Tạo kỳ mới nếu cần thu thêm. |
 | CCCD hoặc biển số đã tồn tại | Trùng với cư dân đang ở hoặc xe đang gửi. | Kiểm tra lại hồ sơ đang có. |
+
+## 6. Nhập CSV báo cáo vào Excel mà vẫn giữ nguyên mã và tiền
+
+Giữ bản CSV gốc sau khi **Xuất CSV**. Nếu mở bằng cách nhấp đúp, Excel có thể bỏ số 0 đầu mã căn, hiểu mã phí như `1E05` là số hoặc làm tròn số tiền dài hơn 15 chữ số.
+
+1. Mở sổ Excel trống. Trong **Data** (Dữ liệu), chọn **Get Data → From File → From Text/CSV** rồi chọn tệp vừa tải.
+2. Chọn **File Origin** là **65001: Unicode (UTF-8)** và **Delimiter** là **Comma** (dấu phẩy). Kiểm tra bản xem trước có bảy cột và tiếng Việt hiển thị đúng.
+3. Ở **Data Type Detection**, chọn **Do not detect data types** nếu có. Bấm **Transform Data**. Trong **Applied Steps**, xóa bước **Changed Type** tự động nếu có để lấy lại dữ liệu gốc trước khi đổi kiểu.
+4. Chọn cả bảy cột từ **Kỳ** đến **Trạng thái**, đặt **Data Type → Text** (biểu tượng ABC). Chọn **Close & Load**. Lưu sổ thành tệp `.xlsx` riêng.
+
+**Tự kiểm tra.** Có thể lưu hai dòng sau thành một tệp CSV UTF-8 để thử các bước trên.
+
+```csv
+Kỳ,Căn hộ,Loại phí,Phải thu,Đã thu,Còn nợ,Trạng thái
+2026-10,00123,1E05,123456789012345678,1,123456789012345677,Thu một phần
+```
+
+Kiểm tra mã căn vẫn là `00123`, mã phí là `1E05` và **Còn nợ** là `123456789012345677`. Nếu đã mất chữ số, hãy nhập lại từ CSV gốc. Đổi ô sang Text sau khi Excel đã làm tròn sẽ không khôi phục được số cũ. Các cột tiền đang là văn bản để đối chiếu từng chữ số. Xem tổng tiền trên **Báo cáo kỳ thu**.
+
+Xem thêm hướng dẫn của Microsoft về [giữ số 0 đầu và số dài](https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers) và [nhập Text/CSV bằng Power Query](https://learn.microsoft.com/en-us/power-query/connectors/text-csv).

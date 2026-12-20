@@ -18,7 +18,10 @@ function ApartmentPicker({ rows, selected, onChange }) {
   return (
     <div className="period-picker">
       <Field label="Tìm theo mã căn hộ" name="targetSearch">{(props) =>
-        <input {...props} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />}</Field>
+        <input {...props} type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault()
+          }} />}</Field>
       <div className="billing-actions period-picker-actions">
         <button type="button" className="button button--secondary"
           disabled={!visible.some(({ id }) => !selected.includes(id))}
@@ -48,7 +51,7 @@ function ApartmentPicker({ rows, selected, onChange }) {
 function PeriodForm({ period, onSaved, onCancel, onReload }) {
   const fees = useBillingData(billingRoutes.fees)
   const apartments = useBillingData(billingRoutes.apartments)
-  const { save, saving, error } = useBillingSave()
+  const { save, saving, error, clearError } = useBillingSave()
   const [month, setMonth] = useState(period?.periodCode ?? '')
   const [assignments, setAssignments] = useState(() =>
     new Map(period?.fees.map((fee) => [fee.id, fee.targets.map(({ id }) => id)])))
@@ -60,9 +63,12 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
   const canSubmit = assignments.size > 0 && [...assignments].every(([feeId, targets]) =>
     targets.length > 0 && availableFees.some((fee) => fee.id === feeId && fee.active))
     && !!apartments.data?.length && !apartments.error && !fees.error && !apartments.loading && !fees.loading
-  const reloadRequired = ['PERIOD_SCOPE_LOCKED', 'PERIOD_SCOPE_CHANGED'].includes(error?.code)
+  const reloadRequired = ['PERIOD_CLOSED', 'PERIOD_SCOPE_LOCKED', 'PERIOD_SCOPE_CHANGED'].includes(error?.code)
+  const readingRemovalRequired = error?.code === 'READING_REMOVAL_CONFIRMATION_REQUIRED'
+  const readingRemovalCount = error?.readingRemovalCount
 
   function setTargets(feeId, targets) {
+    if (readingRemovalRequired) clearError()
     setAssignments((current) => {
       const next = new Map(current)
       if (targets) next.set(feeId, targets)
@@ -71,17 +77,22 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
     })
   }
 
-  function submit(event) {
-    event.preventDefault()
-    if (!canSubmit || reloadRequired) return
+  function savePeriod(confirmedReadingRemovalCount) {
+    if (saving || !canSubmit || reloadRequired) return
     const fees = [...assignments].map(([feeTypeId, apartmentIds]) => ({ feeTypeId, apartmentIds }))
     if (period) {
       save((signal) => billingRequest(`${billingRoutes.periods}/${period.id}/scope`, 'PATCH',
-        { scopeVersion: period.scopeVersion, fees }, signal), onSaved)
+        { scopeVersion: period.scopeVersion, fees, confirmedReadingRemovalCount },
+        signal), onSaved)
     } else {
       save((signal) => billingRequest(billingRoutes.periods, 'POST',
         { periodCode: month, startsOn: start, endsBefore: end, fees }, signal), onSaved)
     }
+  }
+
+  function submit(event) {
+    event.preventDefault()
+    if (!readingRemovalRequired) savePeriod()
   }
 
   return (
@@ -124,9 +135,14 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
       {error && !['periodCode', 'startsOn', 'endsBefore', 'fees'].includes(error.field) && <BillingNotice error={error} />}
       <div className="billing-actions">
         {reloadRequired ? <button className="button button--secondary" type="button" onClick={onReload}>Đóng và tải lại</button>
-          : <button className="button button--primary" disabled={saving || !canSubmit}>
-            {saving ? 'Đang lưu…' : period ? 'Lưu phạm vi' : 'Lưu kỳ thu'}
-          </button>}
+          : readingRemovalRequired ? <button className="button button--primary" type="button"
+            disabled={saving || !canSubmit || readingRemovalCount === undefined}
+            onClick={() => savePeriod(readingRemovalCount)}>
+            {readingRemovalCount === 0 ? 'Lưu phạm vi' : `Xác nhận xóa ${readingRemovalCount ?? ''} chỉ số và lưu`}
+          </button>
+            : <button className="button button--primary" disabled={saving || !canSubmit}>
+              {saving ? 'Đang lưu…' : period ? 'Lưu phạm vi' : 'Lưu kỳ thu'}
+            </button>}
         <button className="button button--secondary" disabled={saving} type="button" onClick={onCancel}>Hủy</button>
       </div>
     </form>
@@ -136,14 +152,19 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
 function ClosePeriodDialog({ period, onClose, onClosed, onStale }) {
   const dialog = useRef(null)
   const titleId = useId()
+  const latest = useBillingData(`${billingRoutes.periods}/${period.id}`)
   const { save, saving, error } = useBillingSave()
-  const notIssued = period.fees.filter((fee) => !fee.issued).map((fee) => fee.code)
+  const notIssued = latest.data?.fees.filter((fee) => fee.active && !fee.issued && fee.targets.length > 0) ?? []
+  const canConfirm = latest.data?.status === 'OPEN' && !saving
   useEffect(() => { if (!dialog.current.open) dialog.current.showModal() }, [])
 
   function confirm() {
-    save(() => closePeriod(period.id).catch((failure) => {
-      // Someone else closed or removed it: the list on screen is out of date.
-      if (failure?.status === 409 || failure?.status === 404) onStale()
+    if (!canConfirm) return
+    save(() => closePeriod(period.id, notIssued.map((fee) => fee.id)).catch((failure) => {
+      if (failure?.status === 409 || failure?.status === 404) {
+        latest.reload()
+        onStale()
+      }
       throw failure
     }), () => {
       dialog.current?.close()
@@ -159,12 +180,17 @@ function ClosePeriodDialog({ period, onClose, onClosed, onStale }) {
         Sau khi đóng: không phát hành thêm, không sửa phạm vi và không mở lại được. Khoản đã phát hành vẫn ghi thu
         và hủy lần thu được.
       </p>
-      {notIssued.length > 0 && <p>Chưa phát hành: {notIssued.join(', ')}. Đóng kỳ rồi sẽ không phát hành được nữa.</p>}
+      {latest.loading && <BillingNotice>Đang kiểm tra phí chưa phát hành…</BillingNotice>}
+      {latest.error && <BillingNotice error={latest.error} onRetry={latest.reload} />}
+      {latest.data?.status === 'CLOSED' && <BillingNotice>Kỳ thu đã đóng.</BillingNotice>}
+      {latest.data?.status === 'OPEN' && (notIssued.length > 0
+        ? <p>Chưa phát hành: {notIssued.map((fee) => fee.code).join(', ')}. Đóng kỳ rồi sẽ không phát hành được nữa.</p>
+        : <p>Không còn loại phí đang áp dụng nào chưa phát hành.</p>)}
       {error && <BillingNotice error={error} />}
       <div className="billing-actions">
         <button type="button" autoFocus className="button button--secondary" disabled={saving}
           onClick={() => dialog.current.close()}>Hủy</button>
-        <button type="button" className="button button--primary" disabled={saving} onClick={confirm}>
+        <button type="button" className="button button--primary" disabled={!canConfirm} onClick={confirm}>
           {saving ? 'Đang đóng kỳ…' : 'Xác nhận đóng kỳ'}
         </button>
       </div>
