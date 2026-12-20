@@ -19,7 +19,7 @@ configuration and the data designs of
 | `08_sprint3_payments.sql` | migration | After 05 and 07; adds payment history and preserves issued snapshots |
 | `09_seed_sprint3_demo.sql` | optional seed | Synthetic A101 receivable for an isolated Sprint 3 demo; after 02, 06 and account provisioning |
 | `10_ht3_completion.sql` | migration | After 08 on MySQL 8.4; re-runnable DDL for payment methods, voids, resident heads, close metadata and rounded snapshots |
-| `11_seed_ht3_20_apartments.sql` | optional seed | After 02 and 10; only on an isolated demo DB; includes apartment codes from optional seed 04 |
+| `11_seed_ht3_20_apartments.sql` | optional seed | After 02, 10 and 12; only on an isolated demo DB; includes apartment codes from optional seed 04 |
 | `12_ht3_bluemoon_tables.sql` | migration | After 10; adds registration history, vehicles, donations and utility readings |
 | `13_ht3_bluemoon_alter.sql` | migration | After 12 and 10; extends resident profiles and billing snapshots |
 | `14_seed_ht3_bluemoon_demo.sql` | optional seed | After 11 and 13 on an isolated demo DB; provisions sample data with the demo BQL and Accountant accounts present |
