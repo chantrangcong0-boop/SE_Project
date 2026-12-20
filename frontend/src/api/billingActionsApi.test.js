@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { changedUtilityReadings, createBillingActionsApi } from './billingActionsApi.js'
+import { changedUtilityReadings, createBillingActionsApi, utilityReadingDraft } from './billingActionsApi.js'
 
 test('HT3.16: lưu chỉ số bỏ qua ô trống và chặn giá trị sai', async () => {
   const calls = []
@@ -28,4 +28,19 @@ test('C-02: saving a stale form preserves readings on unedited apartments', asyn
   assert.deepEqual([...saved.values()], ['12', '25'])
   assert.deepEqual(changedUtilityReadings([{ apartmentId: 103, quantity: null }], { 103: '0' }),
     [{ apartmentId: 103, quantity: '0' }])
+})
+
+test('E-11: only saved or reverted utility readings are ready to issue', () => {
+  const rows = [{ apartmentId: 101, quantity: '12' }, { apartmentId: 102, quantity: null }]
+  assert.deepEqual(utilityReadingDraft(rows, { 101: '12,00', 102: '' }), {
+    changes: [], hasClearedReading: false, hasPendingChanges: false,
+  })
+  assert.deepEqual(utilityReadingDraft(rows, { 101: '', 102: '' }), {
+    changes: [], hasClearedReading: true, hasPendingChanges: true,
+  })
+  assert.deepEqual(utilityReadingDraft(rows, { 101: '13', 102: '0' }), {
+    changes: [{ apartmentId: 101, quantity: '13' }, { apartmentId: 102, quantity: '0' }],
+    hasClearedReading: false,
+    hasPendingChanges: true,
+  })
 })
