@@ -4,22 +4,22 @@ File này ghi lại bản 2.0 đã sửa những gì so với bản 1.0 và vì 
 
 - **Bản 1.0** là commit `cf37e28` trên nhánh `main`. Nhánh `main` giữ nguyên làm bản nộp v1, không sửa thêm.
 - **Bản 2.0** được phát triển trên nhánh `release/v2.0`. Mọi thay đổi đi qua pull request, có test và CI.
-- Số liệu tính đến 20/12/2026, tại commit `6d3bf85`. Bản 2.0 chưa chốt.
+- Số liệu tính đến 20/12/2026, tại commit `8707dc7`. Bản 2.0 chưa chốt.
 
 ## 1. Tóm tắt
 
-Đã merge **43 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#106](https://github.com/chantrangcong0-boop/SE_Project/pull/106).
+Đã merge **71 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#138](https://github.com/chantrangcong0-boop/SE_Project/pull/138): 55 việc từ đợt review chéo (mã `A`–`D`) và 16 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
 
 | Mức | Số việc | Ý nghĩa |
 |---|---|---|
 | P0 | 1 | Chặn demo, hỏng dữ liệu, sai tiền, lộ dữ liệu hoặc sai phân quyền |
-| P1 | 8 | Chức năng chính chạy sai |
-| P2 | 19 | Ca biên, thông báo sai, tài liệu lệch code |
-| P3 | 13 | Lỗi nhỏ về giao diện hoặc hiển thị |
-| Test | 1 | Bổ sung test, không sửa hành vi |
+| P1 | 14 | Chức năng chính chạy sai |
+| P2 | 37 | Ca biên, thông báo sai, tài liệu lệch code |
+| P3 | 16 | Lỗi nhỏ về giao diện hoặc hiển thị |
+| Test | 2 | Bổ sung test, không sửa hành vi |
 | Gợi ý | 1 | Cải thiện trải nghiệm do người review đề xuất |
 
-Còn 16 việc chưa làm, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết).
+Còn 4 việc của đợt review chéo và 16 việc của đợt kiểm thử tự động chưa merge, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết).
 
 ## 2. Vì sao có bản 2.0
 
@@ -32,18 +32,23 @@ Sau khi nộp v1, nhóm 8 người review chéo toàn bộ repo tại commit `cf
    - CI chạy test backend, lint, test và build frontend, smoke test Docker với MySQL 8.4 và trình duyệt.
    - Image Docker vẫn chỉ phát hành từ `main`.
 
-Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi ở v1. Mã trong ngoặc là phát hiện gốc trong báo cáo review.
+**Đợt 2 · kiểm thử tự động.** Sau khi merge phần lớn việc của đợt 1, một agent QA chạy lặp lại trên `release/v2.0`. Mỗi vòng chạy đủ test, dựng MySQL 8.4 riêng và trình duyệt, đóng vai BQL, Kế toán, tester và người đọc code. Agent chỉ ghi phát hiện, không sửa code.
+- Phát hiện có mã `CX-<vòng>-<số>`. Nhóm kiểm lại, xếp lại mức theo thang chung và gộp theo nguyên nhân thành 32 việc `E-01` đến `E-32`.
+- Việc đợt 2 làm theo cùng luật với đợt 1, thêm hai điểm: ghi mã `CX-…` gốc trong PR, và cập nhật file này trong cùng PR.
+
+Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi ở v1. Mã trong ngoặc là phát hiện gốc trong báo cáo review hoặc báo cáo kiểm thử tự động.
 
 ## 3. Quyết định nghiệp vụ mới
 
 | Mã | Nội dung | Áp dụng |
 |---|---|---|
-| QĐ-V2-01 | Luôn còn ít nhất một tài khoản BQL hoạt động. Server từ chối thao tác làm mất BQL cuối cùng (409) | A-06, **chưa làm** |
-| QĐ-V2-02 | Ô nhập tiền nhận chữ số liền (`500000`) hoặc dấu chấm nhóm nghìn đúng 3 chữ số (`500.000`). Dạng khác (`1.5`, `500000.00`, `30,5`) báo lỗi tại ô. Mọi form dùng chung một hàm phân tích | A-01, A-12 đã làm; ô đơn giá (C-13) **chưa làm** |
+| QĐ-V2-01 | Luôn còn ít nhất một tài khoản BQL hoạt động. Server từ chối thao tác làm mất BQL cuối cùng (409) | A-06 |
+| QĐ-V2-02 | Ô nhập tiền nhận chữ số liền (`500000`) hoặc dấu chấm nhóm nghìn đúng 3 chữ số (`500.000`). Dạng khác (`1.5`, `500000.00`, `30,5`) báo lỗi tại ô. Mọi form dùng chung một hàm phân tích | A-01, A-12, C-13 |
 | QĐ-V2-03 | API đọc chỉ trả 4 số cuối CCCD. Form sửa để trống ô CCCD; để trống nghĩa là giữ nguyên | B-04 |
 | QĐ-V2-04 | Chặn ngày sau hôm nay cho chuyển đến, chuyển đi, đăng ký xe và thôi gửi xe. Khai báo tạm trú/tạm vắng được bắt đầu ở tương lai, hiện "Sắp hiệu lực". Hiệu lực tính theo khoảng `[ngày bắt đầu, ngày kết thúc)` | B-02, B-03, B-05, B-06, D-01 |
 | QĐ-V2-05 | Chốt mức lỗi: V3-01 là P1, V7-01 (trùng V4-huan-02) là P1 | C-02, A-02 |
-| QĐ-V2-06 | Khi cư dân chuyển đi, các khai báo còn mở tự kết thúc tại ngày chuyển đi, mỗi khai báo có sự kiện kết thúc, trong cùng giao dịch | B-11 |
+| QĐ-V2-06 | Khi cư dân chuyển đi, các khai báo còn mở tự kết thúc tại ngày chuyển đi, mỗi khai báo có sự kiện kết thúc, trong cùng giao dịch | B-11, E-20 |
+| QĐ-V2-07 | Hai người cùng sửa một bản ghi: căn hộ, cư dân (sửa, chuyển đi), loại phí và đơn giá, phạm vi kỳ có số phiên bản. Thao tác sửa gửi kèm phiên bản đã đọc; lệch thì server trả 409 `STALE_DATA`, giao diện giữ nội dung đang nhập và mời tải lại. Chốt ngày 20/12/2026 | E-05, E-06, **chưa làm** |
 
 ## 4. Thay đổi cần biết khi nâng cấp từ v1
 
@@ -51,25 +56,37 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 - `scripts/start-local.ps1` và `scripts/provision-docker-demo.sh` đã tự chạy file này.
 - Hướng dẫn cài thủ công ở mục 5 của `README.md` và bảng thứ tự trong `agent.team/rules/database.md` đã có file 15.
 
+**Docker demo và test:** tài khoản MySQL của ứng dụng trong Docker demo không còn quyền `DELETE` trên `residents`, chỉ áp dụng khi tạo DB mới (C-16). Smoke Sprint 1 chỉ nhận `AN_CU_API_URL` là địa chỉ loopback (C-18).
+
 **API thay đổi:**
 - `GET` cư dân trả `idNumber` chỉ gồm 4 số cuối (B-04).
 - `PATCH` cư dân bỏ trường `idNumber` thì giữ nguyên số đã lưu (B-04, B-09).
 - `GET /api/v1/statistics/overview` bỏ các trường số `due`, `paid`, `total`; chỉ còn `dueVndExact`, `paidVndExact`, `totalVndExact` (D-03).
 - Ngày chuyển đến, chuyển đi, đăng ký xe hoặc thôi gửi xe sau hôm nay trả 400 (B-05, B-06).
 - Thống kê khai báo không còn đếm khai báo có ngày kết thúc là hôm nay (D-01).
+- `PATCH` hoặc `POST` cư dân với `idNumber` là chuỗi rỗng hoặc chỉ khoảng trắng trả 400; chỉ `null` mới xóa CCCD (E-09).
+- Chuyển đi trước ngày đặt làm chủ hộ trả 400 (E-21). Khai báo mới được bắt đầu đúng ngày khai báo cũ kết thúc (E-20).
+- Khóa tài khoản làm mất BQL hoạt động cuối cùng trả 409 `LAST_ACTIVE_BQL` (A-06).
+- Tạo loại phí thiếu `calculationMethod` trả 400 thay vì 500 (C-14).
+- Ngày mở đợt đóng góp phải theo dạng `YYYY-MM-DD`, năm từ 1000 đến 9999, sai trả 400 thay vì 500 (E-27).
+- Lý do hủy thu chỉ gồm khoảng trắng Unicode trả 400 (E-24).
+- `previewKey` tính cả các căn bị bỏ qua. Đổi phạm vi sau khi xem trước thì mã cũ trả 409 `PREVIEW_CHANGED` (C-05).
 
 **Hành vi mới:**
 - Cư dân chuyển đi thì các khai báo tạm trú/tạm vắng còn mở tự kết thúc (B-11).
-- Tìm nhanh tải lại công nợ và cập nhật danh sách căn hộ khi quay lại. (E-14)
 - Ô tiền ở form đóng góp và form ghi thu nhận dạng `500.000` (A-01, A-12).
-- Tải lại báo cáo cập nhật cả danh sách loại phí của kỳ đang xem. (E-15)
-- Tự đổi mật khẩu xong thì về màn đăng nhập (A-09).
+- Tự đổi mật khẩu xong thì về màn đăng nhập, kể cả khi trang khác nhận 401 trước (A-09, E-28).
+- Ô đơn giá nhận dạng `30.000` (C-13).
+- Lần ghi thu hoặc đóng góp chưa rõ kết quả giữ mã yêu cầu qua lần hết phiên và đăng nhập lại; mỗi tài khoản có mã riêng (E-02, E-03).
+- Còn chỉ số điện nước chưa lưu thì không phát hành được (E-11).
+- In phiếu thu đọc lại biên nhận từ server trước, phiếu đã hủy luôn có dấu hủy (E-07).
+- Nút Xuất PDF và phím tắt in đọc lại báo cáo theo bộ lọc đã áp dụng; tải lỗi thì không in. In từ menu trình duyệt chỉ hiện hướng dẫn dùng nút Xuất PDF (E-08).
+- Tải lại báo cáo cập nhật cả danh sách loại phí của kỳ (E-15). Tìm nhanh tải lại công nợ và cập nhật danh sách căn hộ khi quay lại (E-14).
 
 **Hiển thị:**
 - Nhãn công nợ đổi thành "Chưa thu", "Thu một phần", "Đã thu đủ" trên màn hình, PDF và CSV (D-02).
-- Nút Xuất PDF và phím tắt in đọc lại báo cáo theo bộ lọc đã áp dụng. Nếu tải lỗi, ứng dụng không in. (E-08)
 - Giờ thu, giờ hủy, giờ đóng góp và ngày lập PDF hiện theo giờ Việt Nam thay vì UTC (D-05, D-06).
-- Báo cáo tự xuống dòng khi in mã dài hoặc số tiền lớn trên giấy A4 dọc. (E-16)
+- Báo cáo in trên A4 dọc tự xuống dòng khi mã dài hoặc số tiền lớn, giữ đủ bảy cột (E-16).
 
 ## 5. Chi tiết từng thay đổi
 
@@ -77,29 +94,31 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 
 | Mã | Mức | Đã sửa | Vì sao (lỗi ở v1) | PR | Người làm |
 |---|---|---|---|---|---|
-| A-07 | P3 | Ô mật khẩu không cắt bớt ký tự; kiểm giới hạn 72 byte UTF-8 và báo lỗi tại ô | Ô mật khẩu đặt `maxLength`, mật khẩu dài bị cắt bớt mà người dùng không biết (V1-huan-03) | [#90](https://github.com/chantrangcong0-boop/SE_Project/pull/90) | Huy |
-| A-09 | Gợi ý | Tự đổi mật khẩu thành công thì về ngay màn đăng nhập | Đổi mật khẩu thu hồi phiên, nhưng người dùng vẫn ở trang cũ, thao tác tiếp mới thấy báo hết phiên (gợi ý G2 vùng 1) | [#92](https://github.com/chantrangcong0-boop/SE_Project/pull/92) | Huy |
-| E-28 | P2 | Hiện xác nhận đổi mật khẩu thành công trên màn đăng nhập kể cả khi chuyển trang sớm | Yêu cầu của trang mới có thể nhận 401 trước phản hồi 204 nên người dùng chỉ thấy báo hết phiên (CX-15-01) | — | Huy |
 | A-05 | P2 | Thông báo lỗi 400 theo từng trường của form cư dân | Mọi lỗi nhập cư dân đều báo "kiểm tra mã căn hộ hoặc ID", người dùng không biết sai ở đâu (V1-huan-02) | [#85](https://github.com/chantrangcong0-boop/SE_Project/pull/85) | Huy |
+| A-06 | P2 | Server khóa các tài khoản BQL đang hoạt động trong cùng giao dịch trước khi kiểm, trả 409 `LAST_ACTIVE_BQL` nếu thao tác làm mất BQL cuối cùng (QĐ-V2-01) | Hai BQL cuối cùng khóa nhau cùng lúc thì cả hai đều thành công, hệ thống không còn ai quản trị (V1-huan-01) | [#118](https://github.com/chantrangcong0-boop/SE_Project/pull/118) | Huy |
+| A-07 | P3 | Ô mật khẩu không cắt bớt ký tự; kiểm giới hạn 72 byte UTF-8 và báo lỗi tại ô | Ô mật khẩu đặt `maxLength`, mật khẩu dài bị cắt bớt mà người dùng không biết (V1-huan-03) | [#90](https://github.com/chantrangcong0-boop/SE_Project/pull/90) | Huy |
+| A-08 | Test | Thêm test đăng xuất thiếu token, giới hạn 8 phiên mỗi tài khoản và 10.000 phiên toàn hệ thống | Các nhánh này của quản lý phiên chưa có test (gợi ý G1 vùng 1) | [#108](https://github.com/chantrangcong0-boop/SE_Project/pull/108) | Huy |
+| A-09 | Gợi ý | Tự đổi mật khẩu thành công thì về ngay màn đăng nhập | Đổi mật khẩu thu hồi phiên, nhưng người dùng vẫn ở trang cũ, thao tác tiếp mới thấy báo hết phiên (gợi ý G2 vùng 1) | [#92](https://github.com/chantrangcong0-boop/SE_Project/pull/92) | Huy |
 | D-13 | P3 | Xác nhận khóa hoặc mở khóa tài khoản dùng hộp thoại, Esc để hủy, trả tiêu điểm về nút | Vùng xác nhận nằm trong trang, không hủy được bằng bàn phím (V7-06) | [#101](https://github.com/chantrangcong0-boop/SE_Project/pull/101) | Tiến Nam |
+| E-28 | P2 | Hiện xác nhận đổi mật khẩu thành công trên màn đăng nhập kể cả khi chuyển trang sớm | Yêu cầu của trang mới có thể nhận 401 trước phản hồi 204 nên người dùng chỉ thấy báo hết phiên (CX-15-01) | [#121](https://github.com/chantrangcong0-boop/SE_Project/pull/121) | Huy |
 
 ### 5.2. Căn hộ, cư dân, tạm trú và tạm vắng
 
 | Mã | Mức | Đã sửa | Vì sao (lỗi ở v1) | PR | Người làm |
 |---|---|---|---|---|---|
-| B-04 | P1 | API chỉ trả 4 số cuối CCCD. Form sửa không điền sẵn số, để trống là giữ nguyên (QĐ-V2-03) | API trả đủ 12 số và form sửa điền sẵn số đầy đủ, lộ dữ liệu cá nhân cho mọi tài khoản xem được hồ sơ (V6-chan-13, V2-duong-01, V2-thaiminh-03) | [#76](https://github.com/chantrangcong0-boop/SE_Project/pull/76) | Thái Minh |
-| B-05 | P2 | Chặn ngày chuyển đến, chuyển đi sau hôm nay ở form và server. Ô ngày sinh giới hạn từ 1900 đến hôm nay | Nhận ngày tương lai, làm sai số người đang ở và lịch sử biến động (V5-tiennam-04, V2-duong-02) | [#82](https://github.com/chantrangcong0-boop/SE_Project/pull/82) | Thái Minh |
-| B-09 | P2 | Form sửa cư dân chỉ gửi trường thực sự thay đổi; xóa trường thì gửi `null` | Form gửi lại mọi trường, có thể đè thay đổi người khác vừa lưu và sinh sự kiện "cập nhật hồ sơ" thừa (V2-thaiminh-09) | [#83](https://github.com/chantrangcong0-boop/SE_Project/pull/83) | Thái Minh |
 | B-01 | P2 | Nới cột nhật ký `resident_events.detail` lên 500 ký tự (migration 15) | Lý do khai báo cho phép 500 ký tự nhưng cột nhật ký chỉ có 255, khai báo có lý do dài bị lỗi khi ghi (V6-chan-04, V2-thaiminh-07) | [#75](https://github.com/chantrangcong0-boop/SE_Project/pull/75) | Thái Minh |
 | B-02 | P2 | Kết thúc khai báo hôm nay thì hiện "Đã kết thúc" và ẩn nút kết thúc | Vẫn hiện "Đang hiệu lực" và còn nút kết thúc sau khi đã kết thúc (V7-04, V2-thaiminh-04) | [#68](https://github.com/chantrangcong0-boop/SE_Project/pull/68) | Thái Minh |
 | B-03 | P2 | Khai báo bắt đầu ở tương lai hiện "Sắp hiệu lực" (QĐ-V2-04) | Hiện "Đang hiệu lực" dù chưa tới ngày bắt đầu (V5-tiennam-01, V2-thaiminh-04) | [#79](https://github.com/chantrangcong0-boop/SE_Project/pull/79) | Thái Minh |
+| B-04 | P1 | API chỉ trả 4 số cuối CCCD. Form sửa không điền sẵn số, để trống là giữ nguyên (QĐ-V2-03) | API trả đủ 12 số và form sửa điền sẵn số đầy đủ, lộ dữ liệu cá nhân cho mọi tài khoản xem được hồ sơ (V6-chan-13, V2-duong-01, V2-thaiminh-03) | [#76](https://github.com/chantrangcong0-boop/SE_Project/pull/76) | Thái Minh |
+| B-05 | P2 | Chặn ngày chuyển đến, chuyển đi sau hôm nay ở form và server. Ô ngày sinh giới hạn từ 1900 đến hôm nay | Nhận ngày tương lai, làm sai số người đang ở và lịch sử biến động (V5-tiennam-04, V2-duong-02) | [#82](https://github.com/chantrangcong0-boop/SE_Project/pull/82) | Thái Minh |
+| B-08 | P2 | Server từ chối mã căn chỉ gồm khoảng trắng Unicode (ví dụ U+00A0); giao diện và server hiểu khoảng trắng giống nhau | Server không coi U+00A0 là khoảng trắng nên tạo được căn có mã trông như trống (V2-thaiminh-06) | [#77](https://github.com/chantrangcong0-boop/SE_Project/pull/77) | Dương |
+| B-09 | P2 | Form sửa cư dân chỉ gửi trường thực sự thay đổi; xóa trường thì gửi `null` | Form gửi lại mọi trường, có thể đè thay đổi người khác vừa lưu và sinh sự kiện "cập nhật hồ sơ" thừa (V2-thaiminh-09) | [#83](https://github.com/chantrangcong0-boop/SE_Project/pull/83) | Thái Minh |
 | B-10 | P2 | Tạo và kết thúc khai báo đọc lại dữ liệu sau khi đã khóa căn và cư dân | Đọc dữ liệu trước khi khóa, hai thao tác cùng lúc có thể dựa trên dữ liệu cũ (V2-thaiminh-08) | [#81](https://github.com/chantrangcong0-boop/SE_Project/pull/81) | Thái Minh |
 | B-11 | P2 | Chuyển đi thì tự kết thúc các khai báo còn mở, có sự kiện, cùng giao dịch (QĐ-V2-06) | Người đã chuyển đi vẫn còn khai báo tạm trú/tạm vắng "đang hiệu lực" (V2-thaiminh-04) | [#84](https://github.com/chantrangcong0-boop/SE_Project/pull/84) | Thái Minh |
-| B-08 | P2 | Server từ chối mã căn chỉ gồm khoảng trắng Unicode (ví dụ U+00A0); giao diện và server hiểu khoảng trắng giống nhau | Server không coi U+00A0 là khoảng trắng nên tạo được căn có mã trông như trống (V2-thaiminh-06) | [#77](https://github.com/chantrangcong0-boop/SE_Project/pull/77) | Dương |
-| E-20 | P2 | Khai báo chưa bắt đầu bị kết thúc khi chuyển đi (`endsOn <= startsOn`) hiển thị đúng "Đã kết thúc"; kiểm chồng lấn dùng khoảng nửa mở `[startsOn, endsOn)` nên cho phép tạo khai báo mới bắt đầu đúng ngày khai báo cũ kết thúc | Khai báo tương lai sau khi cư dân chuyển đi vẫn hiện "Sắp hiệu lực" và khai báo mới chạm đúng ngày kết thúc cũ bị từ chối 409 `REGISTRATION_OVERLAP` (CX-1-03, CX-1-05) | — | Thái Minh |
-| E-21 | P2 | Ghi sự kiện `HEAD_ASSIGNED` khi tạo mới theo `movedInOn` và chặn chuyển đi trước ngày đặt chủ hộ; nút "Kết thúc hôm nay" lấy ngày Việt Nam tại thời điểm bấm | Tạo chủ hộ với ngày chuyển đến lùi về quá khứ hoặc chuyển đi lùi có thể khiến sự kiện đặt chủ hộ nằm sau ngày chuyển đi; tab mở qua nửa đêm gửi ngày hôm qua khi bấm kết thúc (CX-14-01, CX-7-02) | — | Thái Minh |
-| E-09 | P1 | `PATCH`/`POST` cư dân với `idNumber` là chuỗi rỗng hoặc chỉ khoảng trắng trả 400; chỉ `null` mới xóa CCCD (QĐ-V2-03), cập nhật `bluemoon-api.md` | `ResidentService.readProfile` coi chuỗi rỗng như `null` nên gọi API với chuỗi rỗng xóa mất CCCD đã lưu (CX-1-02) | — | Thái Minh |
-| E-23 | P2 | Khi căn hộ có hai cư dân trùng tên, hiển thị thêm ngày sinh, 4 số cuối CCCD (hoặc `#id` nếu vẫn trùng) trong danh sách chọn khai báo, bảng tạm trú/tạm vắng và lịch sử biến động | Hai cư dân cùng họ tên không phân biệt được khi khai báo hoặc bấm kết thúc (CX-7-01) | — | Thái Minh |
+| E-09 | P1 | `PATCH`/`POST` cư dân với `idNumber` là chuỗi rỗng hoặc chỉ khoảng trắng trả 400; chỉ `null` mới xóa CCCD (QĐ-V2-03), cập nhật `bluemoon-api.md` | `ResidentService.readProfile` coi chuỗi rỗng như `null` nên gọi API với chuỗi rỗng xóa mất CCCD đã lưu (CX-1-02) | [#122](https://github.com/chantrangcong0-boop/SE_Project/pull/122) | Thái Minh |
+| E-20 | P2 | Khai báo chưa bắt đầu bị kết thúc khi chuyển đi (`endsOn <= startsOn`) hiển thị đúng "Đã kết thúc"; kiểm chồng lấn dùng khoảng nửa mở `[startsOn, endsOn)` nên cho phép tạo khai báo mới bắt đầu đúng ngày khai báo cũ kết thúc | Khai báo tương lai sau khi cư dân chuyển đi vẫn hiện "Sắp hiệu lực" và khai báo mới chạm đúng ngày kết thúc cũ bị từ chối 409 `REGISTRATION_OVERLAP` (CX-1-03, CX-1-05) | [#123](https://github.com/chantrangcong0-boop/SE_Project/pull/123) | Thái Minh |
+| E-21 | P2 | Ghi sự kiện `HEAD_ASSIGNED` khi tạo mới theo `movedInOn` và chặn chuyển đi trước ngày đặt chủ hộ; nút "Kết thúc hôm nay" lấy ngày Việt Nam tại thời điểm bấm | Tạo chủ hộ với ngày chuyển đến lùi về quá khứ hoặc chuyển đi lùi có thể khiến sự kiện đặt chủ hộ nằm sau ngày chuyển đi; tab mở qua nửa đêm gửi ngày hôm qua khi bấm kết thúc (CX-14-01, CX-7-02) | [#125](https://github.com/chantrangcong0-boop/SE_Project/pull/125) | Thái Minh |
+| E-23 | P2 | Khi căn hộ có hai cư dân trùng tên, hiển thị thêm ngày sinh, 4 số cuối CCCD (hoặc `#id` nếu vẫn trùng) trong danh sách chọn khai báo, bảng tạm trú/tạm vắng và lịch sử biến động | Hai cư dân cùng họ tên không phân biệt được khi khai báo hoặc bấm kết thúc (CX-7-01) | [#144](https://github.com/chantrangcong0-boop/SE_Project/pull/144) | Thái Minh |
 
 ### 5.3. Phương tiện
 
@@ -112,10 +131,15 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | Mã | Mức | Đã sửa | Vì sao (lỗi ở v1) | PR | Người làm |
 |---|---|---|---|---|---|
 | C-02 | P1 | Lưu chỉ số điện nước chỉ gửi các căn đã sửa | Form gửi lại cả bảng, form mở từ trước đè chỉ số người khác vừa lưu (V3-01). Chưa chặn hai người cùng sửa một căn, xem mục 6 | [#67](https://github.com/chantrangcong0-boop/SE_Project/pull/67) | Công Minh |
+| C-03 | P3 | Panel chỉ số chỉ báo số căn còn thiếu hoặc "đã đủ" sau khi tải xong; đang tải, lỗi tải và danh sách rỗng có thông báo riêng | Panel báo "đủ" khi dữ liệu còn đang tải (V3-08, V7-07) | [#109](https://github.com/chantrangcong0-boop/SE_Project/pull/109) | Công Minh |
 | C-04 | P2 | Báo số tiền vượt giới hạn `DECIMAL(18,0)` ngay trong bản xem trước | Lỗi vượt giới hạn chỉ lộ ra khi phát hành (V3-03) | [#71](https://github.com/chantrangcong0-boop/SE_Project/pull/71) | Công Minh |
+| C-05 | P2 | Mã xem trước (`previewKey`) tính cả các căn bị bỏ qua | Đổi phạm vi chỉ ở các căn không phát sinh tiền thì mã cũ vẫn phát hành được, dù bản xem trước người dùng đã thấy không còn đúng (V3-06) | [#110](https://github.com/chantrangcong0-boop/SE_Project/pull/110) | Công Minh |
 | C-06 | P3 | Không cho xác nhận phát hành khi không có khoản nào | Cho phát hành một lần không tạo khoản nào (V3-07) | [#65](https://github.com/chantrangcong0-boop/SE_Project/pull/65) | Công Minh |
-| E-11 | P1 | Báo rõ chỉ số chưa lưu và chặn phát hành khi còn bản sửa | Thông báo lưu từ lượt trước còn hiển thị và có thể phát hành theo chỉ số cũ (CX-2-01) | — | Công Minh |
+| C-13 | P2 | Ô đơn giá là ô văn bản, nhận `30000` hoặc `30.000` bằng hàm chung của A-01 (QĐ-V2-02), giới hạn 12 chữ số | Ô `type="number"` không nhận dấu chấm nhóm nghìn, khác các ô tiền khác (V3-02) | [#130](https://github.com/chantrangcong0-boop/SE_Project/pull/130) | Chấn |
+| C-14 | P2 | Tạo loại phí thiếu `calculationMethod` trả 400 tại trường đó | Thiếu trường làm server lỗi 500 (V3-04) | [#131](https://github.com/chantrangcong0-boop/SE_Project/pull/131) | Chấn |
+| C-15 | P2 | Sửa phạm vi kỳ đã đóng nhận `PERIOD_CLOSED` thì form chặn gửi lại và mời tải lại; tài liệu Sprint 2 ghi đúng mã 409 | Form không xử lý `PERIOD_CLOSED`, tài liệu ghi kỳ đã đóng trả `PERIOD_SCOPE_LOCKED` (V3-05) | [#132](https://github.com/chantrangcong0-boop/SE_Project/pull/132) | Chấn |
 | D-12 | P3 | Nút "Tải lại" làm mới cả trạng thái kỳ và bỏ bản tính cũ | Chỉ tải lại danh sách khoản, trạng thái kỳ trên màn hình có thể đã cũ (V7-05) | [#100](https://github.com/chantrangcong0-boop/SE_Project/pull/100) | Tiến Nam |
+| E-11 | P1 | Báo rõ chỉ số chưa lưu và chặn phát hành khi còn bản sửa | Thông báo lưu từ lượt trước còn hiển thị và có thể phát hành theo chỉ số cũ (CX-2-01) | [#114](https://github.com/chantrangcong0-boop/SE_Project/pull/114) | Công Minh |
 
 ### 5.5. Ghi thu và quỹ đóng góp
 
@@ -123,16 +147,16 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 |---|---|---|---|---|---|
 | A-01 | P1 | Form đóng góp kiểm định dạng tiền theo QĐ-V2-02 bằng hàm dùng chung `frontend/src/utils/vndInput.js` | Form bỏ mọi dấu chấm nên `500000.00` thành 50.000.000 đ (V4-huan-01, V7-03) | [#86](https://github.com/chantrangcong0-boop/SE_Project/pull/86) | Huy |
 | A-02 | P1 | Giữ mã yêu cầu của lần gửi chưa rõ kết quả khi ghi xen kẽ khoản đóng góp khác | Ghi khoản khác xen giữa làm mất mã của lần gửi trước, gửi lại tạo bản ghi trùng (V4-huan-02, V7-01) | [#87](https://github.com/chantrangcong0-boop/SE_Project/pull/87) | Huy |
-| E-03 | P1 | Giữ mã yêu cầu đóng góp theo từng tài khoản trong cùng tab, kể cả khi gặp 401 rồi đăng nhập lại | Mất mã sau 401 có thể ghi trùng khoản đã lưu (CX-10-01). Đổi Kế toán có thể dùng nhầm mã của người trước và bỏ sót khoản mới (CX-6-01) | — | Huy |
 | A-03 | P2 | Tự tạo mã yêu cầu khi trình duyệt không có `crypto.randomUUID` | Mở app qua HTTP không bảo mật (ví dụ IP trong mạng LAN) thì không ghi được đóng góp (V4-huan-07) | [#88](https://github.com/chantrangcong0-boop/SE_Project/pull/88) | Huy |
 | A-04 | P2 | Báo lỗi và cho tải lại khi không tải được danh sách căn ở form đóng góp | Form đóng góp biến mất khi tải danh sách căn lỗi (V4-huan-06) | [#89](https://github.com/chantrangcong0-boop/SE_Project/pull/89) | Huy |
-| E-27 | P2 | Khi mở đợt đóng góp, kiểm tra ngày bắt đầu và kết thúc theo dạng `YYYY-MM-DD` với năm từ 1000 đến 9999, trả 400 tại trường sai | Năm có dấu hoặc quá dài như `+10000` lọt qua bước đọc ngày và gây lỗi 500 khi ghi vào MySQL (CX-1-07) | — | Huy |
 | A-10 | P2 | Hộp thoại ghi thu nhớ lần gửi chưa rõ kết quả theo từng khoản phải thu | Đóng hộp thoại hoặc thu khoản khác làm mất mã, gửi lại có thể thu trùng (V4-huan-03) | [#78](https://github.com/chantrangcong0-boop/SE_Project/pull/78) | Huấn |
-| E-02 | P1 | Lần ghi thu chưa rõ kết quả giữ mã qua 401 và đăng nhập lại; mỗi người dùng có mã riêng | Lần thử lại sau khi hết phiên sinh mã mới, có thể thu trùng; đổi Kế toán trên cùng tab dùng lại mã cũ (CX-10-01, CX-6-01) | [#115](https://github.com/chantrangcong0-boop/SE_Project/pull/115) | Huấn |
-| A-12 | P2 | Form ghi thu nhận dạng `190.000`, dùng chung hàm của A-01 | Mỗi form tiền nhận một kiểu viết khác nhau (QĐ-V2-02) | [#106](https://github.com/chantrangcong0-boop/SE_Project/pull/106) | Huấn |
-| E-07 | P1 | Đọc lại biên nhận từ server trước khi in; đọc lỗi thì không in | Phiếu đã bị hủy ở phiên khác vẫn in ra không có dấu hủy (CX-8-01) | [#116](https://github.com/chantrangcong0-boop/SE_Project/pull/116) | Huấn |
 | A-11 | P2 | Cập nhật `receipt-contract.md`, `payment-api.md` cho hủy lần thu | Tài liệu ghi "không hủy" và thiếu các trường hủy trong khi code đã có chức năng hủy (V4-huan-04) | [#80](https://github.com/chantrangcong0-boop/SE_Project/pull/80) | Huấn |
+| A-12 | P2 | Form ghi thu nhận dạng `190.000`, dùng chung hàm của A-01 | Mỗi form tiền nhận một kiểu viết khác nhau (QĐ-V2-02) | [#106](https://github.com/chantrangcong0-boop/SE_Project/pull/106) | Huấn |
+| E-02 | P1 | Lần ghi thu chưa rõ kết quả giữ mã qua 401 và đăng nhập lại; mỗi người dùng có mã riêng | Lần thử lại sau khi hết phiên sinh mã mới, có thể thu trùng; đổi Kế toán trên cùng tab dùng lại mã cũ (CX-10-01, CX-6-01) | [#115](https://github.com/chantrangcong0-boop/SE_Project/pull/115) | Huấn |
+| E-03 | P1 | Giữ mã yêu cầu đóng góp theo từng tài khoản trong cùng tab, kể cả khi gặp 401 rồi đăng nhập lại | Mất mã sau 401 có thể ghi trùng khoản đã lưu (CX-10-01). Đổi Kế toán có thể dùng nhầm mã của người trước và bỏ sót khoản mới (CX-6-01) | [#119](https://github.com/chantrangcong0-boop/SE_Project/pull/119) | Huy |
+| E-07 | P1 | Đọc lại biên nhận từ server trước khi in; đọc lỗi thì không in | Phiếu đã bị hủy ở phiên khác vẫn in ra không có dấu hủy (CX-8-01) | [#116](https://github.com/chantrangcong0-boop/SE_Project/pull/116) | Huấn |
 | E-24 | P2 | Lý do hủy thu chỉ gồm khoảng trắng Unicode bị từ chối | API nhận lý do chỉ gồm khoảng trắng không ngắt, lần hủy không có lý do đọc được (CX-1-04) | [#117](https://github.com/chantrangcong0-boop/SE_Project/pull/117) | Huấn |
+| E-27 | P2 | Khi mở đợt đóng góp, kiểm tra ngày bắt đầu và kết thúc theo dạng `YYYY-MM-DD` với năm từ 1000 đến 9999, trả 400 tại trường sai | Năm có dấu hoặc quá dài như `+10000` lọt qua bước đọc ngày và gây lỗi 500 khi ghi vào MySQL (CX-1-07) | [#120](https://github.com/chantrangcong0-boop/SE_Project/pull/120) | Huy |
 
 ### 5.6. Báo cáo, thống kê và bản in
 
@@ -140,17 +164,17 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 |---|---|---|---|---|---|
 | D-01 | P2 | Thống kê khai báo tính theo `[ngày bắt đầu, ngày kết thúc)` và ngày Việt Nam | Đếm cả khai báo kết thúc hôm nay, lệch với trạng thái trên màn hình (V5-hien-04) | [#102](https://github.com/chantrangcong0-boop/SE_Project/pull/102) | Tiến Nam |
 | D-02 | P3 | Một bộ nhãn trạng thái công nợ cho màn hình, PDF và CSV | Màn hình ghi "Chưa thanh toán" trong khi CSV ghi "Chưa thu" (V5-hien-01) | [#93](https://github.com/chantrangcong0-boop/SE_Project/pull/93) | Tiến Nam |
-| E-15 | P2 | Cập nhật bộ lọc loại phí khi tải lại báo cáo | Danh sách phí cũ khiến người dùng không lọc được phí vừa thêm (CX-14-02) | [#127](https://github.com/chantrangcong0-boop/SE_Project/pull/127) | Tiến Nam |
 | D-03 | P3 | API thống kê chỉ trả tiền dạng chuỗi chính xác | API trả kèm số JSON, số lớn có thể bị JavaScript làm tròn (V5-hien-02) | [#94](https://github.com/chantrangcong0-boop/SE_Project/pull/94) | Tiến Nam |
 | D-04 | P3 | Làm tròn tỷ lệ đã thu đến 0,1% | Tỷ lệ bị cắt bỏ phần lẻ thay vì làm tròn (V5-hien-03) | [#95](https://github.com/chantrangcong0-boop/SE_Project/pull/95) | Tiến Nam |
 | D-05 | P3 | Giờ thu, hủy và đóng góp hiện theo giờ Việt Nam | Hiện giờ UTC, lệch 7 giờ và có thể sai ngày (V5-hien-05) | [#96](https://github.com/chantrangcong0-boop/SE_Project/pull/96) | Tiến Nam |
 | D-06 | P3 | "Ngày lập" trên PDF theo giờ Việt Nam | Ngày lập phụ thuộc múi giờ của máy in (V5-hien-06) | [#98](https://github.com/chantrangcong0-boop/SE_Project/pull/98) | Tiến Nam |
-| E-08 | P1 | Đọc lại báo cáo trước khi in hoặc xuất PDF | Bản in có thể dùng số liệu cũ sau khi người khác ghi thu (CX-8-02) | [#124](https://github.com/chantrangcong0-boop/SE_Project/pull/124) | Tiến Nam |
 | D-07 | P3 | Bản in giữ viền dưới dòng cuối của bảng | Dòng cuối mất viền khi in (V5-hien-07) | [#97](https://github.com/chantrangcong0-boop/SE_Project/pull/97) | Tiến Nam |
 | D-08 | P3 | In khổ A5 vẫn giữ dạng bảng | Khổ A5 hẹp nên bản in chuyển sang dạng thẻ của giao diện điện thoại (V5-tiennam-05) | [#103](https://github.com/chantrangcong0-boop/SE_Project/pull/103) | Tiến Nam |
-| E-16 | P2 | Giữ đủ bảy cột trên PDF A4 dọc khi mã dài | Mã căn hoặc mã phí dài đẩy cột còn nợ và trạng thái ra ngoài trang (CX-9-01) | [#128](https://github.com/chantrangcong0-boop/SE_Project/pull/128) | Tiến Nam |
 | D-09 | P3 | Cảnh báo xuất CSV cũ tự xóa khi tải lại và không lọt vào bản in | Cảnh báo cũ vẫn còn sau khi tải lại và xuất hiện trên PDF (V5-tiennam-03) | [#104](https://github.com/chantrangcong0-boop/SE_Project/pull/104) | Tiến Nam |
 | D-11 | Test | Thêm test biên cho thống kê: mốc tuổi 18 và 60, kỳ trống, phiếu đã hủy, tổng đóng góp vượt số nguyên an toàn của JavaScript | Thống kê thiếu test cho các ca biên (V5-hien-09) | [#105](https://github.com/chantrangcong0-boop/SE_Project/pull/105) | Tiến Nam |
+| E-08 | P1 | Đọc lại báo cáo trước khi in hoặc xuất PDF | Bản in có thể dùng số liệu cũ sau khi người khác ghi thu (CX-8-02) | [#124](https://github.com/chantrangcong0-boop/SE_Project/pull/124) | Tiến Nam |
+| E-15 | P2 | Cập nhật bộ lọc loại phí khi tải lại báo cáo | Danh sách phí cũ khiến người dùng không lọc được phí vừa thêm (CX-14-02) | [#127](https://github.com/chantrangcong0-boop/SE_Project/pull/127) | Tiến Nam |
+| E-16 | P2 | Giữ đủ bảy cột trên PDF A4 dọc khi mã dài | Mã căn hoặc mã phí dài đẩy cột còn nợ và trạng thái ra ngoài trang (CX-9-01) | [#128](https://github.com/chantrangcong0-boop/SE_Project/pull/128) | Tiến Nam |
 
 ### 5.7. Giao diện chung
 
@@ -164,33 +188,57 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | Mã | Mức | Đã sửa | Vì sao (lỗi ở v1) | PR | Người làm |
 |---|---|---|---|---|---|
 | C-01 | P1 | Sửa test trình duyệt HT3.05 ghi cứng ngày; CI chạy cho PR và push vào `release/**` | CI trên `cf37e28` đỏ vì test ghi cứng ngày 2026-12-12, và nhánh ngoài `main` không có CI (V6-congminh-04) | [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) | Hiển |
-| E-32 | P2 | Đối chiếu US-10 và US-11 với phạm vi và kết quả kiểm thử thực tế | Tài liệu Sprint 1 vừa ghi chưa có luồng ghi, vừa ghi đạt toàn bộ (CX-16-03) | [#138](https://github.com/chantrangcong0-boop/SE_Project/pull/138) | Tiến Nam |
 | C-07 | P1 | `scripts/verify-local.mjs` khớp dữ liệu demo, thêm chế độ `--ht3-demo-data` | Script kiểm tra trên Windows báo FAIL với dữ liệu demo hợp lệ (V6-chan-01) | [#70](https://github.com/chantrangcong0-boop/SE_Project/pull/70) | Công Minh |
 | C-08 | P1 | README hướng dẫn cài đủ migration, vai trò, tài khoản demo và quyền MySQL runtime | Làm theo hướng dẫn cũ không dựng được CSDL chạy app (V6-chan-02, V6-chan-03) | [#66](https://github.com/chantrangcong0-boop/SE_Project/pull/66) | Công Minh |
 | C-09 | P1 | Seed 14 chỉ bổ sung hồ sơ mẫu, không ghi đè hồ sơ nhập tay | Nạp lại seed điền đè thông tin mẫu vào hồ sơ cư dân người dùng đã nhập (V6-congminh-03) | [#69](https://github.com/chantrangcong0-boop/SE_Project/pull/69) | Công Minh |
 | C-10 | P2 | Script probe Sprint 3 dựng đúng schema hiện tại | Probe dựng CSDL thiếu migration 10, 12 và 13 nên không khớp schema hiện tại (V6-chan-05, V6-congminh-06) | [#73](https://github.com/chantrangcong0-boop/SE_Project/pull/73) | Công Minh |
 | C-11 | P2 | SQL đối soát mẫu loại lần thu đã hủy | SQL mẫu cộng cả lần thu đã hủy vào số đã thu (V6-chan-09) | [#74](https://github.com/chantrangcong0-boop/SE_Project/pull/74) | Công Minh |
 | C-12 | P2 | SDD và SRS mô tả đúng cách khóa, trạng thái công nợ và kiểu lưu tiền `DECIMAL` | Tài liệu ghi tiền lưu `BIGINT` và cách khóa khác với code (V6-chan-11) | [#72](https://github.com/chantrangcong0-boop/SE_Project/pull/72) | Công Minh |
+| C-16 | P2 | Tài khoản MySQL của Docker demo không còn quyền `DELETE` trên bảng `residents` | Quyền xóa cư dân là thừa, ứng dụng không có thao tác xóa cư dân (phần Docker của V6-chan-03) | [#133](https://github.com/chantrangcong0-boop/SE_Project/pull/133) | Chấn |
+| C-18 | P2 | Smoke Sprint 1 chỉ nhận `AN_CU_API_URL` là origin loopback, bỏ proxy và từ chối chuyển hướng; thêm `test_sprint1_guards.py` | Smoke có thể gửi mật khẩu demo tới bất kỳ địa chỉ nào đặt trong biến môi trường (V6-chan-07) | [#134](https://github.com/chantrangcong0-boop/SE_Project/pull/134) | Chấn |
+| C-20 | P2 | `AGENTS.md` và `agent.team/rules/*.md` mô tả đúng phạm vi Sprint 3 và v2: quyền, API, cách tính phí, CI cho `release/**` | Hướng dẫn cho agent còn ghi các chức năng đã làm là "chưa có" (V6-chan-10, V1-huan-04) | [#135](https://github.com/chantrangcong0-boop/SE_Project/pull/135) | Chấn |
+| C-21 | P2 | Hướng dẫn sử dụng: đổi bộ lọc thì bấm **Áp dụng bộ lọc** trước khi xuất, **Tải lại** chỉ cập nhật theo bộ lọc đã áp dụng | Hướng dẫn bảo bấm **Tải lại** sau khi đổi bộ lọc, làm theo sẽ xuất sai dữ liệu (V6-chan-12, V5-tiennam-06) | [#136](https://github.com/chantrangcong0-boop/SE_Project/pull/136) | Chấn |
+| C-22 | P3 | Mục lục cuối kỳ ghi đúng commit bàn giao `8574e65`, bỏ việc đã xong khỏi danh sách còn mở | Mục lục ghi commit trước bản bàn giao và còn nhắc việc triển khai lại đã làm (V6-chan-14) | [#137](https://github.com/chantrangcong0-boop/SE_Project/pull/137) | Chấn |
 | E-31 | P3 | Hướng dẫn nhập CSV vào Excel giữ nguyên mã và số tiền | Excel tự đổi kiểu khi mở CSV làm mất số 0 đầu mã và làm tròn tiền dài (CX-2-02) | [#129](https://github.com/chantrangcong0-boop/SE_Project/pull/129) | Tiến Nam |
+| E-32 | P2 | Đối chiếu US-10 và US-11 với phạm vi và kết quả kiểm thử thực tế | Tài liệu Sprint 1 vừa ghi chưa có luồng ghi, vừa ghi đạt toàn bộ (CX-16-03) | [#138](https://github.com/chantrangcong0-boop/SE_Project/pull/138) | Tiến Nam |
 | — | P2 | README và `agent.team/rules/database.md` liệt kê migration 15 trong thứ tự cài | Hướng dẫn cài thủ công dừng ở migration 13, làm theo sẽ thiếu cột 500 ký tự của B-01 (phát hiện khi soạn CHANGELOG) | [#111](https://github.com/chantrangcong0-boop/SE_Project/pull/111) | Hiển |
 
 ## 6. Chưa làm và giới hạn đã biết
 
-**Việc đã giao, chưa có PR:**
+**Đợt review chéo, chưa merge:**
 
 | Mã | Mức | Nội dung | Người làm |
 |---|---|---|---|
 | B-07 | P0 | Một biển số chỉ có một khóa so trùng (bỏ gạch, chấm, dấu cách), kèm migration `16_` | Dương |
-| A-06 | P2 | Giữ ít nhất một BQL hoạt động (QĐ-V2-01) | Huy |
-| A-08 | Test | Test đăng xuất thiếu token, giới hạn số phiên | Huy |
-| C-03 | P3 | Panel chỉ số không báo "đủ" khi đang tải | Công Minh |
-| C-05 | P2 | `previewKey` tính cả căn bị bỏ qua | Công Minh |
-| C-13 → C-22 | P2–P3 | Ô đơn giá theo QĐ-V2-02, lỗi cấu hình phí và kỳ, quyền và mật khẩu trong script Docker, test Sprint 1, AGENTS.md, hướng dẫn sử dụng, mục lục cuối kỳ | Chấn |
+| C-17 | P2 | Không đưa mật khẩu vào đối số lệnh Docker | Chấn |
+| C-19 | P2 | Test sai mật khẩu không vượt 72 byte | Chấn |
 | D-14 | P2 | Bảng không vỡ ở màn hình rộng 1024 và 768 px | Hiển |
 
+**Đợt kiểm thử tự động, chưa merge:**
+
+| Mã | Mức | Nội dung | Lỗi gốc | Người làm |
+|---|---|---|---|---|
+| E-01 | P0 | Enter trong ô tìm căn không gửi form kỳ thu; xóa chỉ số khi đổi phạm vi phải xác nhận. PR đang sửa theo review | CX-5-02 | Công Minh |
+| E-04 | P1 | Phần số của biển xe phải có chữ số | CX-7-03 | Dương |
+| E-05 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho căn hộ, phí và đơn giá, phạm vi kỳ (migration `17_`) | CX-5-01, CX-11-01, CX-12-01 | Hiển |
+| E-06 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho cư dân và chuyển đi | CX-1-01, CX-7-04 | Thái Minh |
+| E-10 | P1 | Cảnh báo đóng kỳ nêu đúng loại phí chưa phát hành | CX-5-03 | Công Minh |
+| E-12 | P2 | Chi tiết quỹ lấy tổng cùng lúc với danh sách | CX-3-01 | Huy |
+| E-13 | P2 | Thông báo còn nợ khớp lịch sử sau khi tải lại | CX-3-02, CX-13-01 | Huấn |
+| E-17 | P2 | Kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 | Dương |
+| E-18 | P2 | Tạo và tìm mã căn dùng cùng cách chuẩn hóa Unicode | CX-4-05, CX-10-03 | Dương |
+| E-19 | P2 | Form xe lấy ngày lúc bấm, tách lỗi hai form, không báo "0 xe" khi tải lỗi | CX-16-01, CX-16-02, CX-7-05 | Dương |
+| E-22 | P2 | Chặn chuyển đến trước ngày sinh; tên chỉ gồm khoảng trắng Unicode bị từ chối | CX-1-06, CX-1-04 | Thái Minh |
+| E-23 | P2 | Phân biệt hai cư dân trùng tên khi khai báo | CX-7-01 | Thái Minh |
+| E-25 | P3 | Hủy phiếu với ID không dương trả 400 | CX-1-08 | Huấn |
+| E-26 | P2 | Hộp thu và phiếu hiện đủ mã căn | CX-4-03 | Huấn |
+| E-29 | P3 | Màn xác nhận tài khoản ở 375 px không che tên | CX-10-02 | Huy |
+| E-30 | P2 | Seed 11 không gán lại chủ hộ đã bỏ; seed 14 ghi sự kiện cho khai báo mẫu. PR đang sửa theo review | CX-9-02, CX-9-03 | Công Minh |
+
 **Giới hạn đã biết:**
-- **Hai người cùng sửa một bản ghi thì người lưu sau thắng.** Server chưa kiểm phiên bản dữ liệu ở các thao tác sửa (căn hộ, cư dân, phí, đơn giá, phạm vi kỳ, tài khoản). Nhóm đang cân nhắc thêm kiểm tra phiên bản và trả 409 khi dữ liệu đã đổi.
-- **Có thêm phát hiện chưa xử lý.** Đợt kiểm thử tự động sau review ghi nhận thêm khoảng 40 phát hiện (mã `CX-…`), đang được phân loại và sẽ thành việc mới.
+- **Hai người cùng sửa một bản ghi thì người lưu sau thắng.** Server chưa kiểm phiên bản dữ liệu ở các thao tác sửa. QĐ-V2-07 đã chốt cách xử lý, E-05 và E-06 đang làm. Tài khoản, chỉ số điện nước và đóng kỳ chưa nằm trong phạm vi này.
+- **Kiểm thử tự động vẫn đang chạy.** Phát hiện mới sau ngày 20/12/2026 sẽ được xếp mức và giao thêm việc.
+- **Một số bộ kiểm không chạy trong CI.** CI chưa chạy smoke `payments-db`, `ht3-db`, test trình duyệt báo cáo `sprint3-report-browser.mjs`, test đổi mật khẩu `ht306-password-browser.mjs` và `tests/db/verify-ht3-resident-seeds.sh`. Cần chạy tay khi sửa phần liên quan.
 
 ## 7. Cách cập nhật file này
 
