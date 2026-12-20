@@ -14,7 +14,7 @@ const areaFormatter = new Intl.NumberFormat('vi-VN', {
   maximumFractionDigits: 2,
 })
 
-export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartmentsChanged, canManage, billingEnabled }) {
+export function ApartmentDetailPage({ apartmentId, debtRevision, dataSource, onBack, onApartmentsChanged, canManage, billingEnabled }) {
   const [reloadKey, setReloadKey] = useState(0)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -207,7 +207,7 @@ export function ApartmentDetailPage({ apartmentId, dataSource, onBack, onApartme
               onChanged={retry}
             />
           </section>
-          {billingEnabled && <ApartmentDebt apartmentId={apartmentId} />}
+          {billingEnabled && <ApartmentDebt key={debtRevision} apartmentId={apartmentId} />}
 
           {dataSourceInfo.mode === 'api' && (
             <ResidentRecords apartmentId={apartmentId} residents={state.residents}
