@@ -97,7 +97,7 @@ Ví dụ: A101 phải thu 490.000 đ. Thu 300.000 đ thì còn nợ 190.000 đ. 
 
 ## 4. Báo cáo và thống kê (cả hai vai trò)
 
-- **Báo cáo kỳ thu**: chọn kỳ, lọc theo căn, loại phí, trạng thái. Báo cáo có tổng phải thu, đã thu, còn nợ và số khoản theo trạng thái. **Xuất CSV** tải đúng dữ liệu đang lọc; **Xuất PDF** mở hộp thoại in, chọn "Lưu dưới dạng PDF". Sau khi đổi bộ lọc, bấm **Tải lại** trước khi xuất.
+- **Báo cáo kỳ thu**: chọn kỳ, lọc theo căn, loại phí, trạng thái. Báo cáo có tổng phải thu, đã thu, còn nợ và số khoản theo trạng thái. **Xuất CSV** tải đúng dữ liệu đang lọc; **Xuất PDF** mở hộp thoại in, chọn "Lưu dưới dạng PDF". Sau khi đổi bộ lọc, bấm **Áp dụng bộ lọc** và chờ kết quả trước khi xuất. **Tải lại** chỉ cập nhật dữ liệu theo bộ lọc đã áp dụng.
 - Trang chi tiết căn hộ có mục **Công nợ** của căn qua các kỳ.
 - **Thống kê**: nhân khẩu theo giới tính và nhóm tuổi, tạm trú/tạm vắng đang hiệu lực, xe đang gửi, tỷ lệ đã thu theo kỳ, tổng đóng góp theo đợt. Bấm **Tải lại** để cập nhật.
 
