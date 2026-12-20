@@ -11,5 +11,5 @@ test('tóm tắt bộ lọc cho bản in', () => {
     'Không lọc (tất cả khoản phải thu của kỳ)')
   assert.equal(
     reportFilterSummary({ apartmentCode: ' A10 ', feeCode: 'DEMO-AREA', status: 'PARTIALLY_PAID' }),
-    'Căn hộ chứa "A10" · Loại phí DEMO-AREA · Trạng thái: Thanh toán một phần')
+    'Căn hộ chứa "A10" · Loại phí DEMO-AREA · Trạng thái: Thu một phần')
 })

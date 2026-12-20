@@ -4,9 +4,9 @@ import { money } from '../billingPresentation.js'
 // `balances` are the rows of GET /api/v1/receivables/balances (docs/sprint-3/payment-read-api.md, v0).
 
 export const paymentStatusLabels = {
-  UNPAID: 'Chưa thanh toán',
-  PARTIALLY_PAID: 'Thanh toán một phần',
-  PAID: 'Đã thanh toán đủ',
+  UNPAID: 'Chưa thu',
+  PARTIALLY_PAID: 'Thu một phần',
+  PAID: 'Đã thu đủ',
 }
 
 export function indexBalances(balances) {
