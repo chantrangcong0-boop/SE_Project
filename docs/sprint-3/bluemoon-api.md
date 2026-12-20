@@ -69,6 +69,14 @@ dùng chỉ số đã lưu. Xóa trống ô đã có số không xóa chỉ số
 
 Mã lỗi: 404 `PERIOD_FEE_NOT_FOUND`, `CAMPAIGN_NOT_FOUND`, `APARTMENT_NOT_FOUND`; 409 `NOT_METERED_FEE`, `ALREADY_ISSUED`, `PERIOD_CLOSED`, `CAMPAIGN_CODE_EXISTS`, `CAMPAIGN_CLOSED`, `DUPLICATE_REQUEST`.
 
+E-12 (CX-3-01) cập nhật màn chi tiết quỹ bằng các API hiện có. Khi mở chi tiết hoặc bấm
+**Tải lại**, giao diện đọc lại trạng thái đợt và danh sách khoản đóng góp, chỉ hiển thị
+kết quả khi cả hai lần đọc thành công. Tổng tiền, số khoản và số căn được tính từ đúng
+danh sách đang hiển thị, cộng tiền bằng `BigInt`. Trong lúc tải hoặc khi đọc lỗi, form
+không cho ghi tiếp và giữ nội dung đang nhập. Đợt đã đóng ẩn form. Sau khi ghi thành
+công, nhận `DUPLICATE_REQUEST`, chưa rõ kết quả hoặc nhận `CAMPAIGN_CLOSED`, giao diện
+tải lại chi tiết. Server vẫn kiểm tra trạng thái khi ghi vì đợt có thể đóng sau lần đọc.
+
 ## Thống kê (HT3.15)
 
 `GET /api/v1/statistics/overview`, cả hai vai trò. Trả `asOf, apartmentCount, occupiedApartmentCount, residentCount`, các bảng đếm `residentsByGender` (`MALE, FEMALE, OTHER, UNKNOWN`), `residentsByAge` (`UNDER_18, FROM_18_TO_59, FROM_60, UNKNOWN`), `activeRegistrations` (chỉ cư dân `ACTIVE`, `startsOn <= asOf` và `endsOn` trống hoặc sau `asOf`, theo giờ Việt Nam), `activeVehicles`, danh sách `collection[]` (`periodId, periodCode, status, receivableCount, dueVndExact, paidVndExact`, không tính phiếu đã hủy) và `donations[]` (`campaignId, code, name, status, donationCount, totalVndExact`).
