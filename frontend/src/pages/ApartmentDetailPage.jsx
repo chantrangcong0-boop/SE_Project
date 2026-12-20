@@ -210,11 +210,6 @@ export function ApartmentDetailPage({ apartmentId, debtRevision, dataSource, onB
               dataSource={dataSource}
               canManage={canManage}
               onChanged={retry}
-              onReloadResidents={async (signal) => {
-                const fresh = await dataSource.getResidentsByApartmentId(apartmentId, { signal })
-                setState((current) => ({ ...current, residents: fresh }))
-                return fresh
-              }}
             />
           </section>
           {billingEnabled && <ApartmentDebt key={debtRevision} apartmentId={apartmentId} />}

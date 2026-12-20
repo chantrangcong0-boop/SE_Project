@@ -30,7 +30,6 @@ Không cung cấp API xóa cư dân.
 | isHead | boolean | Có phải chủ hộ |
 | status | string | ACTIVE hoặc MOVED_OUT |
 | movedOutOn | string/null | Ngày chuyển đi, YYYY-MM-DD |
-| version | integer | Phiên bản bản ghi (số nguyên không âm, QĐ-V2-07 · E-06) |
 
 Mỗi căn có tối đa một chủ hộ ACTIVE.
 Chủ hộ đã chuyển đi có thể giữ cờ isHead để lưu lịch sử.
@@ -51,8 +50,7 @@ và đã chuyển đi, sắp xếp tăng dần theo id.
     "phone": null,
     "isHead": true,
     "status": "ACTIVE",
-    "movedOutOn": null,
-    "version": 0
+    "movedOutOn": null
   }
 ]
 ```
@@ -83,8 +81,7 @@ Response: HTTP 201.
   "phone": null,
   "isHead": false,
   "status": "ACTIVE",
-  "movedOutOn": null,
-  "version": 0
+  "movedOutOn": null
 }
 ```
 
@@ -101,14 +98,12 @@ Request:
 ```json
 {
   "fullName": "Nguyễn Văn An",
-  "isHead": true,
-  "version": 0
+  "isHead": true
 }
 ```
 
-Response: HTTP 200, trả ResidentDto đã cập nhật (tăng `version` khi có trường thay đổi).
+Response: HTTP 200, trả ResidentDto đã cập nhật.
 
-Bắt buộc gửi kèm `version` đã đọc (số nguyên không âm, QĐ-V2-07 · E-06); thiếu hoặc sai kiểu trả `400 VALIDATION_ERROR` tại `field: "version"`, lệch phiên bản trả `409 STALE_DATA` và không ghi dữ liệu.
 Chỉ cập nhật trường được gửi.
 phone=null dùng để xóa số điện thoại.
 fullName không được null hoặc trống.
@@ -128,8 +123,7 @@ Request:
 
 ```json
 {
-  "movedOutOn": "2026-12-12",
-  "version": 1
+  "movedOutOn": "2026-12-12"
 }
 ```
 
@@ -143,12 +137,10 @@ Response: HTTP 200.
   "phone": null,
   "isHead": true,
   "status": "MOVED_OUT",
-  "movedOutOn": "2026-12-12",
-  "version": 2
+  "movedOutOn": "2026-12-12"
 }
 ```
 
-Bắt buộc gửi kèm `version` đã đọc (QĐ-V2-07 · E-06); lệch phiên bản trả `409 STALE_DATA` để tránh ghi hai lần chuyển đi giữa hai phiên.
 `movedOutOn` không được trước `movedInOn` của cư dân; nếu trước, API trả `400 VALIDATION_ERROR` với `field` là `movedOutOn`.
 Không xóa cư dân.
 Không sửa khoản phải thu của căn hộ.
@@ -164,7 +156,6 @@ chủ hộ ACTIVE.
 | 403 | FORBIDDEN | Kế toán thực hiện thao tác ghi |
 | 404 | APARTMENT_NOT_FOUND | Không tồn tại căn hộ |
 | 404 | RESIDENT_NOT_FOUND | Không tồn tại cư dân |
-| 409 | STALE_DATA | `version` gửi lên không khớp bản ghi hiện tại (người khác đã lưu trước) |
 | 409 | ACTIVE_HEAD_EXISTS | Đã có chủ hộ đang ở |
 | 409 | RESIDENT_ALREADY_MOVED_OUT | Cư dân đã chuyển đi |
 

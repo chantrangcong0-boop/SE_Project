@@ -19,7 +19,6 @@ const resident = {
   idNumber: null,
   relationship: null,
   movedInOn: null,
-  version: 0,
 }
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
 
@@ -148,34 +147,29 @@ test('HT3.05: resident writes use correct routes, methods and payloads', async (
         ...resident,
         status: 'MOVED_OUT',
         movedOutOn: body.movedOutOn,
-        version: body.version + 1,
       }
     }
 
-    return {
-      ...resident,
-      ...body,
-      version: options.method === 'PATCH' ? body.version + 1 : 0,
-    }
+    return { ...resident, ...body }
   })
 
-  assert.equal((await adapter.createResident(
+  await adapter.createResident(
     101,
     { fullName: 'Resident C', phone: null, isHead: false },
     { signal },
-  )).version, 0)
+  )
 
-  assert.equal((await adapter.updateResident(
+  await adapter.updateResident(
     1001,
-    { isHead: true, version: 0 },
+    { isHead: true },
     { signal },
-  )).version, 1)
+  )
 
-  assert.equal((await adapter.moveOutResident(
+  await adapter.moveOutResident(
     1001,
-    { movedOutOn: '2026-12-12', version: 1 },
+    { movedOutOn: '2026-12-12' },
     { signal },
-  )).version, 2)
+  )
 
   assert.deepEqual(calls, [
     [
@@ -187,13 +181,13 @@ test('HT3.05: resident writes use correct routes, methods and payloads', async (
     [
       '/api/v1/residents/1001',
       'PATCH',
-      { isHead: true, version: 0 },
+      { isHead: true },
       signal,
     ],
     [
       '/api/v1/residents/1001/move-out',
       'POST',
-      { movedOutOn: '2026-12-12', version: 1 },
+      { movedOutOn: '2026-12-12' },
       signal,
     ],
   ])
@@ -237,9 +231,6 @@ test('HT3.05: rejects invalid resident responses', async () => {
     { ...resident, isHead: 'true' },
     { ...resident, apartmentId: 102 },
     { ...resident, status: 'MOVED_OUT', movedOutOn: null },
-    { ...resident, version: undefined },
-    { ...resident, version: -1 },
-    { ...resident, version: 1.5 },
   ]) {
     const adapter = createApartmentApiAdapter(async () => [body])
 
@@ -264,14 +255,13 @@ test('HT3.05: resident write errors propagate without fallback', async () => {
     )
 
     await assert.rejects(
-      adapter.updateResident(1001, { isHead: true, version: 0 }),
+      adapter.updateResident(1001, { isHead: true }),
       (caught) => caught === error,
     )
 
     await assert.rejects(
       adapter.moveOutResident(1001, {
         movedOutOn: '2026-12-12',
-        version: 0,
       }),
       (caught) => caught === error,
     )

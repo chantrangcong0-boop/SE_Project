@@ -80,33 +80,3 @@ export function validateResidentDates(form, mode, resident, current) {
   }
   return ''
 }
-
-function dayLabel(value) {
-  return value ? value.split('-').reverse().join('/') : ''
-}
-
-// QĐ-V2-07 · E-06: tóm tắt trạng thái mới nhất sau khi tải lại khi gặp STALE_DATA.
-export function residentReloadSummary(fresh) {
-  if (!fresh) {
-    return {
-      available: false,
-      message: 'Đã tải dữ liệu mới nhưng không còn tìm thấy cư dân này trong căn hộ.',
-    }
-  }
-  if (fresh.status === 'MOVED_OUT') {
-    const onDate = fresh.movedOutOn ? ' ngày ' + dayLabel(fresh.movedOutOn) : ''
-    return {
-      available: false,
-      message: `Đã tải dữ liệu mới: cư dân ${fresh.fullName} đã chuyển đi${onDate}, không thể lưu thay đổi nữa.`,
-    }
-  }
-  const parts = [
-    fresh.fullName,
-    fresh.isHead ? 'Chủ hộ' : 'Không phải chủ hộ',
-    fresh.phone ? 'SĐT: ' + fresh.phone : 'Chưa có SĐT',
-  ]
-  return {
-    available: true,
-    message: `Đã tải dữ liệu mới: ${parts.join(' · ')}. Kiểm tra lại nội dung bạn nhập rồi xác nhận.`,
-  }
-}

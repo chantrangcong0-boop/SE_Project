@@ -40,9 +40,6 @@ public interface ResidentRepository
             @Param("idNumber") String idNumber,
             @Param("excludedId") long excludedId);
 
-    @Query("SELECT r.apartmentId FROM Resident r WHERE r.id = :id")
-    Optional<Long> findApartmentIdById(@Param("id") long id);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(
             name = "jakarta.persistence.cache.storeMode",

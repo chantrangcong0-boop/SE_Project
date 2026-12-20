@@ -6,7 +6,6 @@ import {
   maskedIdNumber,
   residentEditPatch,
   residentProfilePayload,
-  residentReloadSummary,
   validateResidentDates,
 } from './residentProfileForm.js'
 
@@ -110,39 +109,4 @@ test('B-09: xóa trường tùy chọn gửi null; không sửa gì trả object
     residentEditPatch({ ...baseForm, idNumber: ' 001090000099 ', isHead: true }, baseResident),
     { isHead: true, idNumber: '001090000099' },
   )
-})
-
-test('E-06: tóm tắt sau khi tải lại phân biệt cư dân đang ở, đã chuyển đi và không tìm thấy', () => {
-  assert.deepEqual(residentReloadSummary(null), {
-    available: false,
-    message: 'Đã tải dữ liệu mới nhưng không còn tìm thấy cư dân này trong căn hộ.',
-  })
-
-  assert.deepEqual(residentReloadSummary({
-    ...baseResident,
-    status: 'MOVED_OUT',
-    movedOutOn: '2026-12-12',
-  }), {
-    available: false,
-    message: 'Đã tải dữ liệu mới: cư dân Nguyễn Văn A đã chuyển đi ngày 12/12/2026, không thể lưu thay đổi nữa.',
-  })
-
-  assert.deepEqual(residentReloadSummary({
-    ...baseResident,
-    isHead: true,
-    status: 'ACTIVE',
-  }), {
-    available: true,
-    message: 'Đã tải dữ liệu mới: Nguyễn Văn A · Chủ hộ · SĐT: 0900000001. Kiểm tra lại nội dung bạn nhập rồi xác nhận.',
-  })
-
-  assert.deepEqual(residentReloadSummary({
-    ...baseResident,
-    phone: null,
-    isHead: false,
-    status: 'ACTIVE',
-  }), {
-    available: true,
-    message: 'Đã tải dữ liệu mới: Nguyễn Văn A · Không phải chủ hộ · Chưa có SĐT. Kiểm tra lại nội dung bạn nhập rồi xác nhận.',
-  })
 })

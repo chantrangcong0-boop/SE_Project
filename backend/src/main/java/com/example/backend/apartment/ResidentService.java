@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend.common.ApiException;
-import com.example.backend.common.RowVersion;
 
 import tools.jackson.databind.JsonNode;
 
@@ -95,23 +94,19 @@ public class ResidentService {
     public ResidentDto update(long residentId, JsonNode body,
                               long actorId) {
         validateBody(body, Set.of("fullName", "phone", "isHead",
-                "gender", "dateOfBirth", "idNumber", "relationship",
-                "version"));
+                "gender", "dateOfBirth", "idNumber", "relationship"));
 
-        int expectedVersion = RowVersion.required(body.get("version"));
-        if (body.size() <= 1) {
+        if (body.isEmpty()) {
             throw ApiException.validation(
                     null, "Không có thông tin cần cập nhật.");
         }
 
-        // Chỉ đọc apartmentId dạng scalar trước khi khóa để tránh lưu bản cũ của Resident trong L1 cache.
-        long apartmentId = requireApartmentId(residentId);
-        lockApartment(apartmentId);
+        Resident resident = requireResident(residentId);
+        lockApartment(resident.getApartmentId());
 
-        Resident resident = residents.findLockedById(residentId)
+        // Reload after acquiring the apartment lock.
+        resident = residents.findLockedById(residentId)
                 .orElseThrow(this::residentNotFound);
-
-        RowVersion.check(resident.getVersion(), expectedVersion);
 
         if (!resident.isActive()) {
             throw movedOutConflict();
@@ -151,14 +146,11 @@ public class ResidentService {
                         resident.getRelationship()));
         boolean headChanged = head != resident.isHead();
 
-        if (profileChanged || headChanged) {
-            resident.setFullName(fullName);
-            resident.setPhone(phone);
-            resident.setHead(head);
-            resident.setProfile(profile.gender(), profile.dateOfBirth(),
-                    profile.idNumber(), profile.relationship());
-            resident.bumpVersion();
-        }
+        resident.setFullName(fullName);
+        resident.setPhone(phone);
+        resident.setHead(head);
+        resident.setProfile(profile.gender(), profile.dateOfBirth(),
+                profile.idNumber(), profile.relationship());
 
         ResidentDto saved = save(resident);
         if (profileChanged) {
@@ -176,9 +168,8 @@ public class ResidentService {
     @Transactional
     public ResidentDto moveOut(long residentId, JsonNode body,
                                long actorId) {
-        validateBody(body, Set.of("movedOutOn", "version"));
+        validateBody(body, Set.of("movedOutOn"));
 
-        int expectedVersion = RowVersion.required(body.get("version"));
         JsonNode value = body.get("movedOutOn");
 
         if (value == null || !value.isString()) {
@@ -199,13 +190,11 @@ public class ResidentService {
             throw invalidMoveOutDate();
         }
 
-        long apartmentId = requireApartmentId(residentId);
-        lockApartment(apartmentId);
+        Resident resident = requireResident(residentId);
+        lockApartment(resident.getApartmentId());
 
-        Resident resident = residents.findLockedById(residentId)
+        resident = residents.findLockedById(residentId)
                 .orElseThrow(this::residentNotFound);
-
-        RowVersion.check(resident.getVersion(), expectedVersion);
 
         if (!resident.isActive()) {
             throw movedOutConflict();
@@ -244,8 +233,8 @@ public class ResidentService {
                         null));
     }
 
-    private long requireApartmentId(long residentId) {
-        return residents.findApartmentIdById(residentId)
+    private Resident requireResident(long residentId) {
+        return residents.findById(residentId)
                 .orElseThrow(this::residentNotFound);
     }
 

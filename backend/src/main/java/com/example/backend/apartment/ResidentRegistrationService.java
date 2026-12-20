@@ -82,11 +82,9 @@ public class ResidentRegistrationService {
             throw ApiException.validation("reason", "Vui lòng nhập lý do.");
         }
 
-        long apartmentId = residents.findApartmentIdById(residentId)
-                .orElseThrow(ResidentRegistrationService::residentNotFound);
-        apartments.findOneById(apartmentId).orElseThrow(ResidentRegistrationService::residentNotFound);
-        Resident resident = residents.findLockedById(residentId)
-                .orElseThrow(ResidentRegistrationService::residentNotFound);
+        Resident resident = residents.findById(residentId).orElseThrow(ResidentRegistrationService::residentNotFound);
+        apartments.findOneById(resident.getApartmentId()).orElseThrow(ResidentRegistrationService::residentNotFound);
+        resident = residents.findLockedById(residentId).orElseThrow(ResidentRegistrationService::residentNotFound);
         if (!resident.isActive()) {
             throw new ApiException(HttpStatus.CONFLICT, "RESIDENT_ALREADY_MOVED_OUT", "Cư dân đã chuyển đi.", null);
         }

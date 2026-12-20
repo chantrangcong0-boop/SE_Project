@@ -208,8 +208,8 @@ class PermissionMatrixTest {
     static Stream<Arguments> pendingResidents() {
         return cross(List.of(
             new Route("RESIDENT-CREATE", "POST", "/api/v1/apartments/101/residents", "{\"fullName\":\"Synthetic resident 2\",\"phone\":null,\"isHead\":false}", 201, 403),
-            new Route("RESIDENT-UPDATE", "PATCH", "/api/v1/residents/1001", "{\"fullName\":\"Synthetic updated\",\"isHead\":false,\"version\":0}", 200, 403),
-            new Route("RESIDENT-MOVE-OUT", "POST", "/api/v1/residents/1001/move-out", "{\"movedOutOn\":\"2026-12-15\",\"version\":0}", 200, 403)
+            new Route("RESIDENT-UPDATE", "PATCH", "/api/v1/residents/1001", "{\"fullName\":\"Synthetic updated\",\"isHead\":false}", 200, 403),
+            new Route("RESIDENT-MOVE-OUT", "POST", "/api/v1/residents/1001/move-out", "{\"movedOutOn\":\"2026-12-15\"}", 200, 403)
         ));
     }
 

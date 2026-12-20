@@ -98,9 +98,7 @@ class ResidentApiTest {
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].isHead").value(true))
                 .andExpect(jsonPath("$[0].status").value("ACTIVE"))
-                .andExpect(jsonPath("$[0].version").value(0))
-                .andExpect(jsonPath("$[1].isHead").value(false))
-                .andExpect(jsonPath("$[1].version").value(0));
+                .andExpect(jsonPath("$[1].isHead").value(false));
         }
     }
 
@@ -121,7 +119,6 @@ class ResidentApiTest {
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.fullName").value("Resident C"))
             .andExpect(jsonPath("$.status").value("ACTIVE"))
-            .andExpect(jsonPath("$.version").value(0))
             .andReturn().getResponse();
 
         long id = mapper.readTree(
@@ -132,14 +129,13 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"fullName": "Resident C Updated", "version": 0}
+                    {"fullName": "Resident C Updated"}
                     """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.fullName")
                     .value("Resident C Updated"))
             .andExpect(jsonPath("$.phone")
-                    .value("0900000000"))
-            .andExpect(jsonPath("$.version").value(1));
+                    .value("0900000000"));
 
         assertEquals(3, residentCount());
     }
@@ -152,7 +148,7 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"isHead": true, "version": 0}
+                    {"isHead": true}
                     """))
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.code")
@@ -181,20 +177,18 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"isHead": false, "version": 0}
+                    {"isHead": false}
                     """))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.version").value(1));
+            .andExpect(status().isOk());
 
         mvc.perform(patch("/api/v1/residents/1002")
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"isHead": true, "version": 0}
+                    {"isHead": true}
                     """))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.isHead").value(true))
-            .andExpect(jsonPath("$.version").value(1));
+            .andExpect(jsonPath("$.isHead").value(true));
 
         assertEquals(1, activeHeadCount());
     }
@@ -209,14 +203,13 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"movedOutOn": "2026-12-12", "version": 0}
+                    {"movedOutOn": "2026-12-12"}
                     """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("MOVED_OUT"))
             .andExpect(jsonPath("$.movedOutOn")
                     .value("2026-12-12"))
-            .andExpect(jsonPath("$.isHead").value(true))
-            .andExpect(jsonPath("$.version").value(1));
+            .andExpect(jsonPath("$.isHead").value(true));
 
         assertEquals(2, residentCount());
         assertEquals(0, activeHeadCount());
@@ -225,7 +218,7 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"isHead": true, "version": 0}
+                    {"isHead": true}
                     """))
             .andExpect(status().isOk());
 
@@ -262,7 +255,7 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"fullName": " ", "version": 0}
+                    {"fullName": " "}
                     """))
             .andExpect(status().isBadRequest());
 
@@ -270,7 +263,7 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"movedOutOn": "2026-02-30", "version": 0}
+                    {"movedOutOn": "2026-02-30"}
                     """))
             .andExpect(status().isBadRequest());
 
@@ -294,7 +287,7 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"fullName": "Forbidden", "version": 0}
+                    {"fullName": "Forbidden"}
                     """))
             .andExpect(status().isForbidden());
 
@@ -302,7 +295,7 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"movedOutOn": "2026-12-12", "version": 0}
+                    {"movedOutOn": "2026-12-12"}
                     """))
             .andExpect(status().isForbidden());
 
@@ -322,14 +315,14 @@ class ResidentApiTest {
         mvc.perform(patch("/api/v1/residents/1001")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"isHead": false, "version": 0}
+                    {"isHead": false}
                     """))
             .andExpect(status().isUnauthorized());
 
         mvc.perform(post("/api/v1/residents/1001/move-out")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"movedOutOn": "2026-12-12", "version": 0}
+                    {"movedOutOn": "2026-12-12"}
                     """))
             .andExpect(status().isUnauthorized());
     }
@@ -350,7 +343,7 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"fullName": "Test", "version": 0}
+                    {"fullName": "Test"}
                     """))
             .andExpect(status().isNotFound());
     }
@@ -365,7 +358,7 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"movedOutOn": "2026-11-30", "version": 0}
+                    {"movedOutOn": "2026-11-30"}
                     """))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.field").value("movedOutOn"));
@@ -377,7 +370,7 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"movedOutOn": "2026-12-01", "version": 0}
+                    {"movedOutOn": "2026-12-01"}
                     """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("MOVED_OUT"));
@@ -410,7 +403,7 @@ class ResidentApiTest {
         mvc.perform(post("/api/v1/residents/1002/move-out")
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"movedOutOn\":\"" + tomorrow + "\",\"version\":0}"))
+                .content("{\"movedOutOn\":\"" + tomorrow + "\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
             .andExpect(jsonPath("$.field").value("movedOutOn"));
@@ -421,7 +414,7 @@ class ResidentApiTest {
         mvc.perform(post("/api/v1/residents/1002/move-out")
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"movedOutOn\":\"" + todayText + "\",\"version\":0}"))
+                .content("{\"movedOutOn\":\"" + todayText + "\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("MOVED_OUT"));
     }
@@ -439,9 +432,9 @@ class ResidentApiTest {
         long id = mapper.readTree(createdJson).get("id").asLong();
 
         for (String blankBody : java.util.List.of(
-                "{\"idNumber\":\"\",\"version\":0}",
-                "{\"idNumber\":\"   \",\"version\":0}",
-                "{\"idNumber\":\"\u00A0\",\"version\":0}")) {
+                "{\"idNumber\":\"\"}",
+                "{\"idNumber\":\"   \"}",
+                "{\"idNumber\":\"\u00A0\"}")) {
             mvc.perform(patch("/api/v1/residents/" + id)
                     .header("Authorization", auth)
                     .contentType(MediaType.APPLICATION_JSON)
@@ -457,7 +450,7 @@ class ResidentApiTest {
         mvc.perform(patch("/api/v1/residents/" + id)
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"idNumber\":null,\"version\":0}"))
+                .content("{\"idNumber\":null}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.idNumber").value(org.hamcrest.Matchers.nullValue()));
 
@@ -497,7 +490,7 @@ class ResidentApiTest {
                 .header("Authorization", bearer("bql"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"fullName": "Resident A", "apartmentId": 102, "version": 0}
+                    {"fullName": "Resident A", "apartmentId": 102}
                     """))
             .andExpect(status().isBadRequest());
 
@@ -522,11 +515,10 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"fullName": "Resident Updated", "version": 0}
+                    {"fullName": "Resident Updated"}
                     """))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.phone").value("0900000000"))
-            .andExpect(jsonPath("$.version").value(1));
+            .andExpect(jsonPath("$.phone").value("0900000000"));
 
         assertEquals("0900000000", jdbc.queryForObject(
                 "SELECT phone FROM residents WHERE id = 1001",
@@ -537,10 +529,9 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"phone": null, "version": 1}
+                    {"phone": null}
                     """))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.version").value(2));
+            .andExpect(status().isOk());
 
         assertEquals(1, jdbc.queryForObject("""
             SELECT COUNT(*) FROM residents
@@ -559,7 +550,7 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"fullName": null, "version": 0}
+                    {"fullName": null}
                     """))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.field").value("fullName"));
@@ -568,7 +559,7 @@ class ResidentApiTest {
                 .header("Authorization", auth)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"isHead": null, "version": 0}
+                    {"isHead": null}
                     """))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.field").value("isHead"));
@@ -613,7 +604,7 @@ class ResidentApiTest {
                             .header("Authorization", auth1)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                {"isHead": true, "version": 0}
+                                {"isHead": true}
                                 """))
                     .andReturn().getResponse();
             });
@@ -631,7 +622,7 @@ class ResidentApiTest {
                             .header("Authorization", auth2)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                {"isHead": true, "version": 0}
+                                {"isHead": true}
                                 """))
                     .andReturn().getResponse();
             });
@@ -670,180 +661,6 @@ class ResidentApiTest {
             start.countDown();
             executor.shutdownNow();
         }
-    }
-
-    @Test
-    void updateAndMoveOutRequireNonNegativeIntegerVersion() throws Exception {
-        String auth = bearer("bql");
-        for (String version : java.util.List.of("", ",\"version\":null", ",\"version\":\"0\"",
-                ",\"version\":0.5", ",\"version\":-1", ",\"version\":true")) {
-            mvc.perform(patch("/api/v1/residents/1001")
-                    .header("Authorization", auth)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"fullName\":\"Resident A Updated\"" + version + "}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-                .andExpect(jsonPath("$.field").value("version"));
-
-            mvc.perform(post("/api/v1/residents/1001/move-out")
-                    .header("Authorization", auth)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"movedOutOn\":\"2026-12-12\"" + version + "}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-                .andExpect(jsonPath("$.field").value("version"));
-        }
-
-        mvc.perform(patch("/api/v1/residents/1001")
-                .header("Authorization", auth)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"version\":0}"))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-
-        assertEquals(0, jdbc.queryForObject(
-                "SELECT version FROM residents WHERE id = 1001", Integer.class));
-        assertEquals("ACTIVE", jdbc.queryForObject(
-                "SELECT status FROM residents WHERE id = 1001", String.class));
-    }
-
-    @Test
-    void staleHeadAndProfileFormsCannotReverseNewerChanges() throws Exception {
-        // CX-7-04 · QĐ-V2-07: hai phiên BQL mở cùng cư dân ở version 0.
-        String first = bearer("bql");
-        String second = bearer("bql");
-
-        mvc.perform(patch("/api/v1/residents/1001")
-                .header("Authorization", first)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"isHead\":false,\"version\":0}"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.isHead").value(false))
-            .andExpect(jsonPath("$.version").value(1));
-
-        // Form chủ hộ cũ giữ version 0 không được đảo ngược thay đổi mới.
-        mvc.perform(patch("/api/v1/residents/1001")
-                .header("Authorization", second)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"isHead\":true,\"version\":0}"))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value("STALE_DATA"));
-
-        // Form sửa hồ sơ cũ giữ version 0 cũng bị từ chối.
-        mvc.perform(patch("/api/v1/residents/1001")
-                .header("Authorization", second)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"fullName\":\"Ghi đè cũ\",\"version\":0}"))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value("STALE_DATA"));
-
-        assertEquals(0, activeHeadCount());
-        assertEquals("Resident A", jdbc.queryForObject(
-                "SELECT full_name FROM residents WHERE id = 1001", String.class));
-        assertEquals(1, jdbc.queryForObject(
-                "SELECT version FROM residents WHERE id = 1001", Integer.class));
-        assertEquals(1, jdbc.queryForObject(
-                "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001", Integer.class));
-
-        // Lưu không đổi gì với version hiện tại không tăng version và không sinh sự kiện thừa.
-        mvc.perform(patch("/api/v1/residents/1001")
-                .header("Authorization", second)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"isHead\":false,\"version\":1}"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.version").value(1));
-        assertEquals(1, jdbc.queryForObject(
-                "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001", Integer.class));
-
-        // Sau khi tải lại version 1, lưu thay đổi mới tăng lên version 2.
-        mvc.perform(patch("/api/v1/residents/1001")
-                .header("Authorization", second)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"fullName\":\"Resident A Mới\",\"version\":1}"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.fullName").value("Resident A Mới"))
-            .andExpect(jsonPath("$.version").value(2));
-    }
-
-    @Test
-    void twoSessionsCannotRecordMoveOutTwiceAndStaleMoveOutIsRejected() throws Exception {
-        // CX-1-01 · QĐ-V2-07: sửa cư dân rồi form chuyển đi cũ không được thực thi.
-        String auth1 = bearer("bql");
-        String auth2 = bearer("bql");
-
-        mvc.perform(patch("/api/v1/residents/1002")
-                .header("Authorization", auth1)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"phone\":\"0901234567\",\"version\":0}"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.version").value(1));
-
-        mvc.perform(post("/api/v1/residents/1002/move-out")
-                .header("Authorization", auth2)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"movedOutOn\":\"2026-12-12\",\"version\":0}"))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value("STALE_DATA"));
-        assertEquals("ACTIVE", jdbc.queryForObject(
-                "SELECT status FROM residents WHERE id = 1002", String.class));
-
-        // Hai phiên bấm chuyển đi đồng thời ở version 0: đúng 1 thành công, 1 trả 409 STALE_DATA.
-        var ready = new java.util.concurrent.CountDownLatch(2);
-        var start = new java.util.concurrent.CountDownLatch(1);
-        var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
-        try {
-            var first = executor.submit(() -> {
-                ready.countDown();
-                if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
-                    throw new IllegalStateException("Start timeout");
-                }
-                return mvc.perform(post("/api/v1/residents/1001/move-out")
-                        .header("Authorization", auth1)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"movedOutOn\":\"2026-12-12\",\"version\":0}"))
-                    .andReturn().getResponse();
-            });
-            var second = executor.submit(() -> {
-                ready.countDown();
-                if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
-                    throw new IllegalStateException("Start timeout");
-                }
-                return mvc.perform(post("/api/v1/residents/1001/move-out")
-                        .header("Authorization", auth2)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"movedOutOn\":\"2026-12-12\",\"version\":0}"))
-                    .andReturn().getResponse();
-            });
-            org.junit.jupiter.api.Assertions.assertTrue(
-                    ready.await(10, java.util.concurrent.TimeUnit.SECONDS));
-            start.countDown();
-            var r1 = first.get(20, java.util.concurrent.TimeUnit.SECONDS);
-            var r2 = second.get(20, java.util.concurrent.TimeUnit.SECONDS);
-            var statuses = java.util.stream.Stream.of(r1.getStatus(), r2.getStatus()).sorted().toList();
-            assertEquals(java.util.List.of(200, 409), statuses);
-            var rejected = r1.getStatus() == 409 ? r1 : r2;
-            assertEquals("STALE_DATA",
-                    mapper.readTree(rejected.getContentAsString()).get("code").asString());
-            assertEquals(1, jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001 AND event_type = 'MOVED_OUT'",
-                    Integer.class));
-            assertEquals(1, jdbc.queryForObject(
-                    "SELECT version FROM residents WHERE id = 1001", Integer.class));
-        } finally {
-            start.countDown();
-            executor.shutdownNow();
-        }
-
-        // Gửi chuyển đi với version mới nhất trên cư dân đã chuyển đi trả 409 RESIDENT_ALREADY_MOVED_OUT.
-        mvc.perform(post("/api/v1/residents/1001/move-out")
-                .header("Authorization", auth1)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"movedOutOn\":\"2026-12-12\",\"version\":1}"))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value("RESIDENT_ALREADY_MOVED_OUT"));
-        assertEquals(1, jdbc.queryForObject(
-                "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001 AND event_type = 'MOVED_OUT'",
-                Integer.class));
     }
 private int residentCount() {
         return jdbc.queryForObject(
