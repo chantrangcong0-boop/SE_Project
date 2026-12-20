@@ -57,7 +57,7 @@ class ReceivableApiTest {
     void migrate() {
         var migration = new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql"));
         // Ràng buộc snapshot bản H2 (HT3.02) và phần thu phí của migration 13 (HT3.12).
-        new ResourceDatabasePopulator(migration, new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
+        new ResourceDatabasePopulator(migration, new ClassPathResource("h2/v2-row-version.sql"), new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
                 new ClassPathResource("h2/ht3-billing-alter.sql")).execute(dataSource);
         jdbc.execute("ALTER TABLE billing_periods ADD closed_at_utc DATETIME(6)");
         jdbc.execute("ALTER TABLE billing_periods ADD closed_by BIGINT REFERENCES app_users(id)");
@@ -273,8 +273,9 @@ class ReceivableApiTest {
         long id = jdbc.queryForObject("SELECT id FROM fee_types WHERE code='S2-DEMO'", Long.class);
         mvc.perform(patch(url + "/" + id)
                         .header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
-                        .content(input.replace("Phí thử", "Tên đã cập nhật")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Tên đã cập nhật"));
+                        .content(withVersion(input.replace("Phí thử", "Tên đã cập nhật"), 0)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Tên đã cập nhật"))
+                .andExpect(jsonPath("$.version").value(1));
         mvc.perform(get(url).header("Authorization", bearer(2, "accountant", "ACCOUNTANT")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[2].name").value("Tên đã cập nhật"))
                 .andExpect(jsonPath("$[2].calculationMethod").value("per_m2"));
@@ -282,7 +283,7 @@ class ReceivableApiTest {
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.field").value("code"));
         mvc.perform(patch(url + "/1")
                         .header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
-                        .content(input.replace("s2-demo", "DEMO-AREA").replace("per_m2", "fixed")))
+                        .content(withVersion(input.replace("s2-demo", "DEMO-AREA").replace("per_m2", "fixed"), 0)))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("FEE_METHOD_LOCKED"));
         assertEquals(3, jdbc.queryForObject("SELECT COUNT(*) FROM fee_types", Integer.class));
     }
@@ -293,11 +294,11 @@ class ReceivableApiTest {
         String bql = bearer(1, "bql", "BQL");
         call("/issue", DEMO, bql).andExpect(status().isCreated());
         mvc.perform(patch(url + "/1").header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"unitPriceVnd\":8000,\"effectiveFrom\":\"2000-01-01\"}"))
+                        .content("{\"unitPriceVnd\":8000,\"effectiveFrom\":\"2000-01-01\",\"version\":0}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RATE_ALREADY_USED"));
         mvc.perform(patch(url + "/1").header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"unitPriceVnd":7000,"effectiveFrom":"2000-01-01","effectiveTo":"2000-01-02"}
+                                {"unitPriceVnd":7000,"effectiveFrom":"2000-01-01","effectiveTo":"2000-01-02","version":0}
                                 """))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RATE_ALREADY_USED"))
                 .andExpect(jsonPath("$.field").value("effectiveTo"));
@@ -305,21 +306,23 @@ class ReceivableApiTest {
         mvc.perform(patch(url + "/1")
                         .header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"unitPriceVnd":7000,"effectiveFrom":"2000-01-01","effectiveTo":"%s"}
+                                {"unitPriceVnd":7000,"effectiveFrom":"2000-01-01","effectiveTo":"%s","version":0}
                                 """.formatted(tomorrow)))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.feeVersion").value(1));
         for (String invalid : List.of(
-                "{\"unitPriceVnd\":0,\"effectiveFrom\":\"2026-01-01\"}",
-                "{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2026-02-30\"}",
-                "{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2026-02-01\",\"effectiveTo\":\"2026-01-01\"}")) {
+                "{\"unitPriceVnd\":0,\"effectiveFrom\":\"2026-01-01\",\"version\":1}",
+                "{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2026-02-30\",\"version\":1}",
+                "{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2026-02-01\",\"effectiveTo\":\"2026-01-01\",\"version\":1}",
+                "{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2026-02-01\"}")) {
             mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(invalid))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").isString());
         }
-        String input = "{\"unitPriceVnd\":8000,\"effectiveFrom\":\"" + tomorrow + "\"}";
+        String input = "{\"unitPriceVnd\":8000,\"effectiveFrom\":\"" + tomorrow + "\",\"version\":1}";
         mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON).content(input))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.feeVersion").value(2));
         mvc.perform(post(url).header("Authorization", bql).contentType(MediaType.APPLICATION_JSON)
-                        .content(input.replace(tomorrow, LocalDate.parse(tomorrow).plusDays(1).toString())))
+                        .content(input.replace(tomorrow, LocalDate.parse(tomorrow).plusDays(1).toString())
+                                .replace("\"version\":1", "\"version\":2")))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RATE_OVERLAP"));
         mvc.perform(get(url).header("Authorization", bearer(2, "accountant", "ACCOUNTANT")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
@@ -423,6 +426,8 @@ class ReceivableApiTest {
                 .andExpect(jsonPath("$.fees[0].targets.length()").value(1))
                 .andExpect(jsonPath("$.fees[0].targets[0].code").value("A102"));
         editScope(scopeInput(version, 101), bql).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("STALE_DATA"));
+        editScope(scopeInput(version, 101, 1), bql).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("PERIOD_SCOPE_CHANGED"));
         call("/issue", "{\"periodId\":1,\"feeTypeId\":1,\"previewKey\":\"" + key + "\"}", accountant)
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PREVIEW_CHANGED"));
@@ -430,6 +435,86 @@ class ReceivableApiTest {
                 .andExpect(jsonPath("$.items[0].apartmentCode").value("A102"))
                 .andExpect(jsonPath("$.items.length()").value(1));
         assertEquals(0, count());
+    }
+
+    @Test
+    void staleRateFormCannotOverwriteASavedPrice() throws Exception {
+        // CX-5-01 · QĐ-V2-07: two BQL tabs open the rate form of fee 1 at version 0.
+        String first = bearer(1, "bql", "BQL");
+        String second = bearer(1, "bql", "BQL");
+        String url = "/api/v1/billing/fees/1/rates/1";
+        mvc.perform(patch(url).header("Authorization", first).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"unitPriceVnd\":9000,\"effectiveFrom\":\"2000-01-01\",\"version\":0}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.unitPriceVnd").value(9000))
+                .andExpect(jsonPath("$.feeVersion").value(1));
+        mvc.perform(patch(url).header("Authorization", second).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2000-01-01\",\"version\":0}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_DATA"))
+                .andExpect(jsonPath("$.message").value("Dữ liệu đã được người khác thay đổi. Vui lòng tải lại trước khi lưu."));
+        assertEquals(new BigDecimal("9000"), jdbc.queryForObject("SELECT unit_price_vnd FROM fee_rates WHERE id=1", BigDecimal.class));
+        assertEquals(1, jdbc.queryForObject("SELECT version FROM fee_types WHERE id=1", Integer.class));
+        // Saving the same price again matches the version and leaves it unchanged.
+        mvc.perform(patch(url).header("Authorization", second).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"unitPriceVnd\":9000,\"effectiveFrom\":\"2000-01-01\",\"version\":1}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.feeVersion").value(1));
+    }
+
+    @Test
+    void aRateCannotBeAddedAfterTheMethodChangedInAnotherSession() throws Exception {
+        // CX-12-01 · QĐ-V2-07: a price typed for "per m²" must not be stored after the fee became "fixed".
+        String first = bearer(1, "bql", "BQL");
+        String second = bearer(1, "bql", "BQL");
+        String created = mvc.perform(post("/api/v1/billing/fees").header("Authorization", first)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"E05\",\"name\":\"Phí thử\",\"calculationMethod\":\"per_m2\",\"active\":true}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.version").value(0))
+                .andReturn().getResponse().getContentAsString();
+        int id = com.jayway.jsonpath.JsonPath.read(created, "$.id");
+        mvc.perform(patch("/api/v1/billing/fees/" + id).header("Authorization", first)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"E05\",\"name\":\"Phí thử\",\"calculationMethod\":\"fixed\",\"active\":true,\"version\":0}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
+        mvc.perform(post("/api/v1/billing/fees/" + id + "/rates").header("Authorization", second)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2026-01-01\",\"version\":0}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_DATA"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM fee_rates WHERE fee_type_id=?", Integer.class, id));
+        // A stale fee form is refused too, and an unchanged save keeps the version.
+        mvc.perform(patch("/api/v1/billing/fees/" + id).header("Authorization", second)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"E05\",\"name\":\"Tên cũ\",\"calculationMethod\":\"per_m2\",\"active\":true,\"version\":0}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_DATA"));
+        mvc.perform(patch("/api/v1/billing/fees/" + id).header("Authorization", second)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"E05\",\"name\":\"Phí thử\",\"calculationMethod\":\"fixed\",\"active\":true,\"version\":1}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
+        for (String version : List.of("", ",\"version\":\"1\"", ",\"version\":-1", ",\"version\":1.5")) {
+            mvc.perform(patch("/api/v1/billing/fees/" + id).header("Authorization", second)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"code\":\"E05\",\"name\":\"X\",\"calculationMethod\":\"fixed\",\"active\":true" + version + "}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("version"));
+        }
+        assertEquals("Phí thử", jdbc.queryForObject("SELECT name FROM fee_types WHERE id=?", String.class, id));
+    }
+
+    @Test
+    void staleScopeFormCannotOverwriteASavedScope() throws Exception {
+        // QĐ-V2-07: two BQL sessions open the scope of period 1 at version 0.
+        String first = bearer(1, "bql", "BQL");
+        String second = bearer(1, "bql", "BQL");
+        String scope = scopeVersion(first);
+        mvc.perform(get(PERIOD).header("Authorization", second)).andExpect(jsonPath("$.version").value(0));
+        editScope(scopeInput(scope, 102), first).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
+        editScope(scopeInput(scope, 101), second).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("STALE_DATA"));
+        String reloaded = scopeVersion(second);
+        // Saving the stored scope again changes nothing and keeps the version.
+        editScope(scopeInput(reloaded, 102, 1), second).andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1)).andExpect(jsonPath("$.scopeVersion").value(reloaded));
+        mvc.perform(patch(PERIOD + "/scope").contentType(MediaType.APPLICATION_JSON).header("Authorization", second)
+                        .content("{\"scopeVersion\":\"" + reloaded + "\",\"fees\":[{\"feeTypeId\":1,\"apartmentIds\":[101]}]}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("version"));
+        assertEquals(reloaded, scopeVersion(second));
     }
 
     @Test
@@ -485,9 +570,18 @@ class ReceivableApiTest {
     }
 
     private static String scopeInput(String version, long apartmentId) {
+        return scopeInput(version, apartmentId, 0);
+    }
+
+    private static String scopeInput(String version, long apartmentId, int rowVersion) {
         return """
-                {"scopeVersion":"%s","fees":[{"feeTypeId":1,"apartmentIds":[%d]}]}
-                """.formatted(version, apartmentId);
+                {"scopeVersion":"%s","version":%d,"fees":[{"feeTypeId":1,"apartmentIds":[%d]}]}
+                """.formatted(version, rowVersion, apartmentId);
+    }
+
+    private static String withVersion(String json, int version) {
+        String trimmed = json.strip();
+        return trimmed.substring(0, trimmed.length() - 1) + ",\"version\":" + version + "}";
     }
 
     private ResultActions editScope(String body, String auth) throws Exception {

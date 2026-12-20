@@ -17,6 +17,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -49,7 +50,7 @@ class ResidentApiTest {
     @BeforeAll
     void migrate() {
         new ResourceDatabasePopulator(
-                new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
+                new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")), new ClassPathResource("h2/v2-row-version.sql"),
                 new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")))
                 .execute(dataSource);
     }

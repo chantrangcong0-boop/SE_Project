@@ -57,7 +57,7 @@ class VehicleAndPasswordApiTest {
     @BeforeAll
     void migrate() {
         new ResourceDatabasePopulator(
-                new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
+                new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")), new ClassPathResource("h2/v2-row-version.sql"),
                 new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
                 new ClassPathResource("h2/v2-vehicle-plate-key.sql"))
                 .execute(dataSource);

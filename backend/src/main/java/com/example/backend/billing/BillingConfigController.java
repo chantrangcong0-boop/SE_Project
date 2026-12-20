@@ -11,6 +11,7 @@ import com.example.backend.billing.BillingConfigService.PeriodInput;
 import com.example.backend.billing.BillingConfigService.PeriodScopeInput;
 import com.example.backend.billing.BillingConfigService.Rate;
 import com.example.backend.billing.BillingConfigService.RateInput;
+import com.example.backend.billing.BillingConfigService.SavedRate;
 import com.example.backend.billing.BillingConfigService.ReadingRemovalRequired;
 import com.example.backend.common.ApiException;
 import org.springframework.http.HttpStatus;
@@ -56,12 +57,12 @@ class BillingConfigController {
 
     @PostMapping("/fees/{feeId}/rates")
     @ResponseStatus(HttpStatus.CREATED)
-    Rate createRate(@PathVariable("feeId") long feeId, @RequestBody RateInput input) {
+    SavedRate createRate(@PathVariable("feeId") long feeId, @RequestBody RateInput input) {
         return service.saveRate(positiveId(feeId, "feeId"), null, input);
     }
 
     @PatchMapping("/fees/{feeId}/rates/{rateId}")
-    Rate updateRate(@PathVariable("feeId") long feeId, @PathVariable("rateId") long rateId,
+    SavedRate updateRate(@PathVariable("feeId") long feeId, @PathVariable("rateId") long rateId,
             @RequestBody RateInput input) {
         return service.saveRate(positiveId(feeId, "feeId"), positiveId(rateId, "rateId"), input);
     }

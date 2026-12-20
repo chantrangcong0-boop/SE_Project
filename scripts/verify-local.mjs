@@ -48,7 +48,7 @@ for (const [username, password, role] of [['demo_bql', bqlPassword, 'BQL'], ['de
     assert.deepEqual(await apartments.searchApartments('Z999'), [])
   })
   await check(role + ': A101 detail and residents', async () => {
-    assert.deepEqual(await apartments.getApartmentById(101), { id: 101, code: 'A101', areaM2: 70 })
+    assert.deepEqual(await apartments.getApartmentById(101), { id: 101, code: 'A101', areaM2: 70, version: 0 })
     const residents = await apartments.getResidentsByApartmentId(101)
     assert.ok(residents.every(({ apartmentId }) => apartmentId === 101))
     assert.deepEqual(residents.filter(({ id }) => id === 1001 || id === 1002)

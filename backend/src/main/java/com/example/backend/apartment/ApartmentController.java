@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import com.example.backend.common.ApiException;
+import com.example.backend.common.RowVersion;
+import tools.jackson.databind.JsonNode;
 
 @RestController
 @RequestMapping("/api/v1/apartments")
@@ -54,7 +56,7 @@ public class ApartmentController {
 
     @PatchMapping("/{apartmentId}")
     public ApartmentDto update(@PathVariable String apartmentId, @RequestBody UpdateApartment request) {
-        return apartments.update(parseApartmentId(apartmentId), request.areaM2());
+        return apartments.update(parseApartmentId(apartmentId), request.areaM2(), RowVersion.required(request.version()));
     }
 
     @DeleteMapping("/{apartmentId}")
@@ -64,7 +66,7 @@ public class ApartmentController {
     }
 
     public record CreateApartment(String code, BigDecimal areaM2) { }
-    public record UpdateApartment(BigDecimal areaM2) { }
+    public record UpdateApartment(BigDecimal areaM2, JsonNode version) { }
 
     private long parseApartmentId(String value) {
         try {

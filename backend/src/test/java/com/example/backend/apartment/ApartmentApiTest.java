@@ -160,10 +160,10 @@ class ApartmentApiTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].code").value("A,104"));
         mvc.perform(patch(path).header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
                     .content("""
-                        {"areaM2":71.25}
+                        {"areaM2":71.25,"version":0}
                         """))
             .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("A,104"))
-            .andExpect(jsonPath("$.areaM2").value(71.25));
+            .andExpect(jsonPath("$.areaM2").value(71.25)).andExpect(jsonPath("$.version").value(1));
         mvc.perform(get(path).header("Authorization", bearer("accountant")))
             .andExpect(status().isOk()).andExpect(jsonPath("$.areaM2").value(71.25));
         mvc.perform(delete(path).header("Authorization", authorization))
@@ -180,8 +180,9 @@ class ApartmentApiTest {
                         {"code":" a101 ","areaM2":70}
                         """))
             .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_APARTMENT_CODE"));
-        for (String body : List.of("{}", "{\"areaM2\":0}", "{\"areaM2\":1.001}",
-                "{\"areaM2\":1000000}", "{\"areaM2\":\"71.5\"}", "{\"code\":\"NEW\",\"areaM2\":71}")) {
+        for (String body : List.of("{}", "{\"areaM2\":0,\"version\":0}", "{\"areaM2\":1.001,\"version\":0}",
+                "{\"areaM2\":1000000,\"version\":0}", "{\"areaM2\":\"71.5\",\"version\":0}",
+                "{\"code\":\"NEW\",\"areaM2\":71,\"version\":0}")) {
             mvc.perform(patch("/api/v1/apartments/101").header("Authorization", authorization)
                     .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
@@ -189,6 +190,44 @@ class ApartmentApiTest {
         mvc.perform(get("/api/v1/apartments/101").header("Authorization", authorization))
             .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("A101"))
             .andExpect(jsonPath("$.areaM2").value(70));
+    }
+
+    @Test
+    void staleAreaFormCannotOverwriteASavedChange() throws Exception {
+        // CX-11-01 · QĐ-V2-07: two BQL sessions open the area form at version 0.
+        String first = bearer("bql");
+        String second = bearer("bql");
+        mvc.perform(get("/api/v1/apartments/101").header("Authorization", second))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(0));
+        mvc.perform(patch("/api/v1/apartments/101").header("Authorization", first)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"areaM2\":82.75,\"version\":0}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.areaM2").value(82.75))
+            .andExpect(jsonPath("$.version").value(1));
+        // The second form still holds 70 m² and version 0: saving it unchanged must not undo the first change.
+        mvc.perform(patch("/api/v1/apartments/101").header("Authorization", second)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"areaM2\":70,\"version\":0}"))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_DATA"));
+        mvc.perform(get("/api/v1/apartments/101").header("Authorization", second))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.areaM2").value(82.75))
+            .andExpect(jsonPath("$.version").value(1));
+        // After reloading, saving the same value matches the version and does not raise it.
+        mvc.perform(patch("/api/v1/apartments/101").header("Authorization", second)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"areaM2\":82.75,\"version\":1}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
+    }
+
+    @Test
+    void areaUpdateRequiresAWholeNonNegativeVersion() throws Exception {
+        String authorization = bearer("bql");
+        for (String version : List.of("", ",\"version\":null", ",\"version\":\"0\"", ",\"version\":0.5",
+                ",\"version\":-1", ",\"version\":true")) {
+            mvc.perform(patch("/api/v1/apartments/101").header("Authorization", authorization)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"areaM2\":71" + version + "}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("version"));
+        }
+        mvc.perform(get("/api/v1/apartments/101").header("Authorization", authorization))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.areaM2").value(70))
+            .andExpect(jsonPath("$.version").value(0));
     }
 
     @Test

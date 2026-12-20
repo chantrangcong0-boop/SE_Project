@@ -1,7 +1,9 @@
 import { parseUnitPrice } from '../utils/unitPrice.js'
 import { useEffect, useRef, useState } from 'react'
-import { billingRequest, billingRoutes, useBillingData, useBillingSave } from '../api/billingApi.js'
+import { billingRequest, billingRoutes, loadBilling, useBillingData, useBillingSave } from '../api/billingApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
+import { StaleDataNotice } from '../components/StaleDataNotice.jsx'
+import { isStaleData, useStaleReload } from '../components/staleData.js'
 import { amountLabel, dateLabel, methodLabel, methodOptions, unit } from '../components/billingPresentation.js'
 
 function useEditorFocus(editor, loading) {
@@ -19,9 +21,27 @@ function useEditorFocus(editor, loading) {
   return { rememberTrigger, sectionTitle }
 }
 
-function FeeForm({ fee, onSaved, onCancel }) {
-  const { save, saving, error } = useBillingSave()
+// QĐ-V2-07: reads the current fee, so a stale form can save again with its new version.
+async function currentFee(feeId, signal) {
+  const fee = (await loadBilling(billingRoutes.fees, signal)).find((row) => row.id === feeId)
+  if (!fee) throw new Error('Không tìm thấy loại phí.')
+  return fee
+}
+
+function FeeForm({ fee, onSaved, onCancel, onReloaded }) {
+  const { save, saving, error, clearError } = useBillingSave()
   const firstField = useRef(null)
+  // The version read when the form opened; it changes only when the user reloads after STALE_DATA.
+  const [version, setVersion] = useState(fee?.version)
+  const [reloadedNote, setReloadedNote] = useState('')
+  const stale = isStaleData(error)
+  const staleReload = useStaleReload((signal) => currentFee(fee.id, signal), (fresh) => {
+    setVersion(fresh.version)
+    clearError()
+    setReloadedNote(`Đã tải dữ liệu mới: ${fresh.name} · ${methodLabel(fresh.calculationMethod)} · `
+      + `${fresh.active ? 'Đang áp dụng' : 'Ngừng áp dụng'}. Kiểm tra lại thông tin bạn nhập rồi lưu.`)
+    onReloaded()
+  })
   useEffect(() => { firstField.current?.focus() }, [])
   function submit(event) {
     event.preventDefault()
@@ -31,6 +51,8 @@ function FeeForm({ fee, onSaved, onCancel }) {
       code, name: values.get('name'), calculationMethod: values.get('calculationMethod'),
       active: values.get('active') === 'true',
     }
+    if (fee) payload.version = version
+    setReloadedNote('')
     save((signal) => billingRequest(fee ? `${billingRoutes.fees}/${fee.id}` : billingRoutes.fees,
       fee ? 'PATCH' : 'POST', payload, signal), onSaved)
   }
@@ -51,18 +73,31 @@ function FeeForm({ fee, onSaved, onCancel }) {
             <option value="true">Đang áp dụng</option><option value="false">Ngừng áp dụng</option>
           </select>}</Field>
       </fieldset>
-      {error && !['code', 'name', 'calculationMethod', 'active'].includes(error.field) && <BillingNotice error={error} />}
+      {stale ? <StaleDataNotice onReload={staleReload.reload} reloading={staleReload.reloading} failed={staleReload.failed} />
+        : error && !['code', 'name', 'calculationMethod', 'active'].includes(error.field) && <BillingNotice error={error} />}
+      {reloadedNote && <BillingNotice>{reloadedNote}</BillingNotice>}
       <div className="billing-actions">
-        <button className="button button--primary" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu loại phí'}</button>
+        <button className="button button--primary" disabled={saving || stale}>{saving ? 'Đang lưu…' : 'Lưu loại phí'}</button>
         <button className="button button--secondary" type="button" onClick={onCancel} disabled={saving}>Hủy</button>
       </div>
     </form>
   )
 }
 
-function RateForm({ rate, path, fee, onSaved, onCancel }) {
-  const { save, saving, error } = useBillingSave()
+function RateForm({ rate, path, fee, feeVersion, onSaved, onCancel, onReloaded }) {
+  const { save, saving, error, clearError } = useBillingSave()
   const firstField = useRef(null)
+  // A price is typed in the unit of the fee shown here, so it is saved with that fee's version (CX-5-01, CX-12-01).
+  const [version, setVersion] = useState(feeVersion)
+  const [reloadedNote, setReloadedNote] = useState('')
+  const stale = isStaleData(error)
+  const staleReload = useStaleReload((signal) => currentFee(fee.id, signal), (fresh) => {
+    setVersion(fresh.version)
+    clearError()
+    setReloadedNote(`Đã tải dữ liệu mới: loại phí đang tính ${methodLabel(fresh.calculationMethod).toLowerCase()} `
+      + `(${unit(fresh.calculationMethod)}). Xem lại bảng đơn giá rồi lưu.`)
+    onReloaded(fresh)
+  })
   useEffect(() => { firstField.current?.focus() }, [])
   function submit(event) {
     event.preventDefault()
@@ -77,7 +112,9 @@ function RateForm({ rate, path, fee, onSaved, onCancel }) {
       unitPriceVnd,
       effectiveFrom: values.get('effectiveFrom'),
       effectiveTo: values.get('effectiveTo') || null,
+      version,
     }
+    setReloadedNote('')
     save((signal) => billingRequest(rate ? `${path}/${rate.id}` : path, rate ? 'PATCH' : 'POST', payload, signal), onSaved)
   }
   return (
@@ -92,19 +129,24 @@ function RateForm({ rate, path, fee, onSaved, onCancel }) {
         <Field label="Ngày hết hiệu lực (không bao gồm)" name="effectiveTo" error={error}>{(props) =>
           <input {...props} type="date" defaultValue={rate?.effectiveTo ?? ''} />}</Field>
       </fieldset>
-      {error && !['unitPriceVnd', 'effectiveFrom', 'effectiveTo'].includes(error.field) && <BillingNotice error={error} />}
+      {stale ? <StaleDataNotice onReload={staleReload.reload} reloading={staleReload.reloading} failed={staleReload.failed} />
+        : error && !['unitPriceVnd', 'effectiveFrom', 'effectiveTo'].includes(error.field) && <BillingNotice error={error} />}
+      {reloadedNote && <BillingNotice>{reloadedNote}</BillingNotice>}
       <div className="billing-actions">
-        <button className="button button--primary" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu đơn giá'}</button>
+        <button className="button button--primary" disabled={saving || stale}>{saving ? 'Đang lưu…' : 'Lưu đơn giá'}</button>
         <button className="button button--secondary" type="button" onClick={onCancel} disabled={saving}>Hủy</button>
       </div>
     </form>
   )
 }
 
-function Rates({ fee, canWrite }) {
+function Rates({ fee, canWrite, onFeeChanged }) {
   const path = `${billingRoutes.fees}/${fee.id}/rates`
   const rates = useBillingData(path)
   const [editor, setEditor] = useState(null)
+  // Saving a price raises the fee's version; keep the newest one for the next form opened here.
+  const [savedVersion, setFeeVersion] = useState(fee.version)
+  const feeVersion = Math.max(savedVersion, fee.version)
   const [notice, setNotice] = useState('')
   const { rememberTrigger, sectionTitle } = useEditorFocus(editor, rates.loading)
   function openEditor(event, rate = {}) {
@@ -121,8 +163,11 @@ function Rates({ fee, canWrite }) {
       </div>
       {notice && <BillingNotice>{notice}</BillingNotice>}
       {editor && <RateForm key={editor.id ?? 'new'} rate={editor.id ? editor : null} fee={fee} path={path}
-        onCancel={() => setEditor(null)} onSaved={() => {
-          setEditor(null); setNotice('Đã lưu đơn giá.'); rates.reload()
+        feeVersion={feeVersion}
+        onCancel={() => setEditor(null)} onReloaded={(fresh) => {
+          setFeeVersion(fresh.version); rates.reload(); onFeeChanged()
+        }} onSaved={(saved) => {
+          setFeeVersion(saved.feeVersion); setEditor(null); setNotice('Đã lưu đơn giá.'); rates.reload(); onFeeChanged()
         }} />}
       <DataState resource={rates} loading="Đang tải đơn giá…" empty="Loại phí chưa có đơn giá.">{(rows) => (
         <div className="table-scroll"><table className="data-table billing-table">
@@ -141,7 +186,8 @@ function Rates({ fee, canWrite }) {
 
 export function BillingConfigPage({ role }) {
   const canWrite = role === 'BQL'
-  const fees = useBillingData(billingRoutes.fees)
+  // keepPrevious: reloading after a save must not unmount the open rate list or form.
+  const fees = useBillingData(billingRoutes.fees, { keepPrevious: true })
   const [selectedId, setSelectedId] = useState(null)
   const [editor, setEditor] = useState(null)
   const [notice, setNotice] = useState('')
@@ -162,6 +208,7 @@ export function BillingConfigPage({ role }) {
         </div>
         {notice && <BillingNotice>{notice}</BillingNotice>}
         {editor && <FeeForm key={editor.id ?? 'new'} fee={editor.id ? editor : null}
+          onReloaded={fees.reload}
           onCancel={() => setEditor(null)} onSaved={(fee) => {
             setSelectedId(fee.id); setEditor(null); setNotice('Đã lưu loại phí.'); fees.reload()
           }} />}
@@ -184,7 +231,7 @@ export function BillingConfigPage({ role }) {
           </table></div>
         )}</DataState>
       </section>
-      {selected && <Rates key={selected.id} fee={selected} canWrite={canWrite} />}
+      {selected && <Rates key={selected.id} fee={selected} canWrite={canWrite} onFeeChanged={fees.reload} />}
     </div>
   )
 }

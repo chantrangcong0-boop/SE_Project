@@ -187,6 +187,11 @@ export function ApartmentDetailPage({ apartmentId, debtRevision, dataSource, onB
               <ApartmentForm
                 apartment={state.apartment}
                 onSave={(value, options) => dataSource.updateApartment(apartmentId, value, options)}
+                onReload={async (signal) => {
+                  const fresh = await dataSource.getApartmentById(apartmentId, { signal })
+                  setState((current) => ({ ...current, apartment: fresh }))
+                  return fresh
+                }}
                 onCancel={closeEditor}
                 onSaved={(apartment) => {
                   setState((current) => ({ ...current, apartment }))

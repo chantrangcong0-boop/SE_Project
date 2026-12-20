@@ -46,7 +46,7 @@ class BlueMoonBillingApiTest {
     @BeforeAll
     void migrate() {
         new ResourceDatabasePopulator(
-                new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
+                new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")), new ClassPathResource("h2/v2-row-version.sql"),
                 new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
                 new ClassPathResource("h2/ht3-billing-alter.sql"),
                 new ClassPathResource("h2/v2-vehicle-plate-key.sql")).execute(dataSource);
@@ -139,7 +139,7 @@ class BlueMoonBillingApiTest {
         String version = com.jayway.jsonpath.JsonPath.read(period, "$.scopeVersion");
         mvc.perform(patch("/api/v1/billing/periods/1/scope").header("Authorization", bql)
                 .contentType(MediaType.APPLICATION_JSON).content("""
-                        {"scopeVersion":"%s","fees":[
+                        {"scopeVersion":"%s","version":0,"fees":[
                           {"feeTypeId":1,"apartmentIds":[101,102]},
                           {"feeTypeId":2,"apartmentIds":[101,102]},
                           {"feeTypeId":3,"apartmentIds":[101,102,103]}]}
@@ -206,7 +206,7 @@ class BlueMoonBillingApiTest {
                 .andReturn().getResponse().getContentAsString();
         String version = com.jayway.jsonpath.JsonPath.read(period, "$.scopeVersion");
         String scopeBody = """
-                {"scopeVersion":"%s","fees":[{"feeTypeId":3,"apartmentIds":[101]}]%s}
+                {"scopeVersion":"%s","version":0,"fees":[{"feeTypeId":3,"apartmentIds":[101]}]%s}
                 """;
         mvc.perform(patch("/api/v1/billing/periods/1/scope").header("Authorization", bql)
                 .contentType(MediaType.APPLICATION_JSON).content(scopeBody.formatted(version, "")))
