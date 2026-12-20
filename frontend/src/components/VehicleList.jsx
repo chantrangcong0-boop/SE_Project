@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { vehicleApi, vehicleTypes } from '../api/vehicleApi.js'
+import { vehicleApi, vehicleToday, vehicleTypes } from '../api/vehicleApi.js'
 import { BillingNotice, Field } from './BillingFields.jsx'
 import { dateLabel } from './billingPresentation.js'
 import { Icon } from './Icon.jsx'
 import './VehicleList.css'
-
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
 
 // HT3.14: phương tiện của căn hộ; số xe đang gửi là căn cứ tính phí gửi xe.
 export function VehicleList({ apartmentId, canManage, api = vehicleApi }) {
   const [state, setState] = useState({ loading: true, rows: [], error: null })
   const [revision, setRevision] = useState(0)
   const [editing, setEditing] = useState(false)
+  const [removingId, setRemovingId] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
@@ -45,6 +44,7 @@ export function VehicleList({ apartmentId, canManage, api = vehicleApi }) {
       await operation()
       if (!mounted.current) return
       setEditing(false)
+      setRemovingId(null)
       registerButton.current?.focus()
       setNotice(message)
       setRevision((value) => value + 1)
@@ -57,12 +57,13 @@ export function VehicleList({ apartmentId, canManage, api = vehicleApi }) {
   }
 
   const active = state.rows.filter((row) => row.status === 'ACTIVE')
+  const current = vehicleToday()
   return (
     <section className="content-card residents-card vehicle-card" aria-labelledby="vehicles-title">
       <div className="card-header section-heading">
         <span className="section-icon"><Icon name="layers" size={19} /></span>
         <h2 id="vehicles-title">Phương tiện ({active.length} đang gửi)</h2>
-        {canManage && !editing && <button ref={registerButton} className="button button--secondary" type="button" disabled={busy}
+        {canManage && !editing && removingId === null && <button ref={registerButton} className="button button--secondary" type="button" disabled={busy}
           onClick={() => { setNotice(''); setError(null); setEditing(true) }}>Đăng ký xe</button>}
       </div>
       {notice && <BillingNotice>{notice}</BillingNotice>}
@@ -81,7 +82,7 @@ export function VehicleList({ apartmentId, canManage, api = vehicleApi }) {
           <Field label="Mô tả" name="description" error={error}>{(props) =>
             <input {...props} maxLength={120} placeholder="Màu, hãng xe" />}</Field>
           <Field label="Ngày đăng ký" name="registeredOn" error={error}>{(props) =>
-            <input {...props} type="date" defaultValue={today()} />}</Field>
+            <input {...props} type="date" defaultValue={current} max={current} />}</Field>
         </fieldset>
         {error && <BillingNotice error={error} />}
         <div className="billing-actions">
@@ -90,7 +91,7 @@ export function VehicleList({ apartmentId, canManage, api = vehicleApi }) {
             onClick={() => { setEditing(false); setError(null); registerButton.current?.focus() }}>Hủy</button>
         </div>
       </form>}
-      {!editing && error && <BillingNotice error={error} />}
+      {!editing && removingId === null && error && <BillingNotice error={error} />}
       {state.error ? <BillingNotice error={state.error} onRetry={() => setRevision((value) => value + 1)} />
         : state.loading ? <BillingNotice>Đang tải…</BillingNotice>
         : state.rows.length === 0 ? <p className="card-empty">Căn hộ chưa đăng ký phương tiện.</p>
@@ -103,9 +104,23 @@ export function VehicleList({ apartmentId, canManage, api = vehicleApi }) {
             <td data-label="Mô tả">{row.description ?? '—'}</td>
             <td data-label="Thời gian">{dateLabel(row.registeredOn)}{row.removedOn && ' → ' + dateLabel(row.removedOn)}</td>
             <td data-label="Trạng thái"><div className="vehicle-status"><span>{row.status === 'ACTIVE' ? 'Đang gửi' : 'Đã thôi gửi'}</span>
-              {canManage && row.status === 'ACTIVE' && <button className="button button--secondary" type="button"
-                disabled={busy} onClick={() => run(() => api.remove(row.id, today()), 'Đã cập nhật thôi gửi xe.')}>
-                Thôi gửi hôm nay</button>}</div></td>
+              {canManage && row.status === 'ACTIVE' && removingId !== row.id && <button className="button button--secondary" type="button"
+                disabled={busy} onClick={() => { setNotice(''); setError(null); setRemovingId(row.id) }}>
+                Thôi gửi xe</button>}
+              {removingId === row.id && <form className="billing-form" aria-label={`Thôi gửi xe ${row.plateNumber ?? row.id}`}
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const { removedOn } = Object.fromEntries(new FormData(event.currentTarget))
+                  run(() => api.remove(row.id, removedOn), 'Đã cập nhật thôi gửi xe.')
+                }}>
+                <Field label="Ngày thôi gửi" name="removedOn" error={error}>{(props) =>
+                  <input {...props} type="date" required defaultValue={current} max={current} />}</Field>
+                <div className="billing-actions">
+                  <button className="button button--primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Xác nhận'}</button>
+                  <button className="button button--secondary" type="button" disabled={busy}
+                    onClick={() => { setRemovingId(null); setError(null) }}>Hủy</button>
+                </div>
+              </form>}</div></td>
           </tr>)}</tbody>
         </table></div>}
     </section>
