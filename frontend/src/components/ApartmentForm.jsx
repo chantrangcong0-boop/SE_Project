@@ -67,7 +67,7 @@ export function ApartmentForm({ apartment, onSave, onSaved, onCancel, onReload }
       {!apartment && (
         <div className="input-group">
           <label htmlFor={formId + '-code'}>Mã căn hộ</label>
-          <input ref={firstField} id={formId + '-code'} name="code" maxLength={32} required disabled={pending} />
+          <input ref={firstField} id={formId + '-code'} name="code" required disabled={pending} />
         </div>
       )}
       <div className="input-group">
