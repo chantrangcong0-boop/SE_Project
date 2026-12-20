@@ -249,6 +249,9 @@ class ReceivableService {
                     values.append(':').append(item.quantity().toPlainString());
                 }
             }
+            for (Skipped apartment : skipped) {
+                values.append("|skipped:").append(apartment.apartmentId());
+            }
             try {
                 byte[] digest = MessageDigest.getInstance("SHA-256")
                         .digest(values.toString().getBytes(StandardCharsets.UTF_8));
