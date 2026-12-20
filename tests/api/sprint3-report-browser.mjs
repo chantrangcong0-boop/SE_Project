@@ -140,6 +140,21 @@ try {
   assert.deepEqual(borders, Array(7).fill('1px'))
   await page.emulateMedia({ media: 'screen' })
   await screenshot(page, 'TC-S3-20-report')
+
+  // E-16: A4 portrait with 10 mm margins. The next filter replaces this synthetic row.
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 718, height: 1047 })
+  await page.emulateMedia({ media: 'print' })
+  await rows.first().evaluate(row => {
+    row.cells[1].textContent = 'W'.repeat(32)
+    row.cells[2].textContent = 'M'.repeat(32)
+    for (const cell of row.querySelectorAll('.billing-money')) cell.textContent = '999.999.999.999.999.999 đ'
+  })
+  assert.ok(await page.locator('.report-table').evaluate(el =>
+    el.scrollWidth <= el.parentElement.clientWidth + 1 &&
+    [...el.rows[1].cells].every(cell => cell.scrollWidth <= cell.clientWidth + 1)))
+  await page.emulateMedia({ media: 'screen' })
+  await page.setViewportSize(viewport)
   console.log('PASS TC-S3-20 | report totals, counts and void exclusion on MySQL')
 
   await page.getByLabel('Trạng thái thanh toán').selectOption('PARTIALLY_PAID')
