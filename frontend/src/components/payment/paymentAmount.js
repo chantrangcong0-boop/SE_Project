@@ -64,23 +64,23 @@ export function settleAttempt(attempt, error) {
   return attempt && isUnresolvedFailure(error) ? { ...attempt, unresolved: true } : null
 }
 
-// Sends whose outcome is unknown, kept per receivable and amount: paying another receivable, closing the dialog or
-// leaving the page must not give the retry a new id. A send counts as unknown from the moment it starts, so one
-// that is aborted midway is remembered too; only success or a definite refusal forgets it.
+// Sends whose outcome is unknown, kept per user, receivable and amount: paying another receivable, closing the
+// dialog, leaving the page or logging in again must not give the retry a new id, and another user never takes it
+// over. A send counts as unknown from the moment it starts, so one that is aborted midway is remembered too; only
+// success or a definite refusal forgets it. A 401 is not one: the server rejects the session before it looks at the
+// payment, so it says nothing about an earlier try.
 export function createPaymentAttempts(makeId = newPaymentRequestId) {
   const unknown = new Map()
-  const keyOf = ({ apartmentCode, periodCode, feeCode }, amountVndExact) =>
-    JSON.stringify([apartmentCode, periodCode, feeCode, amountVndExact])
   return {
-    start(receivable, amountVndExact) {
-      const key = keyOf(receivable, amountVndExact)
-      const attempt = { ...startPaymentAttempt(unknown.get(key), amountVndExact, makeId), unresolved: true }
+    start({ apartmentCode, periodCode, feeCode }, amountVndExact, userId) {
+      const key = JSON.stringify([userId, apartmentCode, periodCode, feeCode, amountVndExact])
+      const attempt = { ...startPaymentAttempt(unknown.get(key), amountVndExact, makeId), unresolved: true, key }
       unknown.set(key, attempt)
       return attempt
     },
     // No error means the server confirmed the payment.
-    finish(receivable, attempt, error) {
-      if (!error || !settleAttempt(attempt, error)) unknown.delete(keyOf(receivable, attempt.amountVndExact))
+    finish(attempt, error) {
+      if (!error || (error.status !== 401 && !settleAttempt(attempt, error))) unknown.delete(attempt.key)
     },
   }
 }

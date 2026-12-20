@@ -88,6 +88,10 @@ public class ResidentRegistrationService {
         if (!resident.isActive()) {
             throw new ApiException(HttpStatus.CONFLICT, "RESIDENT_ALREADY_MOVED_OUT", "Cư dân đã chuyển đi.", null);
         }
+        if (resident.getMovedInOn() != null && startsOn.isBefore(resident.getMovedInOn())) {
+            throw ApiException.validation("startsOn",
+                    "Ngày bắt đầu không được trước ngày chuyển đến.");
+        }
         boolean overlaps = jdbc.query("""
                 SELECT starts_on, ends_on FROM resident_registrations
                 WHERE resident_id = ? AND kind = ?
@@ -95,8 +99,12 @@ public class ResidentRegistrationService {
                 """, (rs, row) -> {
                     LocalDate otherStart = rs.getObject("starts_on", LocalDate.class);
                     LocalDate otherEnd = rs.getObject("ends_on", LocalDate.class);
-                    return (otherEnd == null || !otherEnd.isBefore(startsOn))
-                            && (endsOn == null || !otherStart.isAfter(endsOn));
+                    if (otherEnd != null && !otherEnd.isAfter(otherStart)) {
+                        return false;
+                    }
+                    // Khoảng hiệu lực nửa mở [startsOn, endsOn): cho phép khai báo mới bắt đầu đúng ngày kết thúc cũ.
+                    return (otherEnd == null || otherEnd.isAfter(startsOn))
+                            && (endsOn == null || otherStart.isBefore(endsOn));
                 }, residentId, kind).contains(true);
         if (overlaps) {
             throw new ApiException(HttpStatus.CONFLICT, "REGISTRATION_OVERLAP",
@@ -200,10 +208,13 @@ public class ResidentRegistrationService {
         if (value == null || value.isNull()) {
             return null;
         }
-        if (!value.isString() || value.asString().strip().length() > max) {
+        if (!value.isString()) {
             throw ApiException.validation(field, message);
         }
-        String text = value.asString().strip();
+        String text = ResidentService.stripUnicodeWhitespace(value.asString());
+        if (text.length() > max) {
+            throw ApiException.validation(field, message);
+        }
         return text.isEmpty() ? null : text;
     }
 

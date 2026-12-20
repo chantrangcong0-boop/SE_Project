@@ -8,13 +8,16 @@ export function createAuthSession(client) {
   let revision = 0
   let snapshot = { status: client.currentUser() ? 'authenticated' : 'anonymous', user: client.currentUser(), notice: '' }
   const listeners = new Set()
+  const expiryBySession = new WeakMap()
   function publish(next) {
     snapshot = next
     listeners.forEach((listener) => listener())
   }
   function expire(notice = 'Phiên đăng nhập đã hết hạn hoặc không còn hợp lệ. Vui lòng đăng nhập lại.') {
     revision += 1
-    publish({ status: 'anonymous', user: null, notice })
+    const expired = { status: 'anonymous', user: null, notice }
+    expiryBySession.set(snapshot, expired)
+    publish(expired)
   }
   function checkSession() {
     if (snapshot.status === 'authenticated' && !client.currentUser()) expire()
@@ -27,7 +30,10 @@ export function createAuthSession(client) {
     },
     checkSession,
     passwordChanged(sessionAtSubmit) {
-      if (snapshot !== sessionAtSubmit || snapshot.status !== 'authenticated') return
+      // A different request can see the revoked session before the password change returns 204.
+      // Only replace the expiry notice for that exact session, even on a same-user login.
+      if (sessionAtSubmit?.status !== 'authenticated') return
+      if (snapshot !== sessionAtSubmit && expiryBySession.get(sessionAtSubmit) !== snapshot) return
       // The server has already revoked all sessions, including this one.
       client.clearSession()
       expire('Đã đổi mật khẩu và thu hồi các phiên cũ. Vui lòng đăng nhập lại bằng mật khẩu mới.')

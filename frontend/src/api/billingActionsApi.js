@@ -18,6 +18,13 @@ export function changedUtilityReadings(rows, values) {
   return changes
 }
 
+export function utilityReadingDraft(rows, values) {
+  const changes = changedUtilityReadings(rows, values)
+  const hasClearedReading = rows.some(({ apartmentId, quantity }) =>
+    quantity !== null && normalizeQuantity(values[apartmentId] ?? '') === '')
+  return { changes, hasClearedReading, hasPendingChanges: changes.length > 0 || hasClearedReading }
+}
+
 function invalid() {
   return new ApiError(502, { code: 'INVALID_RESPONSE' })
 }

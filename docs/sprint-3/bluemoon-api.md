@@ -6,8 +6,8 @@
 
 | Phương thức, đường dẫn | Vai trò | Ghi chú |
 | --- | --- | --- |
-| `POST /api/v1/apartments/{id}/residents` | BQL | Thêm các trường không bắt buộc `gender`, `dateOfBirth`, `idNumber` (12 chữ số), `relationship`, `movedInOn`. |
-| `PATCH /api/v1/residents/{id}` | BQL | Sửa được `gender`, `dateOfBirth`, `idNumber` (bỏ qua trường để giữ nguyên CCCD cũ, gửi 12 chữ số để đổi, gửi `null` để xóa), `relationship`. |
+| `POST /api/v1/apartments/{id}/residents` | BQL | Thêm các trường không bắt buộc `gender`, `dateOfBirth`, `idNumber` (12 chữ số hoặc `null`; chuỗi rỗng/chỉ khoảng trắng trả 400), `relationship`, `movedInOn`. |
+| `PATCH /api/v1/residents/{id}` | BQL | Sửa được `gender`, `dateOfBirth`, `idNumber` (bỏ qua trường để giữ nguyên CCCD cũ, gửi 12 chữ số để đổi, chỉ gửi `null` mới xóa; chuỗi rỗng hoặc chỉ có khoảng trắng trả 400), `relationship`. |
 | `GET /api/v1/apartments/{id}/residents` | Cả hai | Mỗi cư dân trả thêm 5 trường trên (null khi chưa khai). Riêng `idNumber` trong mọi phản hồi `ResidentDto` chỉ trả **4 số cuối** (hoặc `null`) theo QĐ-03 / QĐ-V2-03, không trả đủ 12 số. |
 | `GET /api/v1/apartments/{id}/resident-events` | Cả hai | Lịch sử biến động: `id, residentId, residentName, eventType, occurredOn, detail, recordedAt`. |
 | `GET /api/v1/apartments/{id}/registrations` | Cả hai | Danh sách tạm trú/tạm vắng của căn. |
@@ -42,6 +42,8 @@ của các căn phát sinh giữ nguyên.
 
 Giao diện chỉ gửi các căn có chỉ số thay đổi. Những căn không có trong yêu cầu giữ
 nguyên chỉ số đã lưu.
+Giao diện yêu cầu lưu hoặc hoàn tác thay đổi chỉ số trước khi phát hành. Bản xem trước
+dùng chỉ số đã lưu. Xóa trống ô đã có số không xóa chỉ số đã lưu.
 | `GET /api/v1/donations/campaigns` | Cả hai | `id, code, name, description, startsOn, endsOn, status, donationCount, apartmentCount, totalVndExact`. |
 | `POST /api/v1/donations/campaigns` | BQL | `{ code, name, description?, startsOn, endsOn? }` → 201. |
 | `POST /api/v1/donations/campaigns/{id}/close` | BQL | → 200, trạng thái `CLOSED`. |

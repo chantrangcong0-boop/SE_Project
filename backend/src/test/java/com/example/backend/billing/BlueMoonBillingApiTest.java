@@ -213,6 +213,35 @@ class BlueMoonBillingApiTest {
     }
 
     @Test
+    void donationCampaignRejectsInvalidDatesBeforeInsert() throws Exception {
+        String bql = bearer(1, "bm_bql", "BQL");
+        String path = "/api/v1/donations/campaigns";
+        for (String date : List.of("+10000-01-01", "-0001-01-01", "0000-01-01", "0999-12-31",
+                "+02026-01-01", "2026-02-29")) {
+            write(path, """
+                    {"code":"QUY","name":"Quỹ","startsOn":"%s"}
+                    """.formatted(date), bql)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                    .andExpect(jsonPath("$.field").value("startsOn"));
+        }
+        write(path, """
+                {"code":"QUY","name":"Quỹ","startsOn":"2026-01-01","endsOn":"+10000-01-01"}
+                """, bql)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.field").value("endsOn"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM donation_campaigns", Integer.class));
+
+        write(path, """
+                {"code":"QUY","name":"Quỹ","startsOn":"1000-01-01","endsOn":"9999-12-31"}
+                """, bql)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.startsOn").value("1000-01-01"))
+                .andExpect(jsonPath("$.endsOn").value("9999-12-31"));
+    }
+
+    @Test
     void donationCampaignLifecycle() throws Exception {
         String bql = bearer(1, "bm_bql", "BQL");
         String accountant = bearer(2, "bm_kt", "ACCOUNTANT");

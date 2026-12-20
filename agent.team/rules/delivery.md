@@ -5,7 +5,7 @@ Sources: [workflow](../../.github/workflows/ci-cd.yml),
 
 ## Current pipeline
 
-- Pull requests into `main` and pushes to `main` run `Verify`: backend verify,
+- Pull requests and pushes targeting `main` or `release/**` run `Verify`: backend verify,
   frontend lint/test/API build, image build and smoke test, browser scenario.
 - After a successful push to `main`, `Publish image` pushes that tested image to GHCR
   tagged with the commit. There is no automated deployment.

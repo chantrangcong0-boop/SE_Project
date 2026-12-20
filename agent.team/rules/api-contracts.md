@@ -19,6 +19,15 @@ new contract.
 | `POST` fees, rates, periods; `PATCH` fee, rate, `/billing/periods/{id}/scope` | BQL | Scope PATCH replaces all fees and targets |
 | `POST /receivables/preview`, `/receivables/issue` | both | Preview is read-only; issue returns 201 |
 | `GET /receivables?periodId=` | both | Empty array before issuance |
+| `POST /auth/password` | both | Own password |
+| `GET`, `POST /users`, `PATCH /users/{id}`, `POST /users/{id}/password` | BQL | Account administration |
+| Resident, registration and vehicle writes | BQL | Both roles read via apartment endpoints |
+| `POST /billing/periods/{id}/close` | BQL | Close a period |
+| `GET`, `POST /billing/periods/{id}/fees/{feeId}/readings` | both | Utility readings |
+| `GET /receivables/balances`, `/receivables/{id}/payments`, `/payments/{id}/receipt` | both | Balances, history, receipts |
+| `POST /receivables/{id}/payments`, `/payments/{id}/void` | ACCOUNTANT | Record and void |
+| `/donations/campaigns` and subroutes | both read | BQL opens/closes campaigns, ACCOUNTANT records donations |
+| `GET /statistics/overview`, `/reports/periods/{id}`, `/reports/periods/{id}/export.csv` | both | Statistics, reports and CSV |
 
 ## Shared behavior
 

@@ -206,10 +206,14 @@ public class DonationService {
             }
             return null;
         }
+        String message = "Ngày phải theo dạng YYYY-MM-DD.";
+        if (!value.matches("[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}")) {
+            throw ApiException.validation(field, message);
+        }
         try {
             return LocalDate.parse(value);
         } catch (java.time.format.DateTimeParseException ex) {
-            throw ApiException.validation(field, "Ngày phải theo dạng YYYY-MM-DD.");
+            throw ApiException.validation(field, message);
         }
     }
 

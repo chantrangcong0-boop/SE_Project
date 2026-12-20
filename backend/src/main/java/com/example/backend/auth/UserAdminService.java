@@ -67,7 +67,7 @@ public class UserAdminService {
         if (!active && actor.id() == id) {
             throw new ApiException(HttpStatus.CONFLICT, "SELF_LOCK_FORBIDDEN", "Bạn không được tự khóa tài khoản đang sử dụng.", "active");
         }
-        AppUser user = requireLockedUser(id);
+        AppUser user = active ? requireLockedUser(id) : userForDeactivation(id);
         if (user.isActive() != active) {
             user.changeActive(active, nextVersion(user));
             users.flush();
@@ -112,6 +112,19 @@ public class UserAdminService {
         user.resetPassword(passwords.encode(newPassword), nextVersion(user));
         users.flush();
         auth.revokeUserSessionsAfterCommit(actor.id());
+    }
+
+    private AppUser userForDeactivation(long id) {
+        if (!users.existsByIdAndRoleCode(id, "BQL")) return requireLockedUser(id);
+
+        // Lock active managers in the same order before selecting either target of a cross-lock.
+        var managers = users.findActiveManagersForUpdate();
+        if (managers.size() == 1 && managers.getFirst().getId() == id) {
+            throw new ApiException(HttpStatus.CONFLICT, "LAST_ACTIVE_BQL",
+                    "Phải giữ lại ít nhất một tài khoản Ban quản lý đang hoạt động.", "active");
+        }
+        return managers.stream().filter(user -> user.getId() == id).findFirst()
+                .orElseGet(() -> requireLockedUser(id));
     }
 
     private AppUser requireLockedUser(long id) {

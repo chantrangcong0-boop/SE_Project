@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
-// A-07, A-09 (HT3.06, HT3.14). Run from the repo root after an API-mode build. All requests are intercepted.
+// A-07, A-09, E-28 (HT3.06, HT3.14). Run from the repo root after an API-mode build. All requests are intercepted.
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const dist = process.argv[2] || 'frontend/dist'
 const origin = 'https://accounts.invalid'
@@ -80,10 +80,13 @@ try {
     assert.deepEqual(writes.slice(before), [{ path, intact: true }])
   }
 
+  async function login(password) {
+    await page.getByLabel('Tài khoản', { exact: true }).fill('demo')
+    await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+  }
   await page.goto(origin + '/?view=accounts')
-  await page.getByLabel('Tài khoản', { exact: true }).fill('demo')
-  await page.getByLabel('Mật khẩu', { exact: true }).fill(current)
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+  await login(current)
 
   await page.getByRole('button', { name: 'Tạo tài khoản' }).click()
   const create = page.getByRole('form', { name: 'Tạo tài khoản' })
@@ -131,6 +134,30 @@ try {
   assert.equal(await page.getByLabel('Tài khoản demo').count(), 0)
   assert.equal(logoutRequests, 0)
   console.log('PASS A-07, A-09 | Không cắt mật khẩu, chỉ về màn đăng nhập khi tự đổi thành công.')
+
+  // CX-15-01: navigation sees the revoked session before the password response arrives.
+  await login(atLimit)
+  await page.getByLabel('Tài khoản demo').click()
+  await page.getByRole('button', { name: 'Đổi mật khẩu' }).click()
+  await currentField.fill(atLimit)
+  await change.getByLabel(/^Mật khẩu mới/).fill(current)
+  await change.getByLabel('Nhập lại mật khẩu mới').fill(current)
+  const passwordResponse = Promise.withResolvers()
+  await page.route(origin + '/api/v1/auth/password', async route => {
+    await passwordResponse.promise
+    await route.fulfill({ status: 204 })
+  })
+  await page.route(origin + '/api/v1/donations/campaigns', route =>
+    route.fulfill({ status: 401, json: { code: 'UNAUTHENTICATED' } }))
+  const submitted = page.waitForRequest(origin + '/api/v1/auth/password')
+  await change.getByRole('button', { name: 'Đổi mật khẩu' }).click()
+  await submitted
+  await page.getByRole('button', { name: 'Quỹ đóng góp' }).click()
+  await page.getByRole('status').filter({ hasText: /hết hạn/ }).waitFor()
+  passwordResponse.resolve()
+  await page.getByRole('status').filter({ hasText: /Đã đổi mật khẩu.*đăng nhập lại/i }).waitFor()
+  assert.equal(logoutRequests, 0)
+  console.log('PASS E-28 | Không mất xác nhận đổi mật khẩu khi trang khác trả 401 trước phản hồi 204.')
 } finally {
   await browser.close()
 }
