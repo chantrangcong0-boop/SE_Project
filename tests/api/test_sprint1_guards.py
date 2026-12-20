@@ -1,6 +1,6 @@
 import unittest
 
-from test_sprint1 import NoRedirect, api_base
+from test_sprint1 import NoRedirect, api_base, incorrect_password
 
 
 class SmokeGuardTest(unittest.TestCase):
@@ -19,6 +19,12 @@ class SmokeGuardTest(unittest.TestCase):
     def test_no_redirect(self):
         with self.assertRaises(RuntimeError):
             NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.org")
+
+    def test_wrong_password_at_utf8_limit(self):
+        for value in ("a" * 72, "!" * 72, "đ" * 36):
+            wrong = incorrect_password(value)
+            self.assertNotEqual(value, wrong)
+            self.assertLessEqual(len(wrong.encode()), 72)
 
 
 if __name__ == "__main__":
