@@ -26,7 +26,7 @@ ACCOUNTS = (
     ("BQL", "demo_bql", "AN_CU_BQL_PASSWORD"),
     ("ACCOUNTANT", "demo_ketoan", "AN_CU_ACCOUNTANT_PASSWORD"),
 )
-A101 = {"id": 101, "code": "A101", "areaM2": 70}
+A101 = {"id": 101, "code": "A101", "areaM2": 70, "version": 0}
 
 
 def request(method, path, *, token=None, payload=None):

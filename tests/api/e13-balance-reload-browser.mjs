@@ -40,7 +40,7 @@ try {
     } })
     if (path === '/api/v1/billing/periods') return route.fulfill({ json: [{
       id: 1, periodCode: '2026-10', startsOn: '2026-10-01', endsBefore: '2026-11-01', status: 'OPEN',
-      scopeVersion: '1', fees: [],
+      scopeVersion: '1', version: 0, fees: [],
     }] })
     if (path === '/api/v1/receivables/balances') return route.fulfill({ json: [{ receivableId: 10, ...names, ...totals() }] })
     if (path === '/api/v1/receivables') return route.fulfill({ json: [{

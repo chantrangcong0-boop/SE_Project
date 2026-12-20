@@ -186,15 +186,21 @@ try {
       && /\/api\/v1\/billing\/periods\/\d+\/scope$/.test(new URL(response.url()).pathname)),
     button(staleBql, 'Lưu phạm vi').click(),
   ])
+  // E-05 · QĐ-V2-07: the stale tab is refused with STALE_DATA and keeps what the user picked.
   assert.equal(staleResponse.status(), 409)
-  assert.equal((await staleResponse.json()).code, 'PERIOD_SCOPE_CHANGED')
-  await text(staleBql, 'Phạm vi kỳ thu đã được cập nhật. Hãy tải lại trước khi sửa.')
-  const reloadScope = button(staleBql, 'Đóng và tải lại')
+  assert.equal((await staleResponse.json()).code, 'STALE_DATA')
+  await text(staleBql, 'Dữ liệu đã được người khác thay đổi. Vui lòng tải lại trước khi lưu.')
+  const reloadScope = button(staleBql, 'Tải lại dữ liệu mới')
   await reloadScope.waitFor()
-  assert.equal(await button(staleBql, 'Lưu phạm vi').count(), 0)
+  assert.equal(await button(staleBql, 'Lưu phạm vi').isDisabled(), true)
   await capture(staleBql, 'ht-03-scope-conflict.png')
   await reloadScope.click()
+  await staleBql.getByText(/Đã tải dữ liệu mới: phạm vi trên máy chủ gồm S2-UI \(1 căn\)/).waitFor()
+  assert.equal(await stalePicker.getByRole('checkbox', { name: /A101/ }).isChecked(), false)
+  assert.equal(await stalePicker.getByRole('checkbox', { name: /A102/ }).isChecked(), true)
+  assert.equal(await button(staleBql, 'Lưu phạm vi').isDisabled(), false)
   await stalePeriod.getByText('S2-UI · A101', { exact: true }).waitFor()
+  await button(staleBql, 'Hủy').click()
   const reopenScope = stalePeriod.getByRole('button', { name: 'Sửa phạm vi' })
   await reopenScope.and(staleBql.locator(':focus')).waitFor()
   await reopenScope.click()
@@ -202,7 +208,7 @@ try {
   assert.equal(await stalePicker.getByRole('checkbox', { name: /A102/ }).isChecked(), false)
   await capture(staleBql, 'ht-03-scope-reloaded.png')
   await staleBql.close()
-  console.log('HT.03.2: stale scope returned 409, reload kept A101 and discarded the stale edit')
+  console.log('HT.03.2 · E-05: stale scope returned 409 STALE_DATA, reload kept the typed choice, cancel kept A101')
 
   await button(accountant, feeMenu).click()
   const demoFee = row(accountant, selectedFee)
@@ -313,9 +319,11 @@ try {
   const rates = await bql.request.get(ratePath, { headers: bqlHeaders })
   assert.equal(rates.status(), 200)
   const [rate] = await rates.json()
+  const fees = await bql.request.get(`${config}/fees`, { headers: bqlHeaders })
+  const { version } = (await fees.json()).find(({ id }) => id === configuredFee.id)
   const edit = await bql.request.patch(`${ratePath}/${rate.id}`, {
     headers: bqlHeaders,
-    data: { unitPriceVnd: 127000, effectiveFrom: rate.effectiveFrom },
+    data: { unitPriceVnd: 127000, effectiveFrom: rate.effectiveFrom, version },
   })
   assert.equal(edit.status(), 200)
   await button(bql, 'Phát hành khoản phải thu').click()

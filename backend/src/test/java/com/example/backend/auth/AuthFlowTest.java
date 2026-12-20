@@ -268,15 +268,16 @@ class AuthFlowTest {
     @Test
     void ac023BqlCanUpdateTheApartment() throws Exception {
         mvc.perform(patch("/api/v1/apartments/101").header("Authorization", "Bearer " + login("bql_test"))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"areaM2\":71.5}"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.areaM2").value(71.5));
+                .contentType(MediaType.APPLICATION_JSON).content("{\"areaM2\":71.5,\"version\":0}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.areaM2").value(71.5))
+            .andExpect(jsonPath("$.version").value(1));
         assertThat(area()).isEqualTo(71.5);
     }
 
     @Test
     void checksPermissionBeforeLookingUpData() throws Exception {
         mvc.perform(patch("/api/v1/apartments/999").header("Authorization", "Bearer " + login("bql_test"))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"areaM2\":71.5}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"areaM2\":71.5,\"version\":0}"))
             .andExpect(status().isNotFound());
     }
 

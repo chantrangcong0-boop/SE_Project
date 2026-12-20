@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.example.backend.common.ApiException;
+import com.example.backend.common.RowVersion;
 
 @Service
 public class ApartmentService {
@@ -92,9 +93,14 @@ public class ApartmentService {
     }
 
     @Transactional
-    public ApartmentDto update(long apartmentId, BigDecimal areaM2) {
+    public ApartmentDto update(long apartmentId, BigDecimal areaM2, int version) {
+        BigDecimal area = validateArea(areaM2);
+        // The row stays locked until commit, so comparing here equals UPDATE ... WHERE version = ?.
         Apartment apartment = apartments.findOneById(apartmentId).orElseThrow(this::notFound);
-        apartment.setAreaM2(validateArea(areaM2));
+        RowVersion.check(apartment.getVersion(), version);
+        if (apartment.getAreaM2().compareTo(area) != 0) {
+            apartment.changeArea(area);
+        }
         return ApartmentDto.from(apartment);
     }
 

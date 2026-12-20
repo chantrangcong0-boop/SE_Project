@@ -48,7 +48,7 @@ class PaymentWriteApiTest {
 
     @BeforeAll
     void migrate() {
-        new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
+        new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")), new ClassPathResource("h2/v2-row-version.sql"),
                 new ClassPathResource("h2/ht3-billing-alter.sql")).execute(dataSource);
         jdbc.execute("ALTER TABLE billing_periods ADD closed_at_utc DATETIME(6)");
         jdbc.execute("ALTER TABLE billing_periods ADD closed_by BIGINT REFERENCES app_users(id)");
@@ -89,7 +89,7 @@ class PaymentWriteApiTest {
                 """);
         jdbc.update("INSERT INTO fee_types (id, code, name, calculation_method) VALUES (1, 'DEMO-AREA', 'Area', 'per_m2')");
         jdbc.update("INSERT INTO fee_rates (id, fee_type_id, unit_price_vnd, effective_from) VALUES (1, 1, 7000, '2000-01-01')");
-        jdbc.update("INSERT INTO billing_periods VALUES (1, '2026-10', '2026-10-01', '2026-11-01', 'OPEN', NULL, NULL)");
+        jdbc.update("INSERT INTO billing_periods (id, period_code, starts_on, ends_before, status, closed_at_utc, closed_by) VALUES (1, '2026-10', '2026-10-01', '2026-11-01', 'OPEN', NULL, NULL)");
         jdbc.update("INSERT INTO billing_period_fees VALUES (1, 1)");
         jdbc.update("INSERT INTO billing_targets VALUES (1, 1, 101), (1, 1, 102)");
         jdbc.update("""

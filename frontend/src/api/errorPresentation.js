@@ -10,10 +10,15 @@ const validationMessages = new Map([
   ['relationship', 'Quan hệ với chủ hộ tối đa 40 ký tự.'],
   ['isHead', 'Vui lòng kiểm tra lựa chọn chủ hộ.'],
   ['movedInOn', 'Vui lòng kiểm tra ngày chuyển đến.'],
+  ['version', 'Biểu mẫu thiếu phiên bản dữ liệu. Vui lòng tải lại trang rồi thử lại.'],
   ['movedOutOn', 'Vui lòng kiểm tra ngày chuyển đi. Ngày chuyển đi không được trước ngày chuyển đến.'],
 ])
 
 export function errorPresentation(error, { login = false } = {}) {
+  // QĐ-V2-07: shared by every form that saves with a version (apartments, residents, fees, periods).
+  if (error?.code === 'STALE_DATA') {
+    return { title: 'Dữ liệu đã thay đổi', message: 'Dữ liệu đã được người khác thay đổi. Vui lòng tải lại trước khi lưu.', retry: false, stale: true }
+  }
   if (error?.code === 'DUPLICATE_APARTMENT_CODE') {
     return { title: 'Trùng mã căn hộ', message: 'Mã căn hộ đã tồn tại. Vui lòng nhập mã khác.', retry: false }
   }

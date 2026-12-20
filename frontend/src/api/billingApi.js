@@ -33,6 +33,11 @@ export async function billingRequest(path, method, body, signal) {
   return parseBillingResponse(path, response, method)
 }
 
+// GET one billing resource outside the hooks, e.g. to reload a record after STALE_DATA (QĐ-V2-07).
+export async function loadBilling(path, signal) {
+  return parseBillingResponse(path, await authSession.request(path, { signal }))
+}
+
 export function useBillingSave() {
   const inFlight = useRef(null)
   const [saving, setSaving] = useState(false)
