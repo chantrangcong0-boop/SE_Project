@@ -31,6 +31,10 @@ Mã lỗi: 400 sai dữ liệu hoặc sai mật khẩu hiện tại (`field: cur
 
 Loại phí nhận thêm `calculationMethod` = `per_unit`, `per_motor`, `per_car`. Bản xem trước (`POST /api/v1/receivables/preview`) có thêm `items[].quantity` và danh sách `skipped[]` gồm `apartmentId, apartmentCode, reason` cho căn không phát sinh tiền. Phát hành khi không căn nào phát sinh tiền trả 409 `NOTHING_TO_ISSUE`. Khoản phải thu trả thêm `quantity`.
 
+Mã `previewKey` đối chiếu cả danh sách ID của các căn bị bỏ qua. Nếu danh sách này
+thay đổi sau khi xem trước, phát hành bằng mã cũ trả 409 `PREVIEW_CHANGED` dù số tiền
+của các căn phát sinh giữ nguyên.
+
 | Phương thức, đường dẫn | Vai trò | Ghi chú |
 | --- | --- | --- |
 | `GET /api/v1/billing/periods/{p}/fees/{f}/readings` | Cả hai | Mỗi căn trong phạm vi: `apartmentId, apartmentCode, quantity` (chuỗi số hoặc null). |
