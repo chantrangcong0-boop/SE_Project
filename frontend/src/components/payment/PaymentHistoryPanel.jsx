@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { getPaymentHistory } from '../../api/paymentReadApi.js'
 import { BillingNotice } from '../BillingFields.jsx'
-import { money, utcTime } from '../billingPresentation.js'
+import { money, vietnamTime } from '../billingPresentation.js'
 import { paymentMethodLabel } from './paymentAmount.js'
 import { VoidPaymentDialog } from './VoidPaymentDialog.jsx'
 
@@ -108,7 +108,7 @@ export function PaymentHistoryPanel({
                 <th scope="col">Biên nhận</th>
                 <th scope="col">Số tiền</th>
                 <th scope="col">Phương thức</th>
-                <th scope="col">Thời điểm (UTC)</th>
+                <th scope="col">Thời điểm (giờ Việt Nam)</th>
                 <th scope="col">Người ghi</th>
                 <th scope="col">Thao tác</th>
               </tr>
@@ -120,7 +120,7 @@ export function PaymentHistoryPanel({
                     <td>{row.receiptCode}</td>
                     <td>{money(row.paymentAmountVndExact)}</td>
                     <td>{paymentMethodLabel(row.paymentMethod)}</td>
-                    <td>{utcTime(row.recordedAt)}</td>
+                    <td>{vietnamTime(row.recordedAt)}</td>
                     <td>{row.recordedByUsername}</td>
                     <td>
                       <div className="billing-row-actions">
@@ -144,7 +144,7 @@ export function PaymentHistoryPanel({
                   </tr>
                   {row.voided && <tr className="billing-void-note">
                     <td colSpan={6}>
-                      <strong>Đã hủy</strong> · tài khoản #{row.voidedBy} · {utcTime(row.voidedAt)} (UTC) · Lý do:{' '}
+                      <strong>Đã hủy</strong> · tài khoản #{row.voidedBy} · {vietnamTime(row.voidedAt)} (giờ Việt Nam) · Lý do:{' '}
                       {row.voidReason}
                     </td>
                   </tr>}
