@@ -102,7 +102,7 @@ export function PaymentFormDialog({ receivable, open, onClose, onSubmit }) {
       {receivable && <form onSubmit={submit} noValidate>
         <h2 id={`${ids}-title`}>Ghi nhận thu tiền</h2>
         <dl className="billing-detail">
-          <dt>Căn hộ</dt><dd>{receivable.apartmentCode}</dd>
+          <dt>Căn hộ</dt><dd className="billing-code">{receivable.apartmentCode}</dd>
           <dt>Kỳ · Loại phí</dt><dd>{receivable.periodCode} · {receivable.feeCode}</dd>
           <dt>Phải thu</dt><dd>{money(receivable.receivableAmountVndExact)}</dd>
           <dt>Đã thu</dt><dd>{money(receivable.paidVndExact)}</dd>
