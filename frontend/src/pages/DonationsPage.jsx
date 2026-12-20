@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { donationApi, isDonationOutcomeUnknown, isDonationRecorded } from '../api/donationApi.js'
 import { billingRoutes, useBillingData } from '../api/billingApi.js'
 import { BillingNotice, Field } from '../components/BillingFields.jsx'
-import { dateLabel, money, utcTime } from '../components/billingPresentation.js'
+import { dateLabel, money, vietnamTime } from '../components/billingPresentation.js'
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
 
@@ -147,11 +147,11 @@ function CampaignDetail({ api, campaign, role, onChanged }) {
         : donations.data.length === 0 ? <BillingNotice>Chưa có khoản đóng góp.</BillingNotice>
         : <div className="table-scroll"><table className="data-table billing-table">
           <thead><tr><th scope="col">Căn hộ</th><th scope="col">Số tiền</th><th scope="col">Hình thức</th>
-            <th scope="col">Người đóng</th><th scope="col">Thời điểm (UTC)</th></tr></thead>
+            <th scope="col">Người đóng</th><th scope="col">Thời điểm (giờ Việt Nam)</th></tr></thead>
           <tbody>{donations.data.map((row) => <tr key={row.id}><th scope="row">{row.apartmentCode}</th>
             <td className="billing-money">{money(row.amountVndExact)}</td>
             <td>{row.paymentMethod === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản'}</td>
-            <td>{row.contributorName ?? ''}</td><td>{utcTime(row.recordedAt)}</td></tr>)}</tbody>
+            <td>{row.contributorName ?? ''}</td><td>{vietnamTime(row.recordedAt)}</td></tr>)}</tbody>
         </table></div>}
     </section>
   )

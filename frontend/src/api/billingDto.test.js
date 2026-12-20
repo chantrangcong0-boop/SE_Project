@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parseBillingResponse } from './billingDto.js'
-import { hasIssuableItems, money, issuedTime, utcTime } from '../components/billingPresentation.js'
+import { hasIssuableItems, money, issuedTime, vietnamTime } from '../components/billingPresentation.js'
 import { errorPresentation } from './errorPresentation.js'
 
 test('C-06: issuing requires at least one item and no preview issues', () => {
@@ -120,10 +120,11 @@ test('each apartment delete conflict names the blocking link', () => {
   }
 })
 
-test('payment times are shown in UTC, matching the "Thời điểm (UTC)" label', () => {
-  assert.match(utcTime('2026-10-20T03:10:00.123456Z'), /^03:10 20\/10\/2026$/)
-  assert.equal(utcTime('invalid'), '—')
-  assert.equal(utcTime(null), '—')
+test('payment and donation times use the Vietnam calendar day', () => {
+  assert.match(vietnamTime('2026-10-20T03:10:00.123456Z'), /^10:10 20\/10\/2026$/)
+  assert.equal(vietnamTime('2026-12-31T17:05:00Z'), '00:05 01/01/2027')
+  assert.equal(vietnamTime('invalid'), '—')
+  assert.equal(vietnamTime(null), '—')
 })
 
 test('closing a period accepts only a CLOSED reply to a POST', () => {

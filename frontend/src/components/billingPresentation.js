@@ -32,11 +32,11 @@ export const dateLabel = (value) => value == null ? 'Không giới hạn'
   : typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split('-').reverse().join('/') : '—'
 export const issuedTime = (value) => typeof value === 'string' && Number.isFinite(Date.parse(value))
   ? dateTime.format(new Date(value)) : '—'
-const utcDateTime = new Intl.DateTimeFormat('vi-VN', {
-  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
+const vietnamDateTime = new Intl.DateTimeFormat('vi-VN', {
+  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh',
 })
-export const utcTime = (value) => typeof value === 'string' && Number.isFinite(Date.parse(value))
-  ? utcDateTime.format(new Date(value)) : '—'
+export const vietnamTime = (value) => typeof value === 'string' && Number.isFinite(Date.parse(value))
+  ? vietnamDateTime.format(new Date(value)) : '—'
 
 export function errorMessage(error) {
   if (error?.code === 'INVALID_RESPONSE') return 'Máy chủ trả dữ liệu không hợp lệ. Vui lòng tải lại hoặc liên hệ hỗ trợ.'
