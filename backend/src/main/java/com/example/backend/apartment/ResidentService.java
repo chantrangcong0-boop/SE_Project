@@ -79,7 +79,7 @@ public class ResidentService {
         ResidentDto saved = save(resident);
         events.record(resident, "MOVED_IN", movedInOn, null, actorId);
         if (head) {
-            events.record(resident, "HEAD_ASSIGNED", events.today(),
+            events.record(resident, "HEAD_ASSIGNED", movedInOn,
                     null, actorId);
         }
         return saved;
@@ -193,6 +193,13 @@ public class ResidentService {
                 && movedOutOn.isBefore(resident.getMovedInOn())) {
             throw ApiException.validation("movedOutOn",
                     "Ngày chuyển đi không được trước ngày chuyển đến.");
+        }
+        LocalDate latestHeadAssigned = events.latestOccurredOn(
+                resident.getId(), "HEAD_ASSIGNED");
+        if (latestHeadAssigned != null
+                && movedOutOn.isBefore(latestHeadAssigned)) {
+            throw ApiException.validation("movedOutOn",
+                    "Ngày chuyển đi không được trước ngày đặt làm chủ hộ.");
         }
         if (movedOutOn.isAfter(events.today())) {
             throw ApiException.validation("movedOutOn",

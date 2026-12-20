@@ -3,9 +3,12 @@ import { eventLabels, registrationKinds, residentRecordsApi } from '../api/resid
 import { BillingNotice, Field } from './BillingFields.jsx'
 import { dateLabel } from './billingPresentation.js'
 import { Icon } from './Icon.jsx'
-import { canEndRegistrationToday, registrationStatusLabel } from './registrationStatus.js'
-
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
+import {
+  canEndRegistrationToday,
+  endRegistrationToday,
+  registrationStatusLabel,
+  todayInVietnam,
+} from './registrationStatus.js'
 
 function useRecords(apartmentId, revision, api) {
   const [state, setState] = useState({ loading: true, registrations: [], history: [], error: null })
@@ -44,7 +47,7 @@ function RegistrationForm({ residents, busy, error, onSave, onCancel }) {
             {Object.entries(registrationKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>}</Field>
         <Field label="Từ ngày" name="startsOn" error={error}>{(props) =>
-          <input {...props} type="date" required defaultValue={today()} />}</Field>
+          <input {...props} type="date" required defaultValue={todayInVietnam()} />}</Field>
         <Field label="Đến ngày (bỏ trống nếu chưa rõ)" name="endsOn" error={error}>{(props) =>
           <input {...props} type="date" />}</Field>
         <Field label="Nơi đến / nơi thường trú" name="address" error={error}>{(props) =>
@@ -68,7 +71,7 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
   const active = residents.filter((resident) => resident.status === 'ACTIVE')
-  const current = today()
+  const current = todayInVietnam()
 
   async function run(operation, message) {
     if (busy) return
@@ -114,7 +117,7 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
                 <td data-label="Nơi đến / lý do">{[row.address, row.reason].filter(Boolean).join(' · ')}</td>
                 <td data-label="Trạng thái">{registrationStatusLabel(row, current)}
                   {canManage && canEndRegistrationToday(row, current) && <button className="button button--secondary" type="button"
-                    disabled={busy} onClick={() => run(() => api.end(row.id, current), 'Đã kết thúc khai báo.')}>
+                    disabled={busy} onClick={() => run(() => endRegistrationToday(api, row.id), 'Đã kết thúc khai báo.')}>
                     Kết thúc hôm nay</button>}</td>
               </tr>
             ))}</tbody>
