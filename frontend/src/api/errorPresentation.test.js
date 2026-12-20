@@ -42,3 +42,11 @@ test('login and apartment errors keep their own validation guidance', () => {
   assert.match(errorPresentation(validationError('apartmentId')).message, /ID/)
   assert.match(errorPresentation(validationError('areaM2')).message, /diện tích.*m²/)
 })
+
+test('E-05: STALE_DATA asks to reload, for every form that saves with a version', () => {
+  const stale = errorPresentation(new ApiError(409, { code: 'STALE_DATA', message: 'private-internal-marker' }))
+  assert.equal(stale.stale, true)
+  assert.equal(stale.retry, false)
+  assert.equal(stale.message, 'Dữ liệu đã được người khác thay đổi. Vui lòng tải lại trước khi lưu.')
+  assert.match(errorPresentation(validationError('version')).message, /tải lại/i)
+})

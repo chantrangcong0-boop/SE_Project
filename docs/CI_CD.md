@@ -24,9 +24,9 @@ Smoke test khởi tạo và dọn hai container riêng. Mật khẩu demo đư�
 
 ## Triển khai image đã phát hành
 
-Chuẩn bị MySQL 8.4 theo thứ tự 01 → 05 → 07 → 08 → 10 → 12 → 13 → 15 → 16.
+Chuẩn bị MySQL 8.4 theo thứ tự 01 → 05 → 07 → 08 → 10 → 12 → 13 → 15 → 16 → 17.
 Migration 07 chạy một lần và khóa hai tài khoản demo cũ cho đến khi đổi mật khẩu. Các
-migration 10–16 được áp bằng tài khoản quản trị trên đúng schema; riêng migration 16
+migration 10–17 được áp bằng tài khoản quản trị trên đúng schema; riêng migration 16
 dừng nếu dữ liệu hiện có có nhiều xe đang gửi trùng khóa biển chuẩn hóa, không tự sửa
 hay xóa hồ sơ. Với dữ liệu thật, cấp tài khoản qua quy trình của nhóm và bỏ qua các file
 seed demo. [Quyền và quy trình kiểm migration](sprint-3/data-design.md#ht3--migration-10)

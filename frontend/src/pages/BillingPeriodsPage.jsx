@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { billingRequest, billingRoutes, closePeriod, useBillingData, useBillingSave } from '../api/billingApi.js'
+import { billingRequest, billingRoutes, closePeriod, loadBilling, useBillingData, useBillingSave } from '../api/billingApi.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
+import { StaleDataNotice } from '../components/StaleDataNotice.jsx'
+import { isStaleData, useStaleReload } from '../components/staleData.js'
 import { dateLabel, errorMessage } from '../components/billingPresentation.js'
 import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 
@@ -48,7 +50,7 @@ function ApartmentPicker({ rows, selected, onChange }) {
   )
 }
 
-function PeriodForm({ period, onSaved, onCancel, onReload }) {
+function PeriodForm({ period, onSaved, onCancel, onReload, onReloaded }) {
   const fees = useBillingData(billingRoutes.fees)
   const apartments = useBillingData(billingRoutes.apartments)
   const { save, saving, error, clearError } = useBillingSave()
@@ -57,6 +59,18 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
     new Map(period?.fees.map((fee) => [fee.id, fee.targets.map(({ id }) => id)])))
   const firstField = useRef(null)
   useEffect(() => { firstField.current?.focus() }, [])
+  // QĐ-V2-07: versions read when the form opened; they change only when the user reloads after STALE_DATA.
+  const [versions, setVersions] = useState({ version: period?.version, scopeVersion: period?.scopeVersion })
+  const [reloadedNote, setReloadedNote] = useState('')
+  const stale = isStaleData(error)
+  const staleReload = useStaleReload((signal) => loadBilling(`${billingRoutes.periods}/${period.id}`, signal), (fresh) => {
+    setVersions({ version: fresh.version, scopeVersion: fresh.scopeVersion })
+    clearError()
+    setReloadedNote('Đã tải dữ liệu mới: phạm vi trên máy chủ gồm '
+      + (fresh.fees.map((fee) => `${fee.code} (${fee.targets.length} căn)`).join(', ') || 'không loại phí nào')
+      + '. Lựa chọn của bạn vẫn giữ nguyên; kiểm tra lại rồi lưu.')
+    onReloaded?.()
+  })
   const scopeErrorId = useId()
   const [start, end] = period ? [period.startsOn, period.endsBefore] : monthBounds(month)
   const availableFees = fees.data?.filter((fee) => fee.active || assignments.has(fee.id)) ?? []
@@ -78,11 +92,12 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
   }
 
   function savePeriod(confirmedReadingRemovalCount) {
-    if (saving || !canSubmit || reloadRequired) return
+    if (saving || !canSubmit || reloadRequired || stale) return
+    setReloadedNote('')
     const fees = [...assignments].map(([feeTypeId, apartmentIds]) => ({ feeTypeId, apartmentIds }))
     if (period) {
       save((signal) => billingRequest(`${billingRoutes.periods}/${period.id}/scope`, 'PATCH',
-        { scopeVersion: period.scopeVersion, fees, confirmedReadingRemovalCount },
+        { scopeVersion: versions.scopeVersion, version: versions.version, fees, confirmedReadingRemovalCount },
         signal), onSaved)
     } else {
       save((signal) => billingRequest(billingRoutes.periods, 'POST',
@@ -132,7 +147,9 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
               </div>
             ))}
       </fieldset>
-      {error && !['periodCode', 'startsOn', 'endsBefore', 'fees'].includes(error.field) && <BillingNotice error={error} />}
+      {stale ? <StaleDataNotice onReload={staleReload.reload} reloading={staleReload.reloading} failed={staleReload.failed} />
+        : error && !['periodCode', 'startsOn', 'endsBefore', 'fees'].includes(error.field) && <BillingNotice error={error} />}
+      {reloadedNote && <BillingNotice>{reloadedNote}</BillingNotice>}
       <div className="billing-actions">
         {reloadRequired ? <button className="button button--secondary" type="button" onClick={onReload}>Đóng và tải lại</button>
           : readingRemovalRequired ? <button className="button button--primary" type="button"
@@ -140,7 +157,7 @@ function PeriodForm({ period, onSaved, onCancel, onReload }) {
             onClick={() => savePeriod(readingRemovalCount)}>
             {readingRemovalCount === 0 ? 'Lưu phạm vi' : `Xác nhận xóa ${readingRemovalCount ?? ''} chỉ số và lưu`}
           </button>
-            : <button className="button button--primary" disabled={saving || !canSubmit}>
+            : <button className="button button--primary" disabled={saving || !canSubmit || stale}>
               {saving ? 'Đang lưu…' : period ? 'Lưu phạm vi' : 'Lưu kỳ thu'}
             </button>}
         <button className="button button--secondary" disabled={saving} type="button" onClick={onCancel}>Hủy</button>
@@ -228,7 +245,7 @@ export function BillingPeriodsPage({ role }) {
             onClick={(event) => openEditor(event)}>Tạo kỳ thu</button>}
         </div>
         {notice && <BillingNotice>{notice}</BillingNotice>}
-        {editor && <PeriodForm period={editor.period} onCancel={() => setEditor(null)} onReload={() => {
+        {editor && <PeriodForm period={editor.period} onCancel={() => setEditor(null)} onReloaded={periods.reload} onReload={() => {
           setEditor(null)
           periods.reload()
         }} onSaved={(period) => {

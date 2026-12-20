@@ -151,3 +151,24 @@ test('HT3.12: chấp nhận cách tính theo số lượng, cột quantity và d
     assert.throws(() => parseBillingResponse('/api/v1/receivables/preview', value, 'POST'), { code: 'INVALID_RESPONSE' })
   }
 })
+
+test('E-05: fees, periods and saved rates carry the version a form sends back', () => {
+  const fee = { id: 1, code: 'DEMO', name: 'Phí', calculationMethod: 'per_m2', active: true, version: 2 }
+  assert.deepEqual(parseBillingResponse('/api/v1/billing/fees', [fee]), [fee])
+  for (const version of [undefined, -1, 1.5, '2']) {
+    assert.throws(() => parseBillingResponse('/api/v1/billing/fees', [{ ...fee, version }]), { code: 'INVALID_RESPONSE' })
+  }
+  const rate = { id: 3, feeTypeId: 1, unitPriceVnd: 7000, effectiveFrom: '2026-01-01', effectiveTo: null }
+  assert.deepEqual(parseBillingResponse('/api/v1/billing/fees/1/rates', [rate]), [rate])
+  assert.deepEqual(parseBillingResponse('/api/v1/billing/fees/1/rates/3', { ...rate, feeVersion: 3 }, 'PATCH'),
+    { ...rate, feeVersion: 3 })
+  assert.throws(() => parseBillingResponse('/api/v1/billing/fees/1/rates/3', rate, 'PATCH'), { code: 'INVALID_RESPONSE' })
+  const { version: _omitted, ...periodFee } = fee
+  const period = {
+    id: 1, periodCode: '2026-10', startsOn: '2026-10-01', endsBefore: '2026-11-01', status: 'OPEN', version: 4,
+    scopeVersion: '00000000-0000-0000-0000-000000000000',
+    fees: [{ ...periodFee, issued: false, targets: [{ id: 101, code: 'A101' }] }],
+  }
+  assert.deepEqual(parseBillingResponse('/api/v1/billing/periods/1', period), period)
+  assert.throws(() => parseBillingResponse('/api/v1/billing/periods/1', { ...period, version: null }), { code: 'INVALID_RESPONSE' })
+})

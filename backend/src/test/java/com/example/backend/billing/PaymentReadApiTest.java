@@ -61,7 +61,7 @@ class PaymentReadApiTest {
         Path database = Path.of("..", "database");
         String payments = Files.readString(database.resolve("08_sprint3_payments.sql"))
                 .replace(" COLLATE utf8mb4_0900_bin", "");
-        new ResourceDatabasePopulator(new FileSystemResource(database.resolve("05_sprint2_receivables.sql")),
+        new ResourceDatabasePopulator(new FileSystemResource(database.resolve("05_sprint2_receivables.sql")), new ClassPathResource("h2/v2-row-version.sql"),
                 new ByteArrayResource(payments.getBytes(StandardCharsets.UTF_8), "Sprint 3 DDL for H2"),
                 new ClassPathResource("h2/ht3-billing-alter.sql"))
                 .execute(dataSource);
@@ -95,7 +95,7 @@ class PaymentReadApiTest {
         jdbc.update("INSERT INTO fee_types (id, code, name, calculation_method) VALUES (1, 'DEMO-AREA', 'Area', 'per_m2')");
         jdbc.update("INSERT INTO fee_rates (id, fee_type_id, unit_price_vnd, effective_from) VALUES (1, 1, 8000, '2000-01-01')");
         jdbc.update("""
-                INSERT INTO billing_periods VALUES
+                INSERT INTO billing_periods (id, period_code, starts_on, ends_before, status) VALUES
                   (1, '2026-10', '2026-10-01', '2026-11-01', 'OPEN'),
                   (2, '2026-11', '2026-11-01', '2026-12-01', 'OPEN')
                 """);

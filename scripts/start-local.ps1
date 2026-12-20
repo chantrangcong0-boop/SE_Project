@@ -129,6 +129,7 @@ $null = Invoke-LocalSql (Read-DemoSql '12_ht3_bluemoon_tables.sql')
 $null = Invoke-LocalSql (Read-DemoSql '13_ht3_bluemoon_alter.sql')
 $null = Invoke-LocalSql (Read-DemoSql '15_v2_resident_event_detail.sql')
 $null = Invoke-LocalSql (Read-DemoSql '16_v2_vehicle_plate_key.sql')
+$null = Invoke-LocalSql (Read-DemoSql '17_v2_row_version.sql')
 if ((Invoke-LocalSql "SELECT (SELECT COUNT(*) FROM $database.apartments) + (SELECT COUNT(*) FROM $database.roles);") -eq '0') {
     $seed = Get-Content -LiteralPath (Join-Path $projectRoot 'database\02_seed_demo.sql') -Raw -Encoding UTF8
     $null = Invoke-LocalSql ($seed.Replace('an_cu_sprint1', $database))

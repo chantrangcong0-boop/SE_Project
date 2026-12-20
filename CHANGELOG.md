@@ -4,22 +4,22 @@ File này ghi lại bản 2.0 đã sửa những gì so với bản 1.0 và vì 
 
 - **Bản 1.0** là commit `cf37e28` trên nhánh `main`. Nhánh `main` giữ nguyên làm bản nộp v1, không sửa thêm.
 - **Bản 2.0** được phát triển trên nhánh `release/v2.0`. Mọi thay đổi đi qua pull request, có test và CI.
-- Số liệu tính đến 20/12/2026, gồm các PR đã merge tới [#147](https://github.com/chantrangcong0-boop/SE_Project/pull/147). Bản 2.0 chưa chốt.
+- Số liệu tính đến 20/12/2026, gồm các PR đã merge tới [#151](https://github.com/chantrangcong0-boop/SE_Project/pull/151), trừ [#148](https://github.com/chantrangcong0-boop/SE_Project/pull/148) (C-17) và [#149](https://github.com/chantrangcong0-boop/SE_Project/pull/149) (C-19) chưa được ghi vào file này. Bản 2.0 chưa chốt.
 
 ## 1. Tóm tắt
 
-Đã merge **81 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#147](https://github.com/chantrangcong0-boop/SE_Project/pull/147): 57 việc từ đợt review chéo (mã `A`–`D`) và 24 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
+Đã merge **82 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#151](https://github.com/chantrangcong0-boop/SE_Project/pull/151): 57 việc từ đợt review chéo (mã `A`–`D`) và 25 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
 
 | Mức | Số việc | Ý nghĩa |
 |---|---|---|
 | P0 | 3 | Chặn demo, hỏng dữ liệu, sai tiền, lộ dữ liệu hoặc sai phân quyền |
-| P1 | 15 | Chức năng chính chạy sai |
+| P1 | 16 | Chức năng chính chạy sai |
 | P2 | 43 | Ca biên, thông báo sai, tài liệu lệch code |
 | P3 | 17 | Lỗi nhỏ về giao diện hoặc hiển thị |
 | Test | 2 | Bổ sung test, không sửa hành vi |
 | Gợi ý | 1 | Cải thiện trải nghiệm do người review đề xuất |
 
-Còn 2 việc của đợt review chéo và 8 việc của đợt kiểm thử tự động chưa merge, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết).
+Còn 2 việc của đợt review chéo và 7 việc của đợt kiểm thử tự động chưa merge, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết).
 
 ## 2. Vì sao có bản 2.0
 
@@ -48,18 +48,20 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | QĐ-V2-04 | Chặn ngày sau hôm nay cho chuyển đến, chuyển đi, đăng ký xe và thôi gửi xe. Khai báo tạm trú/tạm vắng được bắt đầu ở tương lai, hiện "Sắp hiệu lực". Hiệu lực tính theo khoảng `[ngày bắt đầu, ngày kết thúc)` | B-02, B-03, B-05, B-06, D-01 |
 | QĐ-V2-05 | Chốt mức lỗi: V3-01 là P1, V7-01 (trùng V4-huan-02) là P1 | C-02, A-02 |
 | QĐ-V2-06 | Khi cư dân chuyển đi, các khai báo còn mở tự kết thúc tại ngày chuyển đi, mỗi khai báo có sự kiện kết thúc, trong cùng giao dịch | B-11, E-20 |
-| QĐ-V2-07 | Hai người cùng sửa một bản ghi: căn hộ, cư dân (sửa, chuyển đi), loại phí và đơn giá, phạm vi kỳ có số phiên bản. Thao tác sửa gửi kèm phiên bản đã đọc; lệch thì server trả 409 `STALE_DATA`, giao diện giữ nội dung đang nhập và mời tải lại. Chốt ngày 20/12/2026 | E-05, E-06, **chưa làm** |
+| QĐ-V2-07 | Hai người cùng sửa một bản ghi: căn hộ, cư dân (sửa, chuyển đi), loại phí và đơn giá, phạm vi kỳ có số phiên bản. Thao tác sửa gửi kèm phiên bản đã đọc; lệch thì server trả 409 `STALE_DATA`, giao diện giữ nội dung đang nhập và mời tải lại. Chốt ngày 20/12/2026 | E-05 (căn hộ, loại phí, đơn giá, phạm vi kỳ) [#150](https://github.com/chantrangcong0-boop/SE_Project/pull/150). E-06 (cư dân, chuyển đi) **chưa làm** |
 
 ## 4. Thay đổi cần biết khi nâng cấp từ v1
 
-**CSDL:** chạy thêm hai migration sau 13, đều chạy lại an toàn:
+**CSDL:** chạy thêm ba migration sau 13, đều chạy lại an toàn:
 - `database/15_v2_resident_event_detail.sql` nới cột `resident_events.detail` lên 500 ký tự (B-01).
 - `database/16_v2_vehicle_plate_key.sql` thêm khóa biển chuẩn hóa và chỉ mục duy nhất cho xe đang gửi (B-07). Nếu dữ liệu cũ có hai xe đang gửi cùng khóa, migration dừng ở bước tạo chỉ mục và không sửa dữ liệu. Xử lý các hồ sơ trùng rồi chạy lại.
-- `scripts/start-local.ps1` và `scripts/provision-docker-demo.sh` đã tự chạy hai file này. Hướng dẫn cài thủ công ở mục 5 của `README.md`, bảng thứ tự trong `agent.team/rules/database.md` và `docs/CI_CD.md` đã có file 15 và 16.
+- `database/17_v2_row_version.sql` thêm cột `version INT NOT NULL DEFAULT 0` vào `apartments`, `residents`, `fee_types` và `billing_periods` (E-05, QĐ-V2-07). Chạy file này **trước** khi cập nhật ứng dụng, vì bản mới đọc cột `version`.
+- `scripts/start-local.ps1` và `scripts/provision-docker-demo.sh` đã tự chạy ba file này. Hướng dẫn cài thủ công ở mục 5 của `README.md`, bảng thứ tự trong `agent.team/rules/database.md` và `docs/CI_CD.md` đã có file 15, 16 và 17.
 
 **Docker demo và test:** tài khoản MySQL của ứng dụng trong Docker demo không còn quyền `DELETE` trên `residents`, chỉ áp dụng khi tạo DB mới (C-16). Smoke Sprint 1 chỉ nhận `AN_CU_API_URL` là địa chỉ loopback (C-18). Nạp lại seed 11 không gán lại chủ hộ đã bỏ; seed 14 bổ sung sự kiện tạm vắng mẫu của A102 (E-30).
 
 **API thay đổi:**
+- Các thao tác sửa bắt buộc gửi `version` đã đọc: `PATCH` căn hộ, `PATCH` loại phí, thêm hoặc sửa đơn giá (gửi `version` của loại phí) và `PATCH` phạm vi kỳ. Thiếu hoặc sai kiểu trả 400 tại trường `version`. Người khác đã lưu trước thì trả 409 `STALE_DATA`. `GET` căn hộ, loại phí và kỳ trả thêm `version`; lưu đơn giá trả `feeVersion` (E-05). Cư dân làm ở E-06.
 - `GET` cư dân trả `idNumber` chỉ gồm 4 số cuối (B-04).
 - `PATCH` cư dân bỏ trường `idNumber` thì giữ nguyên số đã lưu (B-04, B-09).
 - `GET /api/v1/statistics/overview` bỏ các trường số `due`, `paid`, `total`; chỉ còn `dueVndExact`, `paidVndExact`, `totalVndExact` (D-03).
@@ -153,6 +155,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | C-15 | P2 | Sửa phạm vi kỳ đã đóng nhận `PERIOD_CLOSED` thì form chặn gửi lại và mời tải lại; tài liệu Sprint 2 ghi đúng mã 409 | Form không xử lý `PERIOD_CLOSED`, tài liệu ghi kỳ đã đóng trả `PERIOD_SCOPE_LOCKED` (V3-05) | [#132](https://github.com/chantrangcong0-boop/SE_Project/pull/132) | Chấn |
 | D-12 | P3 | Nút "Tải lại" làm mới cả trạng thái kỳ và bỏ bản tính cũ | Chỉ tải lại danh sách khoản, trạng thái kỳ trên màn hình có thể đã cũ (V7-05) | [#100](https://github.com/chantrangcong0-boop/SE_Project/pull/100) | Tiến Nam |
 | E-01 | P0 | Enter trong ô tìm căn không gửi form kỳ thu. Chỉ xóa chỉ số khi số phải xóa khớp số người dùng đã xác nhận | Tìm căn có thể vô tình lưu phạm vi và làm mất chỉ số (CX-5-02) | [#112](https://github.com/chantrangcong0-boop/SE_Project/pull/112) | Công Minh |
+| E-05 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho diện tích căn hộ, loại phí, đơn giá và phạm vi kỳ (migration 17). Lệch phiên bản trả 409 `STALE_DATA`; form giữ nội dung đang nhập và có nút "Tải lại dữ liệu mới". Thêm hoặc sửa đơn giá dùng phiên bản của loại phí | Tab mở từ trước ghi đè đơn giá vừa lưu (CX-5-01) và diện tích vừa sửa, kể cả khi không đổi gì (CX-11-01). Đơn giá thêm sau khi tab khác đổi cách tính bị lưu sai đơn vị (CX-12-01) | [#150](https://github.com/chantrangcong0-boop/SE_Project/pull/150) | Hiển |
 | E-10 | P1 | Tải lại danh sách phí áp dụng chưa phát hành khi mở hộp thoại đóng kỳ. Nếu danh sách đổi, yêu cầu BQL xem lại và xác nhận | Hộp thoại dùng dữ liệu từ lần tải danh sách kỳ và có thể cảnh báo sai loại phí (CX-5-03) | [#147](https://github.com/chantrangcong0-boop/SE_Project/pull/147) | Công Minh |
 | E-11 | P1 | Báo rõ chỉ số chưa lưu và chặn phát hành khi còn bản sửa | Thông báo lưu từ lượt trước còn hiển thị và có thể phát hành theo chỉ số cũ (CX-2-01) | [#114](https://github.com/chantrangcong0-boop/SE_Project/pull/114) | Công Minh |
 
@@ -237,7 +240,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | Mã | Mức | Nội dung | Lỗi gốc | Người làm |
 |---|---|---|---|---|
 | E-04 | P1 | Phần số của biển xe phải có chữ số | CX-7-03 | Dương |
-| E-05 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho căn hộ, phí và đơn giá, phạm vi kỳ (migration `17_`) | CX-5-01, CX-11-01, CX-12-01 | Hiển |
 | E-06 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho cư dân và chuyển đi | CX-1-01, CX-7-04 | Thái Minh |
 | E-12 | P2 | Chi tiết quỹ lấy tổng cùng lúc với danh sách | CX-3-01 | Huy |
 | E-17 | P2 | Kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 | Dương |
@@ -246,7 +248,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-29 | P3 | Màn xác nhận tài khoản ở 375 px không che tên | CX-10-02 | Huy |
 
 **Giới hạn đã biết:**
-- **Hai người cùng sửa một bản ghi thì người lưu sau thắng.** Server chưa kiểm phiên bản dữ liệu ở các thao tác sửa. QĐ-V2-07 đã chốt cách xử lý, E-05 và E-06 đang làm. Tài khoản, chỉ số điện nước và đóng kỳ chưa nằm trong phạm vi này.
+- **Sửa cư dân và chuyển đi: người lưu sau vẫn thắng.** Căn hộ, loại phí, đơn giá và phạm vi kỳ đã kiểm phiên bản (E-05). Cư dân đang chờ E-06. Tài khoản, chỉ số điện nước và đóng kỳ không nằm trong phạm vi QĐ-V2-07.
 - **Kiểm thử tự động vẫn đang chạy.** Phát hiện mới sau ngày 20/12/2026 sẽ được xếp mức và giao thêm việc.
 - **Một số bộ kiểm không chạy trong CI.** CI chưa chạy smoke `payments-db`, `ht3-db`, test trình duyệt báo cáo `sprint3-report-browser.mjs`, test đổi mật khẩu `ht306-password-browser.mjs` và `tests/db/verify-ht3-resident-seeds.sh`. Cần chạy tay khi sửa phần liên quan.
 

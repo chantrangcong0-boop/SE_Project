@@ -58,7 +58,7 @@ class PermissionMatrixTest {
 
     @BeforeAll
     void migrateIsolatedH2() {
-        new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")),
+        new ResourceDatabasePopulator(new FileSystemResource(Path.of("..", "database", "05_sprint2_receivables.sql")), new ClassPathResource("h2/v2-row-version.sql"),
                 new FileSystemResource(Path.of("..", "database", "12_ht3_bluemoon_tables.sql")),
                 new ClassPathResource("h2/ht3-billing-alter.sql"),
                 new ClassPathResource("h2/v2-vehicle-plate-key.sql"))
@@ -145,14 +145,14 @@ class PermissionMatrixTest {
             new Route("APARTMENT-DETAIL", "GET", "/api/v1/apartments/101", null, 200, 200),
             new Route("RESIDENT-LIST", "GET", "/api/v1/apartments/101/residents", null, 200, 200),
             new Route("APARTMENT-CREATE", "POST", "/api/v1/apartments", "{\"code\":\"A999\",\"areaM2\":50}", 201, 403),
-            new Route("APARTMENT-UPDATE", "PATCH", "/api/v1/apartments/101", "{\"areaM2\":72}", 200, 403),
+            new Route("APARTMENT-UPDATE", "PATCH", "/api/v1/apartments/101", "{\"areaM2\":72,\"version\":0}", 200, 403),
             new Route("APARTMENT-DELETE", "DELETE", "/api/v1/apartments/102", null, 204, 403),
             new Route("FEE-LIST", "GET", "/api/v1/billing/fees", null, 200, 200),
             new Route("FEE-CREATE", "POST", "/api/v1/billing/fees", "{\"code\":\"MATRIX-FIXED\",\"name\":\"Fixed\",\"calculationMethod\":\"fixed\",\"active\":true}", 201, 403),
-            new Route("FEE-UPDATE", "PATCH", "/api/v1/billing/fees/1", "{\"code\":\"DEMO-AREA\",\"name\":\"Updated\",\"calculationMethod\":\"per_m2\",\"active\":true}", 200, 403),
+            new Route("FEE-UPDATE", "PATCH", "/api/v1/billing/fees/1", "{\"code\":\"DEMO-AREA\",\"name\":\"Updated\",\"calculationMethod\":\"per_m2\",\"active\":true,\"version\":0}", 200, 403),
             new Route("RATE-LIST", "GET", "/api/v1/billing/fees/1/rates", null, 200, 200),
-            new Route("RATE-CREATE", "POST", "/api/v1/billing/fees/1/rates", "{\"unitPriceVnd\":5000,\"effectiveFrom\":\"1900-01-01\",\"effectiveTo\":\"1901-01-01\"}", 201, 403),
-            new Route("RATE-UPDATE", "PATCH", "/api/v1/billing/fees/1/rates/1", "{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2000-01-01\",\"effectiveTo\":null}", 200, 403),
+            new Route("RATE-CREATE", "POST", "/api/v1/billing/fees/1/rates", "{\"unitPriceVnd\":5000,\"effectiveFrom\":\"1900-01-01\",\"effectiveTo\":\"1901-01-01\",\"version\":0}", 201, 403),
+            new Route("RATE-UPDATE", "PATCH", "/api/v1/billing/fees/1/rates/1", "{\"unitPriceVnd\":7000,\"effectiveFrom\":\"2000-01-01\",\"effectiveTo\":null,\"version\":0}", 200, 403),
             new Route("PERIOD-LIST", "GET", "/api/v1/billing/periods", null, 200, 200),
             new Route("PERIOD-DETAIL", "GET", "/api/v1/billing/periods/2", null, 200, 200),
             new Route("PERIOD-CREATE", "POST", "/api/v1/billing/periods", "{\"periodCode\":\"2027-02\",\"startsOn\":\"2027-02-01\",\"endsBefore\":\"2027-03-01\",\"fees\":[{\"feeTypeId\":1,\"apartmentIds\":[101]}]}", 201, 403),
@@ -281,6 +281,7 @@ class PermissionMatrixTest {
             String period = mvc.perform(get("/api/v1/billing/periods/2").header("Authorization", bearer(1)))
                     .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
             body = mapper.writeValueAsString(Map.of("scopeVersion", mapper.readTree(period).get("scopeVersion").asText(),
+                    "version", mapper.readTree(period).get("version").asInt(),
                     "fees", List.of(Map.of("feeTypeId", 1, "apartmentIds", List.of(101)))));
         }
         Map<String, List<Map<String, Object>>> before = snapshot();

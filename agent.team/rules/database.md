@@ -25,8 +25,9 @@ configuration and the data designs of
 | `14_seed_ht3_bluemoon_demo.sql` | optional seed | After 11 and 13 on an isolated demo DB; provisions sample data with the demo BQL and Accountant accounts present |
 | `15_v2_resident_event_detail.sql` | migration | After 12 (and 13 on MySQL); v2 B-01 widens `resident_events.detail` to 500 characters; re-runnable |
 | `16_v2_vehicle_plate_key.sql` | migration | After 13; v2 B-07 adds generated canonical plate keys and active-plate uniqueness; re-runnable after resolving any reported active collision |
+| `17_v2_row_version.sql` | migration | After 16; v2 E-05 (QĐ-V2-07) adds `version INT NOT NULL DEFAULT 0` to apartments, residents, fee_types and billing_periods; re-runnable; apply before deploying the app that reads it |
 
-The schema order on MySQL 8.4 is 01 → 05 → 07 → 08 → 10 → 12 → 13 → 15 → 16. Apply only missing
+The schema order on MySQL 8.4 is 01 → 05 → 07 → 08 → 10 → 12 → 13 → 15 → 16 → 17. Apply only missing
 migrations on an existing database. Provision accounts separately. Seed 02 creates
 the `BQL` and `ACCOUNTANT` role rows referenced by `app_users.role_code`.
 Create both roles first if the environment skips demo seeds.

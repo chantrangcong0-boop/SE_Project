@@ -5,7 +5,7 @@ import { ApiError, createAuthClient } from './auth.js'
 import { createAuthSession } from '../auth/authSession.js'
 import { errorPresentation } from './errorPresentation.js'
 
-const apartment = { id: 101, code: 'A101', areaM2: 70 }
+const apartment = { id: 101, code: 'A101', areaM2: 70, version: 0 }
 const resident = {
   id: 1001,
   apartmentId: 101,
@@ -26,15 +26,15 @@ test('apartment writes use the authenticated transport and the correct method an
   const calls = []
   const adapter = createApartmentApiAdapter(async (path, options) => {
     calls.push([path, options.method, options.body && JSON.parse(options.body), options.headers])
-    return { ...apartment, areaM2: 71.25 }
+    return { ...apartment, areaM2: 71.25, version: 1 }
   })
   assert.equal((await adapter.createApartment({ code: 'A101', areaM2: 71.25 })).id, 101)
-  assert.equal((await adapter.updateApartment(101, { areaM2: 71.25 })).areaM2, 71.25)
+  assert.equal((await adapter.updateApartment(101, { areaM2: 71.25, version: 0 })).version, 1)
   await adapter.deleteApartment(101)
   const headers = { 'Content-Type': 'application/json' }
   assert.deepEqual(calls, [
     ['/api/v1/apartments', 'POST', { code: 'A101', areaM2: 71.25 }, headers],
-    ['/api/v1/apartments/101', 'PATCH', { areaM2: 71.25 }, headers],
+    ['/api/v1/apartments/101', 'PATCH', { areaM2: 71.25, version: 0 }, headers],
     ['/api/v1/apartments/101', 'DELETE', undefined, undefined],
   ])
 })
@@ -70,7 +70,7 @@ test('only apartment-specific 404 maps to null; A102 residents remain an empty a
   const adapter = createApartmentApiAdapter(async (path) => {
     if (path.includes('/999')) throw new ApiError(404, { code: 'APARTMENT_NOT_FOUND' })
     if (path.endsWith('/residents')) return []
-    return { id: 102, code: 'A102', areaM2: 62.5 }
+    return { id: 102, code: 'A102', areaM2: 62.5, version: 0 }
   })
   assert.equal(await adapter.getApartmentById(999), null)
   assert.equal((await adapter.getApartmentById(102)).code, 'A102')
@@ -81,7 +81,8 @@ test('only apartment-specific 404 maps to null; A102 residents remain an empty a
 })
 
 test('rejects malformed responses, wrong apartment and cross-apartment residents', async () => {
-  for (const body of [null, {}, { data: [apartment] }, [{ ...apartment, areaM2: '70' }]]) {
+  for (const body of [null, {}, { data: [apartment] }, [{ ...apartment, areaM2: '70' }], [{ ...apartment, version: undefined }], [{ ...apartment, version: -1 }],
+    [{ ...apartment, version: 1.5 }]]) {
     const adapter = createApartmentApiAdapter(async () => body)
     await assert.rejects(adapter.listApartments(), { code: 'INVALID_RESPONSE' })
   }

@@ -548,3 +548,4 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
   .report-printable .report-table { table-layout: fixed; font-size: 10px; }
   .report-printable .report-table :is(th, td) { padding: 3px; }
 }
+.stale-notice { margin: 0 0 var(--space-3); }

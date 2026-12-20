@@ -75,13 +75,13 @@ Phát hành khi còn lỗi này trả 409 `INVALID_RECEIVABLES` và không ghi k
 
 | Endpoint | Request mẫu và kiểm tra | Phản hồi chính |
 | --- | --- | --- |
-| `GET /fees` | Bearer | 200, mảng đối tượng có `id`, `code`, `name`, `calculationMethod`, `active` |
-| `POST /fees`, `PATCH /fees/{feeId}` | `{"code":"DEMO-AREA","name":"Phí quản lý mẫu","calculationMethod":"per_m2","active":true}` | 201/200, đối tượng đã lưu. Mã giữ nguyên khi sửa. Trùng mã hoặc đổi cách tính sau khi có giá trả 409. |
+| `GET /fees` | Bearer | 200, mảng đối tượng có `id`, `code`, `name`, `calculationMethod`, `active`, `version` |
+| `POST /fees`, `PATCH /fees/{feeId}` | `{"code":"DEMO-AREA","name":"Phí quản lý mẫu","calculationMethod":"per_m2","active":true}`. `PATCH` bắt buộc thêm `"version"` đọc từ GET. | 201/200, đối tượng đã lưu kèm `version`. Mã giữ nguyên khi sửa. Trùng mã hoặc đổi cách tính sau khi có giá trả 409. `version` cũ trả `409 STALE_DATA`. |
 | `GET /fees/{feeId}/rates` | Bearer | 200, mảng `id`, `feeTypeId`, `unitPriceVnd`, `effectiveFrom`, `effectiveTo` |
-| `POST /fees/{feeId}/rates`, `PATCH /fees/{feeId}/rates/{rateId}` | `{"unitPriceVnd":7000,"effectiveFrom":"2026-10-01","effectiveTo":null}`. Giá dương, số nguyên, tối đa 12 chữ số. Khoảng nửa mở, không chồng lấn. | 201/200. Khoảng chồng lấn trả 409. Đơn giá đã phát hành khóa giá và ngày bắt đầu. Ngày kết thúc mới phải sau ngày áp giá gần nhất, nếu không trả `409 RATE_ALREADY_USED`. |
-| `GET /periods`, `GET /periods/{periodId}` | Bearer | 200, mảng hoặc đối tượng kỳ kèm `scopeVersion`. Danh sách chưa có kỳ trả `[]`. |
+| `POST /fees/{feeId}/rates`, `PATCH /fees/{feeId}/rates/{rateId}` | `{"unitPriceVnd":7000,"effectiveFrom":"2026-10-01","effectiveTo":null,"version":0}`, với `version` là phiên bản **loại phí** đọc từ `GET /fees`. Giá dương, số nguyên, tối đa 12 chữ số. Khoảng nửa mở, không chồng lấn. | 201/200, đơn giá đã lưu kèm `feeVersion` (phiên bản mới của loại phí). Loại phí đã đổi sau khi mở form, kể cả đổi cách tính, trả `409 STALE_DATA`. Khoảng chồng lấn trả 409. Đơn giá đã phát hành khóa giá và ngày bắt đầu. Ngày kết thúc mới phải sau ngày áp giá gần nhất, nếu không trả `409 RATE_ALREADY_USED`. |
+| `GET /periods`, `GET /periods/{periodId}` | Bearer | 200, mảng hoặc đối tượng kỳ kèm `scopeVersion` và `version`. Danh sách chưa có kỳ trả `[]`. |
 | `POST /periods` | `{"periodCode":"2027-01","startsOn":"2027-01-01","endsBefore":"2027-02-01","fees":[{"feeTypeId":1,"apartmentIds":[101]}]}` | 201, kỳ `OPEN`. Kỳ phải khớp tháng được chọn. Mỗi phí đang hoạt động và có tập căn không rỗng. Tháng trùng trả 409. |
-| `PATCH /periods/{periodId}/scope` | BQL gửi `scopeVersion` nhận từ GET và toàn bộ `fees` theo định dạng tạo kỳ. | 200, kỳ với phạm vi đã cập nhật. Kỳ đã đóng trả `409 PERIOD_CLOSED`. Kỳ đang mở đã phát hành bất kỳ khoản nào trả `409 PERIOD_SCOPE_LOCKED`. Phạm vi vừa được người khác cập nhật trả `409 PERIOD_SCOPE_CHANGED`. |
+| `PATCH /periods/{periodId}/scope` | BQL gửi `scopeVersion` và `version` nhận từ GET cùng toàn bộ `fees` theo định dạng tạo kỳ. | 200, kỳ với phạm vi đã cập nhật và `version` mới (giữ nguyên nếu phạm vi không đổi). `version` cũ trả `409 STALE_DATA`. Kỳ đã đóng trả `409 PERIOD_CLOSED`. Kỳ đang mở đã phát hành bất kỳ khoản nào trả `409 PERIOD_SCOPE_LOCKED`. Phạm vi vừa được người khác cập nhật trả `409 PERIOD_SCOPE_CHANGED`. |
 
 Ví dụ một kỳ để UI nạp lựa chọn:
 
@@ -92,6 +92,8 @@ Ví dụ một kỳ để UI nạp lựa chọn:
   "startsOn": "2026-10-01",
   "endsBefore": "2026-11-01",
   "status": "OPEN",
+  "version": 0,
+  "scopeVersion": "6f1c2c1e-3b0a-3d41-9e55-2a7d0c8f4b10",
   "fees": [
     {
       "id": 1,
@@ -105,6 +107,10 @@ Ví dụ một kỳ để UI nạp lựa chọn:
   ]
 }
 ```
+
+<a id="s2-row-version"></a>
+
+**Kiểm phiên bản (v2 · E-05 · QĐ-V2-07).** Loại phí và kỳ thu có `version`, bắt đầu từ 0. Các thao tác sửa ở trên bắt buộc gửi `version`. Thiếu hoặc sai kiểu trả `400 VALIDATION_ERROR` với `field:"version"`. Server khóa bản ghi, so `version` rồi cập nhật bằng `version = version + 1`. Không khớp thì trả `409 STALE_DATA` với thông báo "Dữ liệu đã được người khác thay đổi. Vui lòng tải lại trước khi lưu." và không ghi gì. Lưu mà không đổi gì chỉ cần khớp `version` và không tăng nó. Thêm hoặc sửa đơn giá tăng `version` của loại phí, nên tab khác đang mở form đơn giá hay loại phí phải tải lại. Đóng kỳ, nhập chỉ số và tài khoản không dùng `version`. Cần chạy [migration 17](../../database/17_v2_row_version.sql).
 
 Lỗi dùng chung `code`, `message` và `field` khi có. Ví dụ `409 {"code":"RATE_OVERLAP","message":"Khoảng hiệu lực trùng với một đơn giá đã có.","field":"effectiveFrom"}`. Kế toán gọi ghi nhận 403 trước khi server xử lý body. [Kết quả HTTP và UI](integration.md#kết-quả)
 

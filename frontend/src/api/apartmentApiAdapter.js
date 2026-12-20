@@ -12,7 +12,8 @@ function apartmentDto(value) {
   if (!value || !Number.isSafeInteger(value.id) || value.id <= 0 ||
       typeof value.code !== 'string' || !value.code.trim() ||
       typeof value.areaM2 !== 'number' ||
-      !Number.isFinite(value.areaM2) || value.areaM2 <= 0) {
+      !Number.isFinite(value.areaM2) || value.areaM2 <= 0 ||
+      !Number.isSafeInteger(value.version) || value.version < 0) {
     throw invalidResponse()
   }
 
@@ -20,6 +21,7 @@ function apartmentDto(value) {
     id: value.id,
     code: value.code,
     areaM2: value.areaM2,
+    version: value.version,
   }
 }
 

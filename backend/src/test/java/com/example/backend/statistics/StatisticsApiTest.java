@@ -48,7 +48,7 @@ class StatisticsApiTest {
         Path database = Path.of("..", "database");
         String payments = Files.readString(database.resolve("08_sprint3_payments.sql"))
                 .replace(" COLLATE utf8mb4_0900_bin", "");
-        new ResourceDatabasePopulator(new FileSystemResource(database.resolve("05_sprint2_receivables.sql")),
+        new ResourceDatabasePopulator(new FileSystemResource(database.resolve("05_sprint2_receivables.sql")), new ClassPathResource("h2/v2-row-version.sql"),
                 new ByteArrayResource(payments.getBytes(StandardCharsets.UTF_8), "Sprint 3 DDL for H2"),
                 new FileSystemResource(database.resolve("12_ht3_bluemoon_tables.sql")),
                 new ClassPathResource("h2/ht3-billing-alter.sql")).execute(dataSource);
