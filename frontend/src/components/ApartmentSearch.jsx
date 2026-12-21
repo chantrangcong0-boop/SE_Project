@@ -1,6 +1,6 @@
 import { Icon } from './Icon.jsx'
 
-export function ApartmentSearch({ value, onChange, onSubmit, onClear, isLoading }) {
+export function ApartmentSearch({ value, onChange, onSubmit, onClear, isLoading, error }) {
   return (
     <form className="search-panel" onSubmit={onSubmit} role="search">
       <div className="search-controls">
@@ -12,10 +12,10 @@ export function ApartmentSearch({ value, onChange, onSubmit, onClear, isLoading 
               id="apartment-code"
               name="apartmentCode"
               type="search"
-              maxLength={32}
               autoComplete="off"
               placeholder="Nhập mã căn hộ"
-              aria-describedby="search-hint"
+              aria-describedby={`search-hint${error ? ' apartment-search-error' : ''}`}
+              aria-invalid={!!error}
               value={value}
               onChange={(event) => onChange(event.target.value)}
             />
@@ -37,6 +37,8 @@ export function ApartmentSearch({ value, onChange, onSubmit, onClear, isLoading 
           Xóa lọc
         </button>
       </div>
+
+      {error && <p className="field-error" id="apartment-search-error" role="alert">{error}</p>}
 
       <p className="search-hint" id="search-hint">
         Nhập toàn bộ hoặc một phần mã, ví dụ A10 để tìm A101 và A102.

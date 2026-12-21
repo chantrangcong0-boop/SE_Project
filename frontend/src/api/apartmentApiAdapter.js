@@ -133,7 +133,10 @@ export function createApartmentApiAdapter(request) {
         ? basePath + '?code=' + encodeURIComponent(normalizedCode)
         : basePath
 
-      return arrayDto(await request(path, options), apartmentDto)
+      const apartments = arrayDto(await request(path, options), apartmentDto)
+      return normalizedCode
+        ? apartments.filter((apartment) => normalizeApartmentCode(apartment.code) === normalizedCode)
+        : apartments
     },
 
     async getApartmentById(id, options = {}) {
