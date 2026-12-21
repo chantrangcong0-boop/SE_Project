@@ -60,7 +60,7 @@ function CampaignForm({ api, onSaved, onCancel, onOutcomeUnknown, refreshing }) 
     }}>
       <fieldset className="billing-grid" disabled={busy || refreshing}>
         <Field label="Mã đợt" name="code" error={error}>{(props) => <input {...props} required />}</Field>
-        <Field label="Tên đợt" name="name" error={error}>{(props) => <input {...props} required maxLength={120} />}</Field>
+        <Field label="Tên đợt" name="name" error={error}>{(props) => <input {...props} required />}</Field>
         <Field label="Bắt đầu" name="startsOn" error={error}>{(props) =>
           <input {...props} type="date" required defaultValue={today()} />}</Field>
         <Field label="Kết thúc (không bắt buộc)" name="endsOn" error={error}>{(props) => <input {...props} type="date" />}</Field>
