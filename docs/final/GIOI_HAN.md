@@ -14,8 +14,6 @@ Mã `E` và `F` là việc đã phân công. Mã `CX` trong ngoặc là phát hi
 | --- | --- | --- | --- |
 | E-18 | P2 | Tạo, tìm nhanh và lọc mã căn chuẩn hóa Unicode khác nhau | Mã có ký tự đặc biệt như `ß` tạo được qua API nhưng tìm lại không ra. Tìm nhanh `A10¹` lại mở A101. Mã thông thường không bị. |
 | E-19 | P2 | Form xe lấy ngày lúc vẽ màn hình, dùng chung lỗi và trạng thái giữa hai form | Mở form qua nửa đêm thì ngày mới bị chặn. Thôi gửi một xe làm mất bản nháp đăng ký xe khác. Tải lỗi vẫn hiện "0 đang gửi". |
-| F-03 (CX-1-03) | P2 | Khai báo chưa bắt đầu bị kết thúc do cư dân chuyển đi | Ngày kết thúc ở bảng khai báo lệch với lịch sử biến động. |
-| F-03 (CX-22-01) | P2 | Khai báo tạm trú/tạm vắng có ngày bắt đầu trùng ngày kết thúc | Được nhận hay bị từ chối tùy thứ tự nhập. |
 
 Tình trạng từng việc của bản 2.0 ở [CHANGELOG mục 6](../../CHANGELOG.md#6-chưa-làm-và-giới-hạn-đã-biết).
 

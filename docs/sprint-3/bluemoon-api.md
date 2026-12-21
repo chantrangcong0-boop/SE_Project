@@ -8,11 +8,11 @@
 | --- | --- | --- |
 | `POST /api/v1/apartments/{id}/residents` | BQL | Thêm các trường không bắt buộc `gender`, `dateOfBirth`, `idNumber` (12 chữ số hoặc `null`; chuỗi rỗng/chỉ khoảng trắng trả 400), `relationship`, `movedInOn`. |
 | `PATCH /api/v1/residents/{id}` | BQL | Bắt buộc gửi kèm `version` đã đọc (QĐ-V2-07 · E-06). Sửa được `fullName`, `phone`, `isHead`, `gender`, `dateOfBirth`, `idNumber` (bỏ qua trường để giữ nguyên CCCD cũ, gửi 12 chữ số để đổi, chỉ gửi `null` mới xóa; chuỗi rỗng hoặc chỉ có khoảng trắng trả 400), `relationship`. Lệch `version` trả `409 STALE_DATA`; lưu không đổi gì không tăng `version`. |
-| `POST /api/v1/residents/{id}/move-out` | BQL | `{ movedOutOn, version }` → 200. Bắt buộc gửi `version` đã đọc (QĐ-V2-07 · E-06); lệch `version` trả `409 STALE_DATA`. Thành công tự kết thúc các khai báo đang mở và tăng `version`. |
+| `POST /api/v1/residents/{id}/move-out` | BQL | `{ movedOutOn, version }` → 200. Bắt buộc gửi `version` đã đọc (QĐ-V2-07 · E-06); lệch `version` trả `409 STALE_DATA`. Thành công tự kết thúc các khai báo đang mở và tăng `version`. Với khai báo chưa tới ngày bắt đầu (QĐ-V2-08 · F-03), lưu `endsOn = startsOn` và ghi sự kiện `REGISTRATION_ENDED` ngày `movedOutOn` với nội dung `"Hủy tạm trú/tạm vắng dự kiến từ DD/MM/YYYY"`. |
 | `GET /api/v1/apartments/{id}/residents` | Cả hai | Mỗi cư dân trả thêm 5 trường nhân khẩu (null khi chưa khai) và `version` (số nguyên không âm). Riêng `idNumber` trong mọi phản hồi `ResidentDto` chỉ trả **4 số cuối** (hoặc `null`) theo QĐ-03 / QĐ-V2-03, không trả đủ 12 số. |
 | `GET /api/v1/apartments/{id}/resident-events` | Cả hai | Lịch sử biến động: `id, residentId, residentName, eventType, occurredOn, detail, recordedAt`. |
 | `GET /api/v1/apartments/{id}/registrations` | Cả hai | Danh sách tạm trú/tạm vắng của căn. |
-| `POST /api/v1/residents/{id}/registrations` | BQL | `{ kind, startsOn, endsOn?, address?, reason }` → 201. `kind` là `TEMP_RESIDENCE` hoặc `TEMP_ABSENCE`. |
+| `POST /api/v1/residents/{id}/registrations` | BQL | `{ kind, startsOn, endsOn?, address?, reason }` → 201. `kind` là `TEMP_RESIDENCE` hoặc `TEMP_ABSENCE`. Theo QĐ-V2-08 (F-03), `endsOn` nếu có phải **sau** `startsOn` (bằng hoặc trước trả `400 VALIDATION_ERROR` tại `field: "endsOn"`; khai báo một ngày chọn `endsOn` là ngày hôm sau). |
 | `POST /api/v1/registrations/{id}/end` | BQL | `{ endedOn }` → 200. |
 
 Mã lỗi: 400 sai dữ liệu (thiếu hoặc sai kiểu `version` trả `field: "version"`); 404 `RESIDENT_NOT_FOUND`, `REGISTRATION_NOT_FOUND`; 409 `STALE_DATA`, `ID_NUMBER_EXISTS`, `RESIDENT_ALREADY_MOVED_OUT`, `REGISTRATION_OVERLAP`, `REGISTRATION_ALREADY_ENDED`.
