@@ -7,6 +7,15 @@ Dự án An Cư là hệ thống hỗ trợ quản lý chung cư.
 
 Trong Sprint 1, nhóm xây dựng cấu trúc dự án, thiết lập cơ sở dữ liệu và kết nối Frontend - Backend - Database.
 
+### Tài khoản test trên bản demo online
+
+Đăng nhập để thử hai vai trò trên dữ liệu demo dùng chung. [Mở An Cư](https://ancu.vercel.app)
+
+| Tài khoản | Mật khẩu | Vai trò |
+| --- | --- | --- |
+| `bql` | `123456` | Ban quản lý (`BQL`) |
+| `ketoan` | `123456` | Kế toán (`ACCOUNTANT`) |
+
 ## 2. Công nghệ sử dụng
 
 - Frontend: React + Vite
