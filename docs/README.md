@@ -12,7 +12,6 @@ An Cư là hệ thống web quản lý một chung cư, dùng cho hai vai trò: 
 | Đã kiểm thử những gì, kết quả ra sao? | [Kiểm thử](final/KIEM_THU.md) |
 | Phần nào chưa làm hoặc còn lỗi? | [Giới hạn đã biết](final/GIOI_HAN.md) |
 | Người dùng thao tác thế nào? | [Hướng dẫn sử dụng](final/huong-dan-su-dung.md) |
-| Mời người ngoài nhóm đánh giá thế nào? | [Hướng dẫn đánh giá](danh-gia/README.md) |
 | Chạy trên máy mình thế nào? | [Chạy local](van-hanh/chay-local.md) |
 | CI và triển khai hoạt động thế nào? | [CI/CD](van-hanh/ci-cd.md) · [Bản online](van-hanh/trien-khai-online.md) |
 | Vì sao chọn quy tắc nghiệp vụ này? | [Decision Log](sprint-3/decision-log.md) · [Quyết định của bản 2.0](../CHANGELOG.md#3-quyết-định-nghiệp-vụ-mới) |
