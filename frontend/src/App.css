@@ -209,6 +209,9 @@ h1 { margin: 0; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.25; letter-s
 .billing-detail dd { margin: 0; }
 /* Codes may differ only in repeated spaces or in their last characters: show every one of them. */
 .billing-detail .billing-code { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A long user name or note on a receipt wraps instead of running off the paper. */
+.receipt-dialog .billing-detail { grid-template-columns: auto minmax(0, 1fr); }
+.receipt-dialog .billing-detail dd { overflow-wrap: anywhere; }
 .billing-status { white-space: nowrap; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--primary-soft); color: var(--primary); }
 .billing-list { margin: 0; padding-left: 17px; }
 .billing-scope, .billing-targets { min-width: 0; margin: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); }
