@@ -81,6 +81,36 @@ test('a late password change response cannot sign out a newer session of the sam
   assert.deepEqual(client.currentUser(), user)
 })
 
+for (const expiresFirst of [false, true]) {
+  test(`self password reset keeps its confirmation when concurrent expiry is ${expiresFirst}`, async () => {
+    const client = createAuthClient(async path => path.endsWith('/login') ? loginResponse() : response({}, 401))
+    const session = createAuthSession(client)
+    await session.login(user.username, 'test-only-password')
+    const atSubmit = session.getSnapshot()
+    if (expiresFirst) await assert.rejects(session.request('/api/v1/users'), { status: 401 })
+    const notice = 'Đã đặt lại mật khẩu và thu hồi các phiên cũ. Vui lòng đăng nhập lại bằng mật khẩu mới.'
+    session.passwordChanged(atSubmit, notice)
+    assert.equal(client.currentUser(), null)
+    assert.equal(session.getSnapshot().status, 'anonymous')
+    assert.equal(session.getSnapshot().notice, notice)
+  })
+}
+
+test('a late self-reset confirmation cannot replace a newer login or explicit logout', async () => {
+  const session = createAuthSession(createAuthClient(async () => loginResponse()))
+  await session.login(user.username, 'test-only-password')
+  const previous = session.getSnapshot()
+  await session.login(user.username, 'test-only-password')
+  const newer = session.getSnapshot()
+  const notice = 'Đã đặt lại mật khẩu. Vui lòng đăng nhập lại.'
+  session.passwordChanged(previous, notice)
+  assert.equal(session.getSnapshot(), newer)
+  await session.logout()
+  const signedOut = session.getSnapshot()
+  session.passwordChanged(newer, notice)
+  assert.equal(session.getSnapshot(), signedOut)
+})
+
 test('TTL expiry returns UI to login and blocks further transport calls', async () => {
   let now = 0
   let calls = 0

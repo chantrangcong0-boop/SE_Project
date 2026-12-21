@@ -50,6 +50,14 @@ Ví dụ tạo, dùng mật khẩu riêng thực tế thay placeholder, không �
 5. Gửi lại đúng active hiện tại trả 200 và không làm mất phiên chỉ vì PATCH lặp không thay trạng thái.
 6. Khóa hàng tài khoản khi đổi active/password, tăng phiên bản tối thiểu một microsecond để hai thay đổi sát nhau không phục hồi phiên cũ. Nếu transaction thất bại thì không thu hồi session do thao tác thất bại đó.
 
+Khi BQL đặt lại mật khẩu chính mình thành công ở trang Tài khoản, giao diện xóa phiên
+cũ trên trình duyệt, về màn đăng nhập và báo đã đặt lại mật khẩu, yêu cầu dùng mật khẩu
+mới. Không tải lại danh sách tài khoản bằng phiên vừa bị thu hồi. Thông báo vẫn được
+giữ khi chuyển trang trước phản hồi hoặc một yêu cầu khác nhận 401 trước đó; phản hồi
+cũ không ghi đè một phiên đăng nhập mới hay thông báo đăng xuất chủ động. Đặt lại mật
+khẩu cho người khác vẫn giữ phiên BQL và tải lại danh sách như trước. Lỗi hoặc kết quả
+chưa rõ không được coi là đặt lại thành công.
+
 ## Lỗi
 
 Giữ cấu trúc chung `code`, `message` và `field` khi có.
@@ -64,6 +72,13 @@ Giữ cấu trúc chung `code`, `message` và `field` khi có.
 | 409 | `SELF_LOCK_FORBIDDEN` | BQL tự khóa chính mình. |
 
 Không trả thành công giả khi mạng lỗi. Client chỉ gửi một thao tác ghi tại một thời điểm, giữ lỗi 401/403/409, tải lại danh sách sau thành công; không tự gửi lại thao tác tạo chỉ do chưa nhận được phản hồi.
+
+Khi tạo tài khoản gặp lỗi mạng, phản hồi 5xx hoặc phản hồi thành công sai DTO, giao
+diện giữ bản nháp, báo kết quả chưa rõ và tải lại danh sách để kiểm tra. Không coi tài
+khoản tìm thấy trong lần đọc là xác nhận yêu cầu tạo đã thành công. Trong lúc tải hoặc
+khi lần đọc này lỗi, các ô nhập và nút lưu tạm khóa; nút Thử lại chỉ gửi GET. Sau khi
+đọc thành công, người dùng có thể kiểm tra rồi chủ động thử tạo lại. Lỗi 4xx giữ cách
+hiển thị hiện có. Hủy biểu mẫu vẫn được phép khi không còn thao tác ghi đang chạy.
 
 ## Phối hợp SecurityConfig và DB
 

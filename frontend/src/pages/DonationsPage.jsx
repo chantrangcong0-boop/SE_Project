@@ -4,50 +4,62 @@ import { ApiError } from '../api/auth.js'
 import { billingRoutes, useBillingData } from '../api/billingApi.js'
 import { BillingNotice, Field } from '../components/BillingFields.jsx'
 import { dateLabel, money, vietnamTime } from '../components/billingPresentation.js'
+import './DonationsPage.css'
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
 
-function useLoad(load, key) {
+function useLoad(load, key, onLoaded) {
   const [state, setState] = useState({ loading: true, data: null, error: null })
   const [revision, setRevision] = useState(0)
   const loader = useRef(load)
+  const onLoad = useRef(onLoaded)
   const request = useRef(null)
-  useEffect(() => { loader.current = load })
+  useEffect(() => { loader.current = load; onLoad.current = onLoaded })
   useEffect(() => {
     const controller = new AbortController()
     request.current = controller
     loader.current(controller.signal).then((data) => {
-      if (!controller.signal.aborted) setState({ loading: false, data, error: null })
+      if (!controller.signal.aborted) {
+        setState({ loading: false, data, error: null })
+        onLoad.current?.(data)
+      }
     }, (error) => {
       if (!controller.signal.aborted) setState((previous) => ({ loading: false, data: previous.data, error }))
     })
     return () => controller.abort()
   }, [key, revision])
-  return { ...state, reload: () => {
+  return { ...state, updateData: (update) => setState((previous) => ({ ...previous, data: update(previous.data) })), reload: () => {
     request.current?.abort()
     setState((previous) => ({ ...previous, loading: true, error: null }))
     setRevision((value) => value + 1)
   } }
 }
 
-function CampaignForm({ api, onSaved, onCancel }) {
+function CampaignForm({ api, onSaved, onCancel, onOutcomeUnknown, refreshing }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [notice, setNotice] = useState('')
   return (
     <form className="billing-form" aria-label="Tạo đợt đóng góp" onSubmit={async (event) => {
       event.preventDefault()
+      if (busy || refreshing) return
       setBusy(true)
       setError(null)
+      setNotice('')
       try {
         onSaved(await api.createCampaign(Object.fromEntries(new FormData(event.currentTarget))))
       } catch (failure) {
         setError(failure)
+        if (isDonationOutcomeUnknown(failure)) {
+          setNotice('Chưa rõ đợt đã được tạo hay chưa. Hãy kiểm tra danh sách bên dưới trước khi gửi lại.')
+          onOutcomeUnknown()
+        }
       } finally {
         setBusy(false)
       }
     }}>
-      <fieldset className="billing-grid" disabled={busy}>
-        <Field label="Mã đợt" name="code" error={error}>{(props) => <input {...props} required maxLength={32} />}</Field>
+      <fieldset className="billing-grid" disabled={busy || refreshing}>
+        <Field label="Mã đợt" name="code" error={error}>{(props) => <input {...props} required />}</Field>
         <Field label="Tên đợt" name="name" error={error}>{(props) => <input {...props} required maxLength={120} />}</Field>
         <Field label="Bắt đầu" name="startsOn" error={error}>{(props) =>
           <input {...props} type="date" required defaultValue={today()} />}</Field>
@@ -55,8 +67,9 @@ function CampaignForm({ api, onSaved, onCancel }) {
         <Field label="Mô tả" name="description" error={error}>{(props) => <input {...props} maxLength={1000} />}</Field>
       </fieldset>
       {error && <BillingNotice error={error} />}
+      {notice && <BillingNotice>{notice}</BillingNotice>}
       <div className="billing-actions">
-        <button className="button button--primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Tạo đợt'}</button>
+        <button className="button button--primary" disabled={busy || refreshing}>{busy ? 'Đang lưu…' : 'Tạo đợt'}</button>
         <button className="button button--secondary" type="button" disabled={busy} onClick={onCancel}>Hủy</button>
       </div>
     </form>
@@ -127,21 +140,23 @@ function DonationForm({ api, campaignId, onSaved, disabled }) {
   )
 }
 
-function CampaignDetail({ api, campaign, role, onChanged }) {
+function CampaignDetail({ api, campaign, role, onChanged, onLoaded }) {
   const detail = useLoad(async (signal) => {
     const [campaigns, donations] = await Promise.all([api.campaigns(signal), api.donations(campaign.id, signal)])
     const current = campaigns.find((row) => row.id === campaign.id)
     if (!current) throw new ApiError(404, { code: 'CAMPAIGN_NOT_FOUND', message: 'Không tìm thấy đợt đóng góp.' })
-    return { campaign: current, donations }
-  }, campaign.id)
+    // Use the same donation rows for the detail summary and its row in the campaign list.
+    const summary = { ...current, donationCount: donations.length,
+      apartmentCount: new Set(donations.map((row) => row.apartmentId)).size,
+      totalVndExact: donations.reduce((sum, row) => sum + BigInt(row.amountVndExact), 0n).toString() }
+    return { campaign: summary, donations }
+  }, campaign.id, (data) => onLoaded(data.campaign))
   const [error, setError] = useState(null)
   const [closing, setClosing] = useState(false)
+  const [closeOutcomeUnknown, setCloseOutcomeUnknown] = useState(false)
   const current = detail.data?.campaign
   const rows = detail.data?.donations ?? []
   const ready = !!current && !detail.loading && !detail.error
-  // The summary describes exactly the rows displayed, even if another donation arrives between the two reads.
-  const total = rows.reduce((sum, row) => sum + BigInt(row.amountVndExact), 0n)
-  const apartmentCount = new Set(rows.map((row) => row.apartmentId)).size
   function refresh() {
     setError(null)
     detail.reload()
@@ -152,7 +167,7 @@ function CampaignDetail({ api, campaign, role, onChanged }) {
       <div className="card-header"><div>
         <h2 id="campaign-detail-title">{campaign.code} · {campaign.name}</h2>
         {ready && <p>{dateLabel(current.startsOn)} → {current.endsOn ? dateLabel(current.endsOn) : 'chưa định'} ·
-          {' '}{rows.length} khoản · {apartmentCount} căn · {money(total)}</p>}
+          {' '}{current.donationCount} khoản · {current.apartmentCount} căn · {money(current.totalVndExact)}</p>}
       </div>
       <div className="billing-actions">
       <button className="button button--secondary" type="button" disabled={detail.loading || closing}
@@ -163,17 +178,23 @@ function CampaignDetail({ api, campaign, role, onChanged }) {
           if (!window.confirm(`Kết thúc đợt ${campaign.code}? Sau đó không ghi nhận thêm được.`)) return
           setClosing(true)
           setError(null)
+          setCloseOutcomeUnknown(false)
           try {
             await api.closeCampaign(campaign.id)
             refresh()
           } catch (failure) {
             if (failure?.code === 'CAMPAIGN_CLOSED') refresh()
-            else setError(failure)
+            else if (isDonationOutcomeUnknown(failure)) {
+              setCloseOutcomeUnknown(true)
+              refresh()
+            } else setError(failure)
           } finally {
             setClosing(false)
           }
         }}>Kết thúc đợt</button>}</div></div>
       {error && <BillingNotice error={error} />}
+      {closeOutcomeUnknown && !(ready && current.status === 'CLOSED') &&
+        <BillingNotice>Chưa rõ kết quả yêu cầu kết thúc đợt. Hãy kiểm tra trạng thái mới trước khi thử lại.</BillingNotice>}
       {ready && current.status === 'CLOSED' &&
         <BillingNotice>Đợt đóng góp đã kết thúc, không thể ghi nhận thêm.</BillingNotice>}
       {role === 'ACCOUNTANT' && current?.status === 'OPEN' &&
@@ -198,7 +219,11 @@ export function DonationsPage({ role, api = donationApi }) {
   const campaigns = useLoad((signal) => api.campaigns(signal), api)
   const [creating, setCreating] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
-  const selected = campaigns.data?.find((row) => row.id === selectedId)
+  const [selectedSummary, setSelectedSummary] = useState(null)
+  // A separate list refresh may finish later. Keep the selected row on the displayed detail's summary.
+  const listedCampaigns = campaigns.data?.map((row) => row.id === selectedId && selectedSummary?.id === row.id
+    ? selectedSummary : row)
+  const selected = listedCampaigns?.find((row) => row.id === selectedId)
   return (
     <div className="page-container billing-page">
       <header className="page-heading"><div><h1>Quỹ đóng góp</h1>
@@ -207,18 +232,19 @@ export function DonationsPage({ role, api = donationApi }) {
         <div className="card-header"><h2>Danh sách đợt</h2>
           {role === 'BQL' && !creating && <button className="button button--primary" type="button"
             onClick={() => setCreating(true)}>Tạo đợt</button>}</div>
-        {creating && <CampaignForm api={api} onCancel={() => setCreating(false)} onSaved={(row) => {
+        {creating && <CampaignForm api={api} refreshing={campaigns.loading} onOutcomeUnknown={campaigns.reload}
+          onCancel={() => setCreating(false)} onSaved={(row) => {
           setCreating(false)
           setSelectedId(row.id)
           campaigns.reload()
         }} />}
         {campaigns.error ? <BillingNotice error={campaigns.error} onRetry={campaigns.reload} />
           : campaigns.loading ? <BillingNotice>Đang tải…</BillingNotice>
-          : campaigns.data.length === 0 ? <BillingNotice>Chưa có đợt đóng góp.</BillingNotice>
+          : listedCampaigns.length === 0 ? <BillingNotice>Chưa có đợt đóng góp.</BillingNotice>
           : <div className="table-scroll"><table className="data-table billing-table">
             <thead><tr><th scope="col">Mã</th><th scope="col">Tên</th><th scope="col">Trạng thái</th>
               <th scope="col">Đã thu</th><th scope="col">Thao tác</th></tr></thead>
-            <tbody>{campaigns.data.map((row) => <tr key={row.id}><th scope="row">{row.code}</th><td>{row.name}</td>
+            <tbody>{listedCampaigns.map((row) => <tr key={row.id}><th scope="row">{row.code}</th><td>{row.name}</td>
               <td><span className={`billing-status billing-status--${row.status === 'OPEN' ? 'active' : 'closed'}`}>
                 {row.status === 'OPEN' ? 'Đang mở' : 'Đã kết thúc'}</span></td>
               <td className="billing-money">{money(row.totalVndExact)}</td>
@@ -227,6 +253,10 @@ export function DonationsPage({ role, api = donationApi }) {
           </table></div>}
       </section>
       {selected && <CampaignDetail key={selected.id} api={api} campaign={selected} role={role}
+        onLoaded={(summary) => {
+          setSelectedSummary(summary)
+          campaigns.updateData((rows) => rows?.map((row) => row.id === summary.id ? summary : row))
+        }}
         onChanged={campaigns.reload} />}
     </div>
   )

@@ -61,6 +61,9 @@ Giao diện chỉ gửi các căn có chỉ số thay đổi. Những căn khôn
 nguyên chỉ số đã lưu.
 Giao diện yêu cầu lưu hoặc hoàn tác thay đổi chỉ số trước khi phát hành. Bản xem trước
 dùng chỉ số đã lưu. Xóa trống ô đã có số không xóa chỉ số đã lưu.
+
+| Phương thức, đường dẫn | Vai trò | Ghi chú |
+| --- | --- | --- |
 | `GET /api/v1/donations/campaigns` | Cả hai | `id, code, name, description, startsOn, endsOn, status, donationCount, apartmentCount, totalVndExact`. |
 | `POST /api/v1/donations/campaigns` | BQL | `{ code, name, description?, startsOn, endsOn? }` → 201. |
 | `POST /api/v1/donations/campaigns/{id}/close` | BQL | → 200, trạng thái `CLOSED`. |
@@ -76,6 +79,25 @@ danh sách đang hiển thị, cộng tiền bằng `BigInt`. Trong lúc tải h
 không cho ghi tiếp và giữ nội dung đang nhập. Đợt đã đóng ẩn form. Sau khi ghi thành
 công, nhận `DUPLICATE_REQUEST`, chưa rõ kết quả hoặc nhận `CAMPAIGN_CLOSED`, giao diện
 tải lại chi tiết. Server vẫn kiểm tra trạng thái khi ghi vì đợt có thể đóng sau lần đọc.
+
+Khi chi tiết tải thành công, dòng đợt tương ứng trong danh sách dùng cùng tổng tiền,
+số khoản, số căn và trạng thái với chi tiết. Một lần tải danh sách riêng hoàn tất sau
+đó vẫn giữ dòng đang chọn theo dữ liệu chi tiết đang hiển thị. Chỉ cập nhật sau khi
+cả trạng thái đợt và các khoản đóng góp đều đọc thành công. Phản hồi của chi tiết đã
+bị hủy khi chuyển đợt được bỏ qua.
+
+Khi tạo đợt gặp lỗi mạng hoặc phản hồi 5xx, giao diện giữ nội dung nhập và thông báo
+chưa rõ đợt đã được tạo hay chưa, đồng thời tải lại danh sách để người dùng kiểm tra.
+Trong lúc tải lại, nút tạo và các ô nhập tạm khóa. Tải danh sách lỗi thì có thể thử lại
+lần đọc. Giao diện không tự gửi lại yêu cầu tạo và không coi lần đọc danh sách là xác
+nhận tạo thành công. Lỗi 4xx vẫn hiển thị theo phản hồi của API.
+
+Khi kết thúc đợt gặp lỗi mạng hoặc phản hồi 5xx, giao diện báo kết quả yêu cầu chưa
+rõ và tải lại cả trạng thái đợt lẫn danh sách khoản đóng góp. Trong lúc tải hoặc khi
+đọc lỗi, không cho kết thúc tiếp; có thể thử lại lần đọc mà không gửi lại POST. Khi
+đọc được trạng thái `CLOSED`, danh sách và chi tiết cùng hiện đã kết thúc, ẩn nút kết
+thúc và thông báo chưa rõ kết quả. Nếu vẫn là `OPEN`, giữ cảnh báo để người dùng kiểm
+tra trước khi chủ động thử lại. Phản hồi lỗi không tự được coi là kết thúc thành công.
 
 ## Thống kê (HT3.15)
 
