@@ -181,6 +181,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-25 | P3 | Hủy phiếu với ID không dương trả 400 tại trường `paymentId` | ID như `0` hoặc `-1` bị trả 404 như một phiếu không tìm thấy (CX-1-08) | [#141](https://github.com/chantrangcong0-boop/SE_Project/pull/141) | Huấn |
 | E-26 | P2 | Hộp ghi thu và biên nhận giữ nguyên khoảng trắng trong mã căn và xuống dòng khi mã dài | Hai mã khác nhau ở số khoảng trắng hiện giống hệt nhau, mã dài tràn khỏi hộp (CX-4-03) | [#142](https://github.com/chantrangcong0-boop/SE_Project/pull/142) | Huấn |
 | E-27 | P2 | Khi mở đợt đóng góp, kiểm tra ngày bắt đầu và kết thúc theo dạng `YYYY-MM-DD` với năm từ 1000 đến 9999, trả 400 tại trường sai | Năm có dấu hoặc quá dài như `+10000` lọt qua bước đọc ngày và gây lỗi 500 khi ghi vào MySQL (CX-1-07) | [#120](https://github.com/chantrangcong0-boop/SE_Project/pull/120) | Huy |
+| — | P2 | Tạo đợt gặp lỗi mạng hoặc 5xx thì tải lại danh sách, giữ bản nháp và báo kết quả chưa rõ. Tạm khóa nút tạo trong lúc tải lại và chỉ thử lại lần đọc khi cần | Server có thể đã tạo đợt nhưng phản hồi bị mất, giao diện chỉ báo lỗi và danh sách vẫn thiếu đợt mới. Phát hiện bổ sung khi rà soát phần quỹ | [#158](https://github.com/chantrangcong0-boop/SE_Project/pull/158) | Huy |
 
 ### 5.6. Báo cáo, thống kê và bản in
 
