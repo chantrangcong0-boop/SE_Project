@@ -8,6 +8,7 @@ import {
   residentProfilePayload,
   residentReloadSummary,
   validateResidentDates,
+  validateResidentIdNumber,
 } from './residentProfileForm.js'
 
 const baseForm = {
@@ -145,4 +146,13 @@ test('E-06: tóm tắt sau khi tải lại phân biệt cư dân đang ở, đã
     available: true,
     message: 'Đã tải dữ liệu mới: Nguyễn Văn A · Không phải chủ hộ · Chưa có SĐT. Kiểm tra lại nội dung bạn nhập rồi xác nhận.',
   })
+})
+
+test('F-01: từ chối CCCD 13 số, chấp nhận 12 số có khoảng trắng hai đầu và giữ nguyên khi trống', () => {
+  assert.equal(validateResidentIdNumber('9001090000012'), 'Số CCCD gồm đúng 12 chữ số.')
+  assert.equal(validateResidentIdNumber('  9001090000012  '), 'Số CCCD gồm đúng 12 chữ số.')
+  assert.equal(validateResidentIdNumber('00109000008'), 'Số CCCD gồm đúng 12 chữ số.')
+  assert.equal(validateResidentIdNumber('  001090000088  '), '')
+  assert.equal(validateResidentIdNumber(''), '')
+  assert.equal(validateResidentIdNumber('   '), '')
 })
