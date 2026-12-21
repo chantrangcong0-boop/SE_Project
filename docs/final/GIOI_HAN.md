@@ -8,15 +8,17 @@ Nhóm chủ động không làm: cổng cho cư dân, thanh toán online, hoàn 
 
 ## Lỗi còn mở
 
-Mã `E` là việc đã phân công. Mã `CX` là phát hiện của đợt kiểm thử tự động ngày 20/12/2026 chưa có việc sửa. Các lỗi dưới đây được đối chiếu lại với code, đoạn gây lỗi vẫn còn.
+Mã `E` và `F` là việc đã phân công. Mã `CX` trong ngoặc là phát hiện gốc của đợt kiểm thử tự động. Các lỗi dưới đây được đối chiếu lại với code, đoạn gây lỗi vẫn còn.
 
 | Mã | Mức | Lỗi | Ảnh hưởng |
 | --- | --- | --- | --- |
+| F-01 (CX-4-02) | P1 | Ô CCCD cắt bớt chuỗi dán dài hơn 12 ký tự | Dán thừa một số thì số CCCD sai được lưu mà không báo. |
 | E-18 | P2 | Tạo, tìm nhanh và lọc mã căn chuẩn hóa Unicode khác nhau | Mã có ký tự đặc biệt như `ß` tạo được qua API nhưng tìm lại không ra. Tìm nhanh `A10¹` lại mở A101. Mã thông thường không bị. |
 | E-19 | P2 | Form xe lấy ngày lúc vẽ màn hình, dùng chung lỗi và trạng thái giữa hai form | Mở form qua nửa đêm thì ngày mới bị chặn. Thôi gửi một xe làm mất bản nháp đăng ký xe khác. Tải lỗi vẫn hiện "0 đang gửi". |
-| CX-21-01 | P2 | Phản hồi tạo căn đến muộn tự mở căn vừa tạo | Nếu đang sửa căn khác thì mất số đang nhập. Dữ liệu đã lưu không đổi. |
-| CX-22-01 | P2 | Khai báo tạm trú/tạm vắng có ngày bắt đầu trùng ngày kết thúc | Được nhận hay bị từ chối tùy thứ tự nhập. |
-| CX-22-02 | P2 | Kết thúc khai báo của một người đóng luôn form khai báo đang nhập | Mất bản nháp của người khác trong cùng căn. |
+| F-03 (CX-1-03) | P2 | Khai báo chưa bắt đầu bị kết thúc do cư dân chuyển đi | Ngày kết thúc ở bảng khai báo lệch với lịch sử biến động. |
+| F-06 (CX-21-01) | P2 | Phản hồi tạo căn đến muộn tự mở căn vừa tạo | Nếu đang sửa căn khác thì mất số đang nhập. Dữ liệu đã lưu không đổi. |
+| F-03 (CX-22-01) | P2 | Khai báo tạm trú/tạm vắng có ngày bắt đầu trùng ngày kết thúc | Được nhận hay bị từ chối tùy thứ tự nhập. |
+| F-07 (CX-22-02) | P2 | Kết thúc khai báo của một người đóng luôn form khai báo đang nhập | Mất bản nháp của người khác trong cùng căn. |
 
 Tình trạng từng việc của bản 2.0 ở [CHANGELOG mục 6](../../CHANGELOG.md#6-chưa-làm-và-giới-hạn-đã-biết).
 
