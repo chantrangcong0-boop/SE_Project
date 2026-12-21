@@ -163,6 +163,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-05 | P1 | Kiểm phiên bản theo QĐ-V2-07 cho diện tích căn hộ, loại phí, đơn giá và phạm vi kỳ (migration 17). Lệch phiên bản trả 409 `STALE_DATA`; form giữ nội dung đang nhập và có nút "Tải lại dữ liệu mới". Thêm hoặc sửa đơn giá dùng phiên bản của loại phí | Tab mở từ trước ghi đè đơn giá vừa lưu (CX-5-01) và diện tích vừa sửa, kể cả khi không đổi gì (CX-11-01). Đơn giá thêm sau khi tab khác đổi cách tính bị lưu sai đơn vị (CX-12-01) | [#150](https://github.com/chantrangcong0-boop/SE_Project/pull/150) | Hiển |
 | E-10 | P1 | Tải lại danh sách phí áp dụng chưa phát hành khi mở hộp thoại đóng kỳ. Nếu danh sách đổi, yêu cầu BQL xem lại và xác nhận | Hộp thoại dùng dữ liệu từ lần tải danh sách kỳ và có thể cảnh báo sai loại phí (CX-5-03) | [#147](https://github.com/chantrangcong0-boop/SE_Project/pull/147) | Công Minh |
 | E-11 | P1 | Báo rõ chỉ số chưa lưu và chặn phát hành khi còn bản sửa | Thông báo lưu từ lượt trước còn hiển thị và có thể phát hành theo chỉ số cũ (CX-2-01) | [#114](https://github.com/chantrangcong0-boop/SE_Project/pull/114) | Công Minh |
+| F-04 | P2 | Tải lại kỳ thu cập nhật bảng chỉ số và giữ chỉ số đang nhập dở | Phạm vi và bản xem trước có dữ liệu mới trong khi bảng chỉ số vẫn hiện dữ liệu cũ (CX-17-01) | — | Công Minh |
 
 ### 5.5. Ghi thu và quỹ đóng góp
 
