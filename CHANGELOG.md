@@ -178,8 +178,8 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-10 | P1 | Tải lại danh sách phí áp dụng chưa phát hành khi mở hộp thoại đóng kỳ. Nếu danh sách đổi, yêu cầu BQL xem lại và xác nhận | Hộp thoại dùng dữ liệu từ lần tải danh sách kỳ và có thể cảnh báo sai loại phí (CX-5-03) | [#147](https://github.com/chantrangcong0-boop/SE_Project/pull/147) | Công Minh |
 | E-11 | P1 | Báo rõ chỉ số chưa lưu và chặn phát hành khi còn bản sửa | Thông báo lưu từ lượt trước còn hiển thị và có thể phát hành theo chỉ số cũ (CX-2-01) | [#114](https://github.com/chantrangcong0-boop/SE_Project/pull/114) | Công Minh |
 | F-04 | P2 | Tải lại kỳ thu cập nhật bảng chỉ số và giữ chỉ số đang nhập dở | Phạm vi và bản xem trước có dữ liệu mới trong khi bảng chỉ số vẫn hiện dữ liệu cũ (CX-17-01) | [#169](https://github.com/chantrangcong0-boop/SE_Project/pull/169) | Công Minh |
-| F-16 | P2 | Form Sửa loại phí tải lại sau 409 thì ô chưa sửa lấy giá trị mới, ô đang sửa giữ nguyên | Ô chưa sửa vẫn giữ giá trị cũ và bị gửi đi, bật lại loại phí mà người khác vừa ngừng (phát hiện ở F-11 lần 2) | Chưa mở PR | Hiển |
-| F-17 | P2 | Form Sửa phạm vi kỳ tải lại sau 409 thì gộp thay đổi của hai bên theo từng căn và nêu căn người khác vừa đổi | Danh sách căn cũ được gửi đi nguyên vẹn, bỏ mất căn mà người khác vừa thêm (phát hiện ở F-11 lần 2) | Chưa mở PR | Hiển |
+| F-16 | P2 | Form Sửa loại phí tải lại sau 409 thì ô chưa sửa lấy giá trị mới, ô đang sửa giữ nguyên | Ô chưa sửa vẫn giữ giá trị cũ và bị gửi đi, bật lại loại phí mà người khác vừa ngừng (phát hiện ở F-11 lần 2) | [#186](https://github.com/chantrangcong0-boop/SE_Project/pull/186) | Hiển |
+| F-17 | P2 | Form Sửa phạm vi kỳ tải lại sau 409 thì gộp thay đổi của hai bên theo từng căn và nêu căn người khác vừa đổi | Danh sách căn cũ được gửi đi nguyên vẹn, bỏ mất căn mà người khác vừa thêm (phát hiện ở F-11 lần 2) | [#186](https://github.com/chantrangcong0-boop/SE_Project/pull/186) | Hiển |
 
 ### 5.5. Ghi thu và quỹ đóng góp
 
