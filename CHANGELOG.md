@@ -226,6 +226,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | D-10 | P3 | Mỗi trang có khung bắt lỗi riêng, giữ menu và cho thử lại | Một trang lỗi hiển thị làm hỏng cả ứng dụng, mất luôn menu điều hướng (V5-hien-08) | [#99](https://github.com/chantrangcong0-boop/SE_Project/pull/99) | Tiến Nam |
 | D-14 | P2 | Bảng thu phí giữ nguyên từng từ (mã, ngày, số tiền) và cuộn ngang trong khung khi không đủ chỗ ở mọi kích thước màn hình; danh sách phạm vi kỳ và khối chi tiết phát hành có chiều rộng tối thiểu | `overflow-wrap: anywhere` cho phép cột co còn một ký tự: ở 1024 và 768 px cột "Dữ liệu lúc phát hành" chỉ còn 37–73 px, chữ bị bẻ từng ký tự và dòng cao 112–361 px; ngày và mã kỳ ở bảng Kỳ thu bị bẻ đôi (V7-02) | [#151](https://github.com/chantrangcong0-boop/SE_Project/pull/151) | Hiển |
 | E-14 | P2 | Làm mới công nợ và danh sách khi tìm nhanh căn hộ | Tìm lại cùng căn vẫn thấy số nợ cũ, quay về danh sách có thể thiếu căn vừa tìm (CX-4-01, CX-4-04) | [#126](https://github.com/chantrangcong0-boop/SE_Project/pull/126) | Tiến Nam |
+| F-06 | P2 | Giữ nguyên căn đang xem và báo mã căn vừa tạo khi phản hồi về muộn | Tự mở căn vừa tạo làm mất diện tích đang nhập ở căn khác (CX-21-01) | [#172](https://github.com/chantrangcong0-boop/SE_Project/pull/172) | Tiến Nam |
 | E-17 | P2 | Bỏ giới hạn cắt chuỗi ở ba ô: mã căn, tên đăng nhập và mã phí; server kiểm độ dài sau khi bỏ khoảng trắng. Phần còn lại tách sang F-01 (cư dân), E-18 (ô tìm căn), E-19 (biển xe) và F-10 (mã đợt, đã merge #165) | Giới hạn trên ô nhập cắt chuỗi trước khi chuẩn hóa, có thể lưu sai giá trị hợp lệ sau khi bỏ khoảng trắng; #153 chỉ sửa ba ô, chưa xử lý toàn bộ CX-4-02 | [#153](https://github.com/chantrangcong0-boop/SE_Project/pull/153) | Dương |
 
 ### 5.8. CSDL, script, CI và tài liệu
@@ -268,7 +269,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 |---|---|---|---|---|
 | F-01 | P1 | Ô CCCD giữ nguyên chuỗi dán, báo lỗi khi quá 12 số; các ô cư dân kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 (cư dân) | Thái Minh |
 | F-03 | P2 | Khai báo bị hủy trước ngày bắt đầu hiện đúng; từ chối tạo khai báo có ngày kết thúc bằng ngày bắt đầu theo QĐ-V2-08 | CX-1-03, CX-22-01 | Thái Minh |
-| F-06 | P2 | Phản hồi tạo căn về muộn không tự chuyển khỏi căn đang xem hoặc làm mất số đang nhập | CX-21-01 | Tiến Nam |
 | F-08 | P2 | Script và hướng dẫn cài đặt cũ dẫn tới README hiện tại, đủ migration và tài khoản | CX-20-01 | Chấn |
 | F-09 | P2 | Hai mẫu JSON khoản phải thu có đủ trường để qua `parseBillingResponse` | CX-23-01 | Chấn |
 

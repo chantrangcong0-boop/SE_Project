@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import './App.css'
 import './workspace.css'
+import { BillingNotice } from './components/BillingFields.jsx'
 import { Icon } from './components/Icon.jsx'
 import { WorkspaceSearch } from './components/WorkspaceSearch.jsx'
 import { apartmentDataSource, dataSourceInfo } from './data/apartmentDataSource.js'
@@ -129,6 +130,15 @@ function Dashboard({ user, dark, toggleTheme }) {
   }
   const refreshApartments = () => setApartmentsRevision((value) => value + 1)
 
+  function apartmentCreated(apartment) {
+    refreshApartments()
+    // The list stays mounted behind the detail. Read the route at completion, not at submit.
+    const activeRoute = readRoute()
+    if (activeRoute.section !== 'apartments') return
+    if (activeRoute.apartmentId === null) openApartment(apartment.id)
+    else setRoute({ ...activeRoute, createdCode: apartment.code })
+  }
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Đến nội dung chính</a>
@@ -194,8 +204,9 @@ function Dashboard({ user, dark, toggleTheme }) {
           {section === 'apartments' && <>
             <div hidden={apartmentId !== null}>
               <ApartmentListPage dataSource={apartmentDataSource} canManage={user?.role === 'BQL'}
-                revision={apartmentsRevision} quickSearch={quickSearch} onOpenApartment={openApartment} onApartmentsChanged={refreshApartments} />
+                revision={apartmentsRevision} quickSearch={quickSearch} onOpenApartment={openApartment} onCreated={apartmentCreated} />
             </div>
+            {route.createdCode && <BillingNotice>Đã tạo căn {route.createdCode}</BillingNotice>}
             {apartmentId !== null && <ApartmentDetailPage key={apartmentId} apartmentId={apartmentId} debtRevision={quickSearch?.revision}
               dataSource={apartmentDataSource} canManage={user?.role === 'BQL'} billingEnabled={!!user}
               onBack={() => navigate('apartments')}
