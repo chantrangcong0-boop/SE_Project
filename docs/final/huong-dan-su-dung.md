@@ -26,7 +26,7 @@ Kế toán vẫn mở được các trang hồ sơ và cấu hình nhưng không
 Trong trang chi tiết căn hộ:
 
 - **Thêm cư dân**: họ tên bắt buộc; có thể nhập số điện thoại, giới tính, ngày sinh, số CCCD 12 chữ số, quan hệ với chủ hộ, ngày chuyển đến. CCCD chỉ hiện 4 số cuối. Khi sửa hồ sơ, để trống ô CCCD nếu muốn giữ số cũ.
-- **Đặt chủ hộ** / **Bỏ chủ hộ**: mỗi căn chỉ có một chủ hộ đang ở. Muốn đổi chủ hộ thì bỏ chủ hộ cũ trước.
+- **Đặt chủ hộ** / **Bỏ chủ hộ**: bấm nút, xem lại tên cư dân rồi bấm **Xác nhận**. Mỗi căn chỉ có một chủ hộ đang ở. Muốn đổi chủ hộ thì bỏ chủ hộ cũ trước.
 - **Đánh dấu chuyển đi**: ghi ngày chuyển đi, cư dân không còn tính là đang ở. Ngày chuyển đi không được sau hôm nay. Các khai báo tạm trú, tạm vắng còn mở tự kết thúc. Hồ sơ không bị xóa.
 - **Tạm trú, tạm vắng** → **Khai báo mới**: chọn loại, ngày bắt đầu, lý do; ngày kết thúc có thể để trống. Ngày bắt đầu ở tương lai được chấp nhận và hiện **Sắp hiệu lực**. Kết thúc khai báo bằng **Kết thúc hôm nay**.
 - **Lịch sử biến động nhân khẩu** tự ghi mọi thay đổi trên, mới nhất ở trên cùng.

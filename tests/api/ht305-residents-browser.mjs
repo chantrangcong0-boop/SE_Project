@@ -162,8 +162,6 @@ try {
     'Đặt chủ hộ',
   ).click()
 
-  await card.getByLabel('Là chủ hộ').check()
-
   const conflict = await submit(bql, 'PATCH', 409)
 
   assert.equal(conflict.code, 'ACTIVE_HEAD_EXISTS')
@@ -174,8 +172,6 @@ try {
 
   // Release the current household head.
   await button(card, 'Bỏ chủ hộ').click()
-
-  await card.getByLabel('Là chủ hộ').uncheck()
 
   await submit(bql, 'PATCH', 200)
 
@@ -188,8 +184,6 @@ try {
     residentRow(bql, 'Nguyễn Văn An'),
     'Đặt chủ hộ',
   ).click()
-
-  await card.getByLabel('Là chủ hộ').check()
 
   await submit(bql, 'PATCH', 200)
 

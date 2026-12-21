@@ -148,6 +148,21 @@ test('E-06: tóm tắt sau khi tải lại phân biệt cư dân đang ở, đã
   })
 })
 
+test('F-14: tải lại khi đang đặt hoặc bỏ chủ hộ thì chặn nếu không còn gì để đổi', () => {
+  const active = { ...baseResident, status: 'ACTIVE' }
+  assert.deepEqual(residentReloadSummary({ ...active, isHead: false }, false), {
+    available: false,
+    message: 'Đã tải dữ liệu mới: Nguyễn Văn A hiện không phải chủ hộ, không còn gì để đổi.',
+  })
+  assert.deepEqual(residentReloadSummary({ ...active, isHead: true }, true), {
+    available: false,
+    message: 'Đã tải dữ liệu mới: Nguyễn Văn A đã là chủ hộ, không còn gì để đổi.',
+  })
+  assert.equal(residentReloadSummary({ ...active, isHead: true }, false).available, true)
+  assert.equal(residentReloadSummary({ ...active, isHead: false }, true).available, true)
+  assert.match(residentReloadSummary({ ...active, status: 'MOVED_OUT' }, false).message, /đã chuyển đi/)
+})
+
 test('F-01: từ chối CCCD 13 số, chấp nhận 12 số có khoảng trắng hai đầu và giữ nguyên khi trống', () => {
   assert.equal(validateResidentIdNumber('9001090000012'), 'Số CCCD gồm đúng 12 chữ số.')
   assert.equal(validateResidentIdNumber('  9001090000012  '), 'Số CCCD gồm đúng 12 chữ số.')

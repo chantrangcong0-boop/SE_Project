@@ -94,7 +94,8 @@ function dayLabel(value) {
 }
 
 // QĐ-V2-07 · E-06: tóm tắt trạng thái mới nhất sau khi tải lại khi gặp STALE_DATA.
-export function residentReloadSummary(fresh) {
+// F-14: headTarget là trạng thái mà nút Đặt/Bỏ chủ hộ muốn đổi thành, bỏ trống ở các form khác.
+export function residentReloadSummary(fresh, headTarget) {
   if (!fresh) {
     return {
       available: false,
@@ -106,6 +107,12 @@ export function residentReloadSummary(fresh) {
     return {
       available: false,
       message: `Đã tải dữ liệu mới: cư dân ${fresh.fullName} đã chuyển đi${onDate}, không thể lưu thay đổi nữa.`,
+    }
+  }
+  if (headTarget !== undefined && Boolean(fresh.isHead) === headTarget) {
+    return {
+      available: false,
+      message: `Đã tải dữ liệu mới: ${fresh.fullName} ${headTarget ? 'đã là' : 'hiện không phải'} chủ hộ, không còn gì để đổi.`,
     }
   }
   const parts = [

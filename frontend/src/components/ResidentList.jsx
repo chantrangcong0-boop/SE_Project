@@ -65,7 +65,7 @@ export function ResidentList({
       const current = editorRef.current
       if (!current?.resident) return
       const fresh = freshResidents.find((item) => item.id === current.resident.id) ?? null
-      const summary = residentReloadSummary(fresh)
+      const summary = residentReloadSummary(fresh, current.mode === 'head' ? form.isHead : undefined)
       if (fresh) {
         setVersion(fresh.version)
         setEditor((active) => (active?.resident?.id === fresh.id
@@ -102,7 +102,8 @@ export function ResidentList({
     setForm({
       fullName: resident?.fullName ?? '',
       phone: resident?.phone ?? '',
-      isHead: resident?.isHead ?? false,
+      // F-14: nút Đặt/Bỏ chủ hộ mở form với trạng thái muốn đổi thành, không phải trạng thái hiện tại.
+      isHead: mode === 'head' ? !resident.isHead : resident?.isHead ?? false,
       movedOutOn: '',
       gender: resident?.gender ?? '',
       dateOfBirth: resident?.dateOfBirth ?? '',
@@ -385,7 +386,7 @@ export function ResidentList({
             {{
               create: 'Thêm cư dân',
               edit: 'Sửa thông tin cư dân',
-              head: 'Thay đổi chủ hộ',
+              head: form.isHead ? 'Đặt chủ hộ' : 'Bỏ chủ hộ',
               'move-out': 'Đánh dấu chuyển đi',
             }[editor.mode]}
           </h3>
@@ -503,7 +504,14 @@ export function ResidentList({
             </div>
           )}
 
-          {editor.mode !== 'move-out' && (
+          {editor.mode === 'head' && (
+            <p className="resident-form-subject">
+              {editor.resident.fullName} #{editor.resident.id}
+            </p>
+          )}
+
+          {(editor.mode === 'create' ||
+            editor.mode === 'edit') && (
             <label className="resident-checkbox">
               <input
                 type="checkbox"
