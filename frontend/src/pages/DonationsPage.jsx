@@ -4,6 +4,7 @@ import { ApiError } from '../api/auth.js'
 import { billingRoutes, useBillingData } from '../api/billingApi.js'
 import { BillingNotice, Field } from '../components/BillingFields.jsx'
 import { dateLabel, money, vietnamTime } from '../components/billingPresentation.js'
+import './DonationsPage.css'
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
 
