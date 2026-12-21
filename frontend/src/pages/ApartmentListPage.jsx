@@ -8,7 +8,7 @@ import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 
 const byCode = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' })
 
-export function ApartmentListPage({ dataSource, onOpenApartment, onApartmentsChanged, canManage, revision, quickSearch }) {
+export function ApartmentListPage({ dataSource, onOpenApartment, onCreated, canManage, revision, quickSearch }) {
   const [inputValue, setInputValue] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -117,8 +117,7 @@ export function ApartmentListPage({ dataSource, onOpenApartment, onApartmentsCha
             }}
             onSaved={(apartment) => {
               setCreating(false)
-              onApartmentsChanged()
-              onOpenApartment(apartment.id)
+              onCreated(apartment)
             }}
           />
         )}

@@ -145,7 +145,9 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-21 | P2 | Ghi sự kiện `HEAD_ASSIGNED` khi tạo mới theo `movedInOn` và chặn chuyển đi trước ngày đặt chủ hộ; nút "Kết thúc hôm nay" lấy ngày Việt Nam tại thời điểm bấm | Tạo chủ hộ với ngày chuyển đến lùi về quá khứ hoặc chuyển đi lùi có thể khiến sự kiện đặt chủ hộ nằm sau ngày chuyển đi; tab mở qua nửa đêm gửi ngày hôm qua khi bấm kết thúc (CX-14-01, CX-7-02) | [#125](https://github.com/chantrangcong0-boop/SE_Project/pull/125) | Thái Minh |
 | E-22 | P2 | Chặn ngày chuyển đến trước ngày sinh (và sửa ngày sinh sau ngày chuyển đến), chặn khai báo tạm trú/tạm vắng bắt đầu trước ngày chuyển đến; từ chối họ tên và lý do chỉ gồm khoảng trắng Unicode (`U+00A0`, `U+3000`, `U+FEFF`) | Cho phép tạo mốc thời gian cư trú nghịch lý và lưu tên/lý do trống bằng khoảng trắng Unicode (CX-1-06, CX-1-04) | [#143](https://github.com/chantrangcong0-boop/SE_Project/pull/143) | Thái Minh |
 | E-23 | P2 | Khi căn hộ có hai cư dân trùng tên, hiển thị thêm ngày sinh, 4 số cuối CCCD (hoặc `#id` nếu vẫn trùng) trong danh sách chọn khai báo, bảng tạm trú/tạm vắng và lịch sử biến động | Hai cư dân cùng họ tên không phân biệt được khi khai báo hoặc bấm kết thúc (CX-7-01) | [#144](https://github.com/chantrangcong0-boop/SE_Project/pull/144) | Thái Minh |
+| F-01 | P1 | Bỏ `maxLength` cắt ngầm ở ô CCCD, họ tên, số điện thoại và quan hệ với chủ hộ trong form cư dân; dán CCCD 13 số báo lỗi và không gửi request, dán 12 số có khoảng trắng lưu đúng 12 số | Ô CCCD đặt `maxLength={12}` nên dán 13 số bị cắt lặng lẽ thành 12 số và lưu nhầm số CCCD sai (CX-4-02 phần cư dân) | [#173](https://github.com/chantrangcong0-boop/SE_Project/pull/173) | Thái Minh |
 | F-03 | P2 | Áp QĐ-V2-08: từ chối tạo khai báo có `endsOn <= startsOn` (400 tại `endsOn`), giữ nguyên nút "Kết thúc hôm nay"; khai báo chưa tới ngày bắt đầu bị hủy khi chuyển đi ghi sự kiện `"Hủy tạm trú/tạm vắng dự kiến từ DD/MM/YYYY"`, bảng hiện `"Dự kiến từ …"` và `"Đã hủy, chưa có hiệu lực"` | Chuyển đi trước ngày khai báo bắt đầu làm lịch sử và bảng lệch ngày kết thúc; khai báo cùng ngày được nhận hay bị 409 tùy thứ tự nhập (CX-1-03, CX-22-01) | [#174](https://github.com/chantrangcong0-boop/SE_Project/pull/174) | Thái Minh |
+| F-07 | P2 | Giữ bản nháp và lỗi riêng của biểu mẫu khi kết thúc khai báo khác | Thao tác kết thúc đóng biểu mẫu đang nhập hoặc hiện lỗi trong biểu mẫu đó (CX-22-02) | [#171](https://github.com/chantrangcong0-boop/SE_Project/pull/171) | Tiến Nam |
 
 ### 5.3. Phương tiện
 
@@ -227,6 +229,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | D-10 | P3 | Mỗi trang có khung bắt lỗi riêng, giữ menu và cho thử lại | Một trang lỗi hiển thị làm hỏng cả ứng dụng, mất luôn menu điều hướng (V5-hien-08) | [#99](https://github.com/chantrangcong0-boop/SE_Project/pull/99) | Tiến Nam |
 | D-14 | P2 | Bảng thu phí giữ nguyên từng từ (mã, ngày, số tiền) và cuộn ngang trong khung khi không đủ chỗ ở mọi kích thước màn hình; danh sách phạm vi kỳ và khối chi tiết phát hành có chiều rộng tối thiểu | `overflow-wrap: anywhere` cho phép cột co còn một ký tự: ở 1024 và 768 px cột "Dữ liệu lúc phát hành" chỉ còn 37–73 px, chữ bị bẻ từng ký tự và dòng cao 112–361 px; ngày và mã kỳ ở bảng Kỳ thu bị bẻ đôi (V7-02) | [#151](https://github.com/chantrangcong0-boop/SE_Project/pull/151) | Hiển |
 | E-14 | P2 | Làm mới công nợ và danh sách khi tìm nhanh căn hộ | Tìm lại cùng căn vẫn thấy số nợ cũ, quay về danh sách có thể thiếu căn vừa tìm (CX-4-01, CX-4-04) | [#126](https://github.com/chantrangcong0-boop/SE_Project/pull/126) | Tiến Nam |
+| F-06 | P2 | Giữ nguyên căn đang xem và báo mã căn vừa tạo khi phản hồi về muộn | Tự mở căn vừa tạo làm mất diện tích đang nhập ở căn khác (CX-21-01) | [#172](https://github.com/chantrangcong0-boop/SE_Project/pull/172) | Tiến Nam |
 | E-17 | P2 | Bỏ giới hạn cắt chuỗi ở ba ô: mã căn, tên đăng nhập và mã phí; server kiểm độ dài sau khi bỏ khoảng trắng. Phần còn lại tách sang F-01 (cư dân), E-18 (ô tìm căn), E-19 (biển xe) và F-10 (mã đợt, đã merge #165) | Giới hạn trên ô nhập cắt chuỗi trước khi chuẩn hóa, có thể lưu sai giá trị hợp lệ sau khi bỏ khoảng trắng; #153 chỉ sửa ba ô, chưa xử lý toàn bộ CX-4-02 | [#153](https://github.com/chantrangcong0-boop/SE_Project/pull/153) | Dương |
 
 ### 5.8. CSDL, script, CI và tài liệu
@@ -267,9 +270,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 
 | Mã | Mức | Nội dung | Lỗi gốc | Người làm |
 |---|---|---|---|---|
-| F-01 | P1 | Ô CCCD giữ nguyên chuỗi dán, báo lỗi khi quá 12 số; các ô cư dân kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 (cư dân) | Thái Minh |
-| F-06 | P2 | Phản hồi tạo căn về muộn không tự chuyển khỏi căn đang xem hoặc làm mất số đang nhập | CX-21-01 | Tiến Nam |
-| F-07 | P2 | Kết thúc khai báo của cư dân này giữ nguyên bản nháp và lỗi riêng của form khai báo người khác | CX-22-02 | Tiến Nam |
 | F-08 | P2 | Script và hướng dẫn cài đặt cũ dẫn tới README hiện tại, đủ migration và tài khoản | CX-20-01 | Chấn |
 | F-09 | P2 | Hai mẫu JSON khoản phải thu có đủ trường để qua `parseBillingResponse` | CX-23-01 | Chấn |
 
