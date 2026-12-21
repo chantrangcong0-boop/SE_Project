@@ -29,14 +29,14 @@ export function createAuthSession(client) {
       return () => listeners.delete(listener)
     },
     checkSession,
-    passwordChanged(sessionAtSubmit) {
-      // A different request can see the revoked session before the password change returns 204.
+    passwordChanged(sessionAtSubmit, notice = 'Đã đổi mật khẩu và thu hồi các phiên cũ. Vui lòng đăng nhập lại bằng mật khẩu mới.') {
+      // A different request can see the revoked session before the password update responds.
       // Only replace the expiry notice for that exact session, even on a same-user login.
       if (sessionAtSubmit?.status !== 'authenticated') return
       if (snapshot !== sessionAtSubmit && expiryBySession.get(sessionAtSubmit) !== snapshot) return
       // The server has already revoked all sessions, including this one.
       client.clearSession()
-      expire('Đã đổi mật khẩu và thu hồi các phiên cũ. Vui lòng đăng nhập lại bằng mật khẩu mới.')
+      expire(notice)
     },
     async login(username, password) {
       const attempt = ++revision

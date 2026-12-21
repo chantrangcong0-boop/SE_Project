@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { accountApi } from '../api/accountApi.js'
-import { roleLabels } from '../auth/authSession.js'
+import { authSession, roleLabels } from '../auth/authSession.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
 import './AccountsPage.css'
 
@@ -104,13 +104,19 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
     setEditor(next)
   }
 
-  async function mutate(operation, message) {
+  async function mutate(operation, message, resetsOwnPassword = false) {
     if (inFlight.current) return
+    const sessionAtSubmit = authSession.getSnapshot()
     inFlight.current = true
     setBusy(true)
     setError(null)
     try {
       await operation()
+      if (resetsOwnPassword) {
+        // Preserve success after navigation, without reloading with the revoked session.
+        authSession.passwordChanged(sessionAtSubmit, `${message} Vui lòng đăng nhập lại bằng mật khẩu mới.`)
+        return
+      }
       if (!mounted.current) return
       setEditor(null)
       setConfirmation(null)
@@ -141,7 +147,8 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
         {editor && <AccountForm key={editor.user?.id ?? 'new'} editor={editor} busy={busy} error={error}
           onCancel={() => { setEditor(null); setError(null) }} onSave={input => {
             mutate(() => editor.user ? api.resetPassword(editor.user.id, input.password) : api.create(input),
-              editor.user ? 'Đã đặt lại mật khẩu và thu hồi các phiên cũ.' : 'Đã tạo tài khoản.')
+              editor.user ? 'Đã đặt lại mật khẩu và thu hồi các phiên cũ.' : 'Đã tạo tài khoản.',
+              !!editor.user && editor.user.id === currentUserId)
           }} />}
         {confirmation && <dialog ref={dialog} className="billing-dialog" aria-labelledby="account-confirm-title"
           aria-describedby="account-confirm-description" onCancel={event => {

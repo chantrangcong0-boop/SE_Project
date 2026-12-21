@@ -50,6 +50,14 @@ Ví dụ tạo, dùng mật khẩu riêng thực tế thay placeholder, không �
 5. Gửi lại đúng active hiện tại trả 200 và không làm mất phiên chỉ vì PATCH lặp không thay trạng thái.
 6. Khóa hàng tài khoản khi đổi active/password, tăng phiên bản tối thiểu một microsecond để hai thay đổi sát nhau không phục hồi phiên cũ. Nếu transaction thất bại thì không thu hồi session do thao tác thất bại đó.
 
+Khi BQL đặt lại mật khẩu chính mình thành công ở trang Tài khoản, giao diện xóa phiên
+cũ trên trình duyệt, về màn đăng nhập và báo đã đặt lại mật khẩu, yêu cầu dùng mật khẩu
+mới. Không tải lại danh sách tài khoản bằng phiên vừa bị thu hồi. Thông báo vẫn được
+giữ khi chuyển trang trước phản hồi hoặc một yêu cầu khác nhận 401 trước đó; phản hồi
+cũ không ghi đè một phiên đăng nhập mới hay thông báo đăng xuất chủ động. Đặt lại mật
+khẩu cho người khác vẫn giữ phiên BQL và tải lại danh sách như trước. Lỗi hoặc kết quả
+chưa rõ không được coi là đặt lại thành công.
+
 ## Lỗi
 
 Giữ cấu trúc chung `code`, `message` và `field` khi có.

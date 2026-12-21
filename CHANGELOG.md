@@ -116,6 +116,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-28 | P2 | Hiện xác nhận đổi mật khẩu thành công trên màn đăng nhập kể cả khi chuyển trang sớm | Yêu cầu của trang mới có thể nhận 401 trước phản hồi 204 nên người dùng chỉ thấy báo hết phiên (CX-15-01) | [#121](https://github.com/chantrangcong0-boop/SE_Project/pull/121) | Huy |
 | E-29 | P3 | Tiêu đề khóa, mở khóa và đặt lại mật khẩu cho tên tài khoản dài xuống dòng để hiển thị đủ ở 375 px | Tên liền 64 ký tự vượt chiều rộng tiêu đề và bị che phần đuôi, khó phân biệt tài khoản trước thao tác (CX-10-02) | Chờ duyệt trên nhánh `fix/v2-e29-hien-du-ten-tai-khoan` | Huy |
 | — | P3 | Tên đăng nhập dài trong danh sách tài khoản xuống dòng ở màn hình rộng tối đa 640 px, hiện đủ phần đuôi và giữ nhãn tài khoản đang sử dụng | Bảng đã chuyển sang dạng thẻ nhưng tên vẫn không xuống dòng, vượt khỏi ô và gây cuộn ngang ở 375 px. Phát hiện bổ sung khi rà soát phần tài khoản | [#160](https://github.com/chantrangcong0-boop/SE_Project/pull/160) | Huy |
+| — | P2 | BQL tự đặt lại mật khẩu thành công thì về đăng nhập với xác nhận dùng mật khẩu mới, giữ thông báo qua chuyển trang hoặc 401 đến trước và bảo toàn phiên đăng nhập mới | Trang Tài khoản tải lại danh sách bằng phiên vừa bị thu hồi, nhận 401 và làm mất thông báo đã đặt lại mật khẩu. Phát hiện bổ sung khi rà soát phần tài khoản | Đã sửa và kiểm thử local, chưa mở PR | Huy |
 
 ### 5.2. Căn hộ, cư dân, tạm trú và tạm vắng
 
