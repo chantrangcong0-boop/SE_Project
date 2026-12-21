@@ -282,14 +282,14 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 
 | Mã | Mức | Đã sửa | Vì sao | PR | Người làm |
 |---|---|---|---|---|---|
-| R-01 | P1 | Nhập chỉ số và phát hành cùng khóa kỳ thu trước, loại phí sau | Hai thao tác khóa ngược thứ tự nên khi chạy cùng lúc MySQL báo deadlock, máy chủ trả 500 | — | — |
-| R-02 | P2 | Thêm nút **Hủy khai báo** cho khai báo chưa bắt đầu | Khai nhầm ngày tương lai thì phải đợi tới ngày đó mới kết thúc được | — | — |
-| R-03 | P2 | Sửa được **Ngày chuyển đến** trong form cư dân | Nhập sai ngày thì không có cách sửa | — | — |
-| R-04 | P2 | Chặn ghi đóng góp ngoài thời gian của đợt, form ghi rõ lý do | Ngày bắt đầu và kết thúc của đợt chỉ để hiển thị, không có tác dụng | — | — |
-| R-05 | P2 | Giới hạn đăng nhập theo tài khoản, thêm mức chung cho địa chỉ | Một người nhập sai nhiều lần làm cả văn phòng dùng chung mạng không đăng nhập được | — | — |
-| R-06 | P3 | Kiểm dạng số điện thoại khi thêm và sửa cư dân | Nhận cả chữ và ký hiệu | — | — |
-| R-07 | P3 | Đưa **Báo cáo kỳ thu** vào nhóm Báo cáo trên menu | Báo cáo nằm ở hai nhóm khác nhau, khó tìm | — | — |
-| R-08 | P3 | Chặn tạo kỳ thu quá 12 tháng tới | Gõ nhầm năm tạo được kỳ rất xa và không xóa được | — | — |
+| R-01 | P1 | Nhập chỉ số và phát hành cùng khóa kỳ thu trước, loại phí sau | Hai thao tác khóa ngược thứ tự nên khi chạy cùng lúc MySQL báo deadlock, máy chủ trả 500 | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-02 | P2 | Thêm nút **Hủy khai báo** cho khai báo chưa bắt đầu | Khai nhầm ngày tương lai thì phải đợi tới ngày đó mới kết thúc được | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-03 | P2 | Sửa được **Ngày chuyển đến** trong form cư dân | Nhập sai ngày thì không có cách sửa | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-04 | P2 | Chặn ghi đóng góp ngoài thời gian của đợt, form ghi rõ lý do | Ngày bắt đầu và kết thúc của đợt chỉ để hiển thị, không có tác dụng | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-05 | P2 | Giới hạn đăng nhập theo tài khoản, thêm mức chung cho địa chỉ | Một người nhập sai nhiều lần làm cả văn phòng dùng chung mạng không đăng nhập được | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-06 | P3 | Kiểm dạng số điện thoại khi thêm và sửa cư dân | Nhận cả chữ và ký hiệu | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-07 | P3 | Đưa **Báo cáo kỳ thu** vào nhóm Báo cáo trên menu | Báo cáo nằm ở hai nhóm khác nhau, khó tìm | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-08 | P3 | Chặn tạo kỳ thu quá 12 tháng tới | Gõ nhầm năm tạo được kỳ rất xa và không xóa được | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
 | — | P2 | Vẽ lại use case, sơ đồ lớp nghiệp vụ và thành phần theo bản 2.0; thêm Product Vision và Product Backlog vào `docs/final` | Sơ đồ dừng ở Sprint 1–2, thiếu 11 trên 18 nhóm chức năng; Vision và Backlog chỉ có ngoài repo | — | — |
 
 ## 6. Chưa làm và giới hạn đã biết
