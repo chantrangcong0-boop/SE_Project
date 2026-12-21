@@ -82,6 +82,13 @@ khi lần đọc này lỗi, các ô nhập và nút lưu tạm khóa; nút Th�
 đọc thành công, người dùng có thể kiểm tra rồi chủ động thử tạo lại. Lỗi 4xx giữ cách
 hiển thị hiện có. Hủy biểu mẫu vẫn được phép khi không còn thao tác ghi đang chạy.
 
+Khi khóa hoặc mở khóa gặp lỗi mạng, phản hồi 5xx hoặc phản hồi thành công sai DTO,
+giao diện đóng hộp thoại, báo kết quả chưa rõ và tải lại danh sách. Trạng thái và
+nút thao tác lấy theo kết quả đọc mới nhất. Trong lúc chờ hoặc nếu đọc lỗi, giao
+diện ẩn danh sách cũ và chặn thao tác ghi. Nút **Thử lại** chỉ gửi `GET /api/v1/users`.
+Giao diện không tự gửi lại `PATCH` hay báo thành công dựa vào lần đọc này. Lỗi 4xx
+vẫn được xử lý như trước.
+
 ## Phối hợp SecurityConfig và DB
 
 Chấn là người rà/gộp `SecurityConfig`. PR HT3.06 đề xuất **chỉ matcher cho các route tài khoản của Huy**:
