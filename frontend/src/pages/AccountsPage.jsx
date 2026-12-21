@@ -48,8 +48,8 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
-  const [createOutcomeUnknown, setCreateOutcomeUnknown] = useState(false)
-  const createBlocked = resource.loading || (createOutcomeUnknown && !!resource.error)
+  const [awaitingRefresh, setAwaitingRefresh] = useState(false)
+  const createBlocked = resource.loading || awaitingRefresh
   const inFlight = useRef(false)
   const mounted = useRef(false)
   const trigger = useRef(null)
@@ -67,7 +67,9 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
     if (!canManage) return
     const controller = new AbortController()
     api.list(controller.signal).then(data => {
-      if (!controller.signal.aborted) setResource({ data, loading: false, error: null })
+      if (controller.signal.aborted) return
+      setResource({ data, loading: false, error: null })
+      setAwaitingRefresh(false)
     }).catch(failure => {
       if (!controller.signal.aborted) setResource({ data: null, loading: false, error: failure })
     })
@@ -103,21 +105,17 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
     trigger.current = event.currentTarget.id
     setNotice('')
     setError(null)
-    setCreateOutcomeUnknown(false)
     setEditor(next)
   }
 
   async function mutate(operation, message, resetsOwnPassword = false) {
     const creatingAccount = !!editor && !editor.user
-    if (inFlight.current || (creatingAccount && createBlocked)) return
+    if (inFlight.current || awaitingRefresh || (creatingAccount && resource.loading)) return
     const sessionAtSubmit = authSession.getSnapshot()
     inFlight.current = true
     setBusy(true)
     setError(null)
-    if (creatingAccount) {
-      setCreateOutcomeUnknown(false)
-      setNotice('')
-    }
+    if (creatingAccount) setNotice('')
     try {
       await operation()
       if (resetsOwnPassword) {
@@ -131,14 +129,22 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
       setNotice(message)
       reload()
     } catch (failure) {
-      if (mounted.current) {
+      if (!mounted.current) return
+      const rejected = failure?.status >= 400 && failure?.status < 500
+      if (rejected || (!creatingAccount && !confirmation)) {
         setError(failure)
-        if (creatingAccount && !(failure?.status >= 400 && failure?.status < 500)) {
-          setCreateOutcomeUnknown(true)
-          setNotice('Chưa rõ tài khoản đã được tạo hay chưa. Hãy kiểm tra danh sách bên dưới trước khi gửi lại.')
-          reload()
-        }
+        return
       }
+      setAwaitingRefresh(true)
+      if (confirmation) {
+        const action = confirmation.active ? 'khóa' : 'mở khóa'
+        setConfirmation(null)
+        setNotice(`Chưa rõ tài khoản đã được ${action} hay chưa. Hãy kiểm tra trạng thái trong danh sách trước khi thao tác tiếp.`)
+      } else {
+        setError(failure)
+        setNotice('Chưa rõ tài khoản đã được tạo hay chưa. Hãy kiểm tra danh sách bên dưới trước khi gửi lại.')
+      }
+      reload()
     } finally {
       inFlight.current = false
       if (mounted.current) setBusy(false)
@@ -155,13 +161,13 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
         <div className="card-header"><h2>Danh sách tài khoản</h2><div className="billing-actions">
           <button className="button button--secondary" type="button" disabled={busy || resource.loading}
             onClick={reload}>Tải lại</button>
-          <button id="create-account" className="button button--primary" type="button" disabled={busy || resource.loading || !!editor || !!confirmation}
+          <button id="create-account" className="button button--primary" type="button" disabled={busy || createBlocked || !!editor || !!confirmation}
             onClick={event => begin(event, {})}>Tạo tài khoản</button>
         </div></div>
         {notice && <BillingNotice>{notice}</BillingNotice>}
         {editor && <AccountForm key={editor.user?.id ?? 'new'} editor={editor} busy={busy}
           refreshing={!editor.user && createBlocked} error={error}
-          onCancel={() => { setEditor(null); setError(null) }} onSave={input => {
+          onCancel={() => { setEditor(null); setError(null); setAwaitingRefresh(false) }} onSave={input => {
             mutate(() => editor.user ? api.resetPassword(editor.user.id, input.password) : api.create(input),
               editor.user ? 'Đã đặt lại mật khẩu và thu hồi các phiên cũ.' : 'Đã tạo tài khoản.',
               !!editor.user && editor.user.id === currentUserId)
