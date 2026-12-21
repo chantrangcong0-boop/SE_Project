@@ -11,16 +11,17 @@ An Cư là ứng dụng web giúp một chung cư quản lý hồ sơ căn hộ,
 | 2.0 | Nhánh `release/v2.0`, là bản bạn đang đọc | Đang hoàn thiện. [Khác gì so với 1.0](CHANGELOG.md) |
 | 1.0 | Nhánh `main`, commit `cf37e28` | Giữ nguyên làm bản nộp v1 |
 
-### Tài khoản test trên bản demo online
+### Tài khoản demo có sẵn trên web
 
-Đăng nhập để thử hai vai trò trên dữ liệu demo dùng chung. [Mở An Cư](https://ancu.vercel.app)
+Bản 2.0 dùng sẵn hai tài khoản demo, mỗi vai trò một tài khoản. Mở [An Cư](https://ancu.vercel.app) và đăng nhập, không cần tạo tài khoản mới.
 
 | Tài khoản | Mật khẩu | Vai trò |
 | --- | --- | --- |
 | `bql` | `123456` | Ban quản lý (`BQL`) |
 | `ketoan` | `123456` | Kế toán (`ACCOUNTANT`) |
 
-Kiểm ngày 21/12/2026, demo online vẫn chạy giao diện bản 1.0. Muốn thử bản 2.0 thì [chạy trên máy mình](docs/van-hanh/chay-local.md).
+- Dữ liệu demo là dữ liệu giả và dùng chung. Vui lòng không đổi mật khẩu hoặc khóa hai tài khoản này để người khác còn đăng nhập được.
+- Tính đến 21/12/2026, web vẫn chạy bản 1.0. Trong lúc chờ đưa bản 2.0 lên, có thể thử bản 2.0 bằng cách [chạy trên máy mình](docs/van-hanh/chay-local.md). Bản chạy trên máy dùng tài khoản `demo_bql` và `demo_ketoan` với mật khẩu bạn tự đặt.
 
 ## Chức năng
 
