@@ -56,9 +56,11 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 - `database/15_v2_resident_event_detail.sql` nới cột `resident_events.detail` lên 500 ký tự (B-01).
 - `database/16_v2_vehicle_plate_key.sql` thêm khóa biển chuẩn hóa và chỉ mục duy nhất cho xe đang gửi (B-07). Nếu dữ liệu cũ có hai xe đang gửi cùng khóa, migration dừng ở bước tạo chỉ mục và không sửa dữ liệu. Xử lý các hồ sơ trùng rồi chạy lại.
 - `database/17_v2_row_version.sql` thêm cột `version INT NOT NULL DEFAULT 0` vào `apartments`, `residents`, `fee_types` và `billing_periods` (E-05, QĐ-V2-07). Chạy file này **trước** khi cập nhật ứng dụng, vì bản mới đọc cột `version`.
-- `scripts/start-local.ps1` và `scripts/provision-docker-demo.sh` đã tự chạy ba file này. Hướng dẫn cài thủ công ở mục 5 của `README.md`, bảng thứ tự trong `agent.team/rules/database.md` và `docs/CI_CD.md` đã có file 15, 16 và 17.
+- `scripts/start-local.ps1` và `scripts/provision-docker-demo.sh` đã tự chạy ba file này. Hướng dẫn cài thủ công ở `docs/van-hanh/chay-local.md`, bảng thứ tự trong `agent.team/rules/database.md` và `docs/van-hanh/ci-cd.md` đã có file 15, 16 và 17.
 
 **Docker demo và test:** tài khoản MySQL của ứng dụng trong Docker demo không còn quyền `DELETE` trên `residents`, chỉ áp dụng khi tạo DB mới (C-16). Smoke Sprint 1 chỉ nhận `AN_CU_API_URL` là địa chỉ loopback (C-18). Nạp lại seed 11 không gán lại chủ hộ đã bỏ; seed 14 bổ sung sự kiện tạm vắng mẫu của A102 (E-30).
+
+**Tài liệu:** `docs/` được sắp lại ngày 21/12/2026. Bắt đầu đọc từ [docs/README.md](docs/README.md). Đường dẫn cũ tra ở [bảng đổi tên](docs/lich-su/README.md#bảng-đổi-tên).
 
 **API thay đổi:**
 - Các thao tác sửa bắt buộc gửi `version` đã đọc: `PATCH` căn hộ, `PATCH` cư dân, `POST` chuyển đi, `PATCH` loại phí, thêm hoặc sửa đơn giá (gửi `version` của loại phí) và `PATCH` phạm vi kỳ. Thiếu hoặc sai kiểu trả 400 tại trường `version`. Người khác đã lưu trước thì trả 409 `STALE_DATA`. `GET` căn hộ, cư dân, loại phí và kỳ trả thêm `version`; lưu đơn giá trả `feeVersion` (E-05, E-06).

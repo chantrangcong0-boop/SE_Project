@@ -61,6 +61,11 @@ Giao diện chỉ gửi các căn có chỉ số thay đổi. Những căn khôn
 nguyên chỉ số đã lưu.
 Giao diện yêu cầu lưu hoặc hoàn tác thay đổi chỉ số trước khi phát hành. Bản xem trước
 dùng chỉ số đã lưu. Xóa trống ô đã có số không xóa chỉ số đã lưu.
+
+**Quỹ đóng góp**
+
+| Phương thức, đường dẫn | Vai trò | Ghi chú |
+| --- | --- | --- |
 | `GET /api/v1/donations/campaigns` | Cả hai | `id, code, name, description, startsOn, endsOn, status, donationCount, apartmentCount, totalVndExact`. |
 | `POST /api/v1/donations/campaigns` | BQL | `{ code, name, description?, startsOn, endsOn? }` → 201. |
 | `POST /api/v1/donations/campaigns/{id}/close` | BQL | → 200, trạng thái `CLOSED`. |

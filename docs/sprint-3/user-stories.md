@@ -4,7 +4,7 @@ Người soạn: **Nguyễn Đức Huy** · **09/12/2026** · Mốc nguồn: `4f
 
 **Cập nhật 11/12/2026 · HT3.01:** bốn story dưới đây đã được Tạ Đức Hiển chốt theo [Decision Log](decision-log.md); bổ sung AC-S3-01.8 và US-S3-05…11 ở [cuối tài liệu](#story-map-ht3). Quyền chính thức theo [ma trận chính thức](business-rules.md#permission-matrix-final).
 
-**Bản 09/12/2026 · Dự thảo/Pending phê duyệt demo.** Bốn story mô tả yêu cầu, không phải báo cáo chức năng đã hoàn thành. Nguồn: [tracker 3.1.1](business-rules.md#src-tracker), [hướng dẫn](business-rules.md#src-guide) và [HT.01](../closeout/HT-01-sprint2-policy-baseline.md). Quyền thanh toán theo [ma trận đề nghị](business-rules.md#permission-matrix).
+**Bản 09/12/2026 · Dự thảo/Pending phê duyệt demo.** Bốn story mô tả yêu cầu, không phải báo cáo chức năng đã hoàn thành. Nguồn: [tracker 3.1.1](business-rules.md#src-tracker), [hướng dẫn](business-rules.md#src-guide) và [HT.01](../lich-su/closeout-sprint-1-2/quy-tac-sprint-2-ht-01.md). Quyền thanh toán theo [ma trận đề nghị](business-rules.md#permission-matrix).
 
 Các mã **AC-S3** dưới đây là tiêu chí **đề xuất gắn với story**, để Dương đối chiếu/chốt trong việc 3.2.2; bản này không tạo thay `acceptance.md` hoặc hợp đồng biên nhận của Dương. Khi có AC chính thức, thống nhất mã/mapping trước khi Nam chốt truy vết; hiện chưa có bản AC đó tại mốc nguồn. Tất cả AC dưới đây **chưa chạy** API/UI thanh toán.
 

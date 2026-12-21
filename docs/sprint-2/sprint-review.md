@@ -11,8 +11,8 @@ A101 kỳ 2026-10 dùng đơn giá 7.000 đ/m² và diện tích 70 m². Xem tr�
 ## Phiên bản dùng chung khi demo
 
 - Dùng [commit `168e4fb`](https://github.com/chantrangcong0-boop/SE_Project/commit/168e4fb8acd5aba54a10ffc0119165bbf91514b4). [CI của commit này](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/47763498680) chạy kiểm thử API, Chromium và MySQL, sau đó xuất gói demo. Mở mục **Artifacts** của chính lượt chạy này để lấy gói.
-- Chuẩn bị MySQL và dữ liệu mẫu theo [runbook HT.04](../closeout/demo-runbook.md), rồi làm theo [kịch bản demo](demo-script.md). Kiểm A101 từ xem trước tới phát hành, tải lại khi phạm vi kỳ bị sửa ở phiên khác và phát hành tháng 11 riêng với tháng 10. [Hồi quy HT.03](../closeout/HT-03-bao-cao-thai-minh.md) · [Hồi quy HT.07](../closeout/regression-checklist.md)
-- Ảnh và sơ đồ đã có được lưu với mốc gốc trong [minh chứng UI](../closeout/presentation-evidence.md), [danh mục wireframe](../closeout/wireframe-index.md) và báo cáo HT.03. Lấy kết quả CI ở trên khi cần minh chứng về phiên bản demo đã chốt.
+- Chuẩn bị MySQL và dữ liệu mẫu theo [runbook HT.04](../lich-su/closeout-sprint-1-2/demo-runbook.md), rồi làm theo [kịch bản demo](demo-script.md). Kiểm A101 từ xem trước tới phát hành, tải lại khi phạm vi kỳ bị sửa ở phiên khác và phát hành tháng 11 riêng với tháng 10. [Hồi quy HT.03](../lich-su/closeout-sprint-1-2/so-do-va-tai-lai-ky-thu-ht-03.md) · [Hồi quy HT.07](../lich-su/closeout-sprint-1-2/regression-checklist.md)
+- Ảnh và sơ đồ đã có được lưu với mốc gốc trong [minh chứng UI](../lich-su/closeout-sprint-1-2/presentation-evidence.md), [danh mục wireframe](../lich-su/closeout-sprint-1-2/wireframe-index.md) và báo cáo HT.03. Lấy kết quả CI ở trên khi cần minh chứng về phiên bản demo đã chốt.
 
 ## Đối chiếu theo WBS
 
@@ -32,14 +32,14 @@ A101 kỳ 2026-10 dùng đơn giá 7.000 đ/m² và diện tích 70 m². Xem tr�
 
 | Việc | Đầu ra | Minh chứng |
 | --- | --- | --- |
-| HT.01 | Bảng hiện trạng đủ 7 câu hỏi phí, phép tính A101 và đối chiếu phát hành trùng. | [PR #11](https://github.com/chantrangcong0-boop/SE_Project/pull/11) · [Bảng hiện trạng](../closeout/HT-01-sprint2-policy-baseline.md) |
-| HT.02 | Danh mục wireframe, Use Case và Activity kèm bản PDF. | [PR #16](https://github.com/chantrangcong0-boop/SE_Project/pull/16) · [Danh mục](../closeout/wireframe-index.md) |
-| HT.03 | Sequence, Class và ca tải lại sau khi kỳ thu bị sửa ở phiên khác. | [PR #10](https://github.com/chantrangcong0-boop/SE_Project/pull/10) · [Báo cáo](../closeout/HT-03-bao-cao-thai-minh.md) |
-| HT.04 | Component, Deployment và cách dựng demo theo từng bước. | [PR #13](https://github.com/chantrangcong0-boop/SE_Project/pull/13) · [Runbook](../closeout/demo-runbook.md) |
-| HT.05 | Test Plan, bộ ca tích hợp và kết quả kiểm toàn bộ dữ liệu sau khi yêu cầu bị từ chối. | [PR #14](https://github.com/chantrangcong0-boop/SE_Project/pull/14) · [Ca tích hợp](../closeout/integration-cases.md) |
-| HT.06 | Ảnh giao diện cho Sprint 1–2, tra cứu A101 và phát hành khoản phải thu. | [PR #9](https://github.com/chantrangcong0-boop/SE_Project/pull/9) · [Danh mục ảnh](../closeout/presentation-evidence.md) |
-| HT.07 | Checklist hồi quy, kiểm số tiền A101 và tách riêng hai kỳ thu. | [PR #12](https://github.com/chantrangcong0-boop/SE_Project/pull/12) · [Checklist hồi quy](../closeout/regression-checklist.md) |
-| HT.08 | Đối chiếu các Design Pattern đang dùng với mã nguồn. | [PR #15](https://github.com/chantrangcong0-boop/SE_Project/pull/15) · [Tài liệu](../closeout/design-patterns.md) |
+| HT.01 | Bảng hiện trạng đủ 7 câu hỏi phí, phép tính A101 và đối chiếu phát hành trùng. | [PR #11](https://github.com/chantrangcong0-boop/SE_Project/pull/11) · [Bảng hiện trạng](../lich-su/closeout-sprint-1-2/quy-tac-sprint-2-ht-01.md) |
+| HT.02 | Danh mục wireframe, Use Case và Activity kèm bản PDF. | [PR #16](https://github.com/chantrangcong0-boop/SE_Project/pull/16) · [Danh mục](../lich-su/closeout-sprint-1-2/wireframe-index.md) |
+| HT.03 | Sequence, Class và ca tải lại sau khi kỳ thu bị sửa ở phiên khác. | [PR #10](https://github.com/chantrangcong0-boop/SE_Project/pull/10) · [Báo cáo](../lich-su/closeout-sprint-1-2/so-do-va-tai-lai-ky-thu-ht-03.md) |
+| HT.04 | Component, Deployment và cách dựng demo theo từng bước. | [PR #13](https://github.com/chantrangcong0-boop/SE_Project/pull/13) · [Runbook](../lich-su/closeout-sprint-1-2/demo-runbook.md) |
+| HT.05 | Test Plan, bộ ca tích hợp và kết quả kiểm toàn bộ dữ liệu sau khi yêu cầu bị từ chối. | [PR #14](https://github.com/chantrangcong0-boop/SE_Project/pull/14) · [Ca tích hợp](../lich-su/closeout-sprint-1-2/integration-cases.md) |
+| HT.06 | Ảnh giao diện cho Sprint 1–2, tra cứu A101 và phát hành khoản phải thu. | [PR #9](https://github.com/chantrangcong0-boop/SE_Project/pull/9) · [Danh mục ảnh](../lich-su/closeout-sprint-1-2/presentation-evidence.md) |
+| HT.07 | Checklist hồi quy, kiểm số tiền A101 và tách riêng hai kỳ thu. | [PR #12](https://github.com/chantrangcong0-boop/SE_Project/pull/12) · [Checklist hồi quy](../lich-su/closeout-sprint-1-2/regression-checklist.md) |
+| HT.08 | Đối chiếu các Design Pattern đang dùng với mã nguồn. | [PR #15](https://github.com/chantrangcong0-boop/SE_Project/pull/15) · [Tài liệu](../final/design-patterns.md) |
 
 ## Đề xuất Sprint 3
 
@@ -50,4 +50,4 @@ A101 kỳ 2026-10 dùng đơn giá 7.000 đ/m² và diện tích 70 m². Xem tr�
 | P1 | Ghi nhận thanh toán thủ công và tính số còn nợ | Kiểm hai vai trò, ghi thu một phần, chặn thu vượt số còn lại và giữ lịch sử. | Trang Công Chấn, Lưu Thúy Dương, Tạ Đức Hiển | Chốt chính sách ghi thu, sửa sai và mối liên hệ giữa khoản thu với khoản phải thu. |
 | P2 | Tra cứu số dư và chuẩn bị biên nhận | Đối chiếu số phải thu, đã thu và còn nợ sau từng lần ghi nhận. | Nguyễn Văn Huấn, Trần Thái Minh | API thanh toán và quy tắc số dư đã qua kiểm thử. |
 
-Thứ tự và người theo dõi trong bảng là đề xuất bàn giao. Dùng tracker Sprint 3 để chốt phân công thực thi. Ghi các quyết định áp dụng dữ liệu thật vào [Question Log](question-log.md). [Minh chứng đóng góp Sprint 1–2](../closeout/contributions.md)
+Thứ tự và người theo dõi trong bảng là đề xuất bàn giao. Dùng tracker Sprint 3 để chốt phân công thực thi. Ghi các quyết định áp dụng dữ liệu thật vào [Question Log](question-log.md). [Minh chứng đóng góp Sprint 1–2](../lich-su/closeout-sprint-1-2/contributions.md)

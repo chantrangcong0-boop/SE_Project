@@ -52,5 +52,5 @@ Migration 05 và seed 06 chạy sau 01/02 trên MySQL. Kiểm tra `information_s
 ## Tái chạy
 
 1. Chạy `mvnw.cmd -B verify` từ thư mục `backend` để nhận báo cáo Surefire.
-2. Build image theo [hướng dẫn CI/CD](../CI_CD.md#chạy-lại-trên-máy-có-docker).
+2. Build image theo [hướng dẫn CI/CD](../van-hanh/ci-cd.md#chạy-lại-trên-máy-có-docker).
 3. Tại gốc repo chạy `bash scripts/smoke-image.sh ancu:ci`. Runner tạo DB riêng, chạy smoke test trên loopback và dọn container cùng dữ liệu phát hành mẫu sau khi kết thúc.

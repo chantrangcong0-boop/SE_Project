@@ -2,6 +2,8 @@
 
 Nguyễn Đức Huy · 12/12/2026 · Nguồn: [QĐ-02](decision-log.md#qd-02), [BR-S3-11](business-rules.md#br-s3-11), [US-S3-10 và AC](user-stories.md#us-s3-10). Mốc bắt đầu: `5eb9010cfd3026a036de384191334e3c481207f8`. Người rà: Chấn. [Hướng dẫn HT3.06](https://docs.google.com/spreadsheets/d/1mzhgLaLxGYUMpitPx8JBZCZ85MR2WeNTXVXW_xtTLPE/edit#gid=1326118567&range=A58:J62).
 
+Bản 2.0 bổ sung quy tắc giữ lại BQL hoạt động cuối cùng: [account-api-v2](account-api-v2.md).
+
 ## Quyền và phạm vi
 
 Tất cả route bên dưới chỉ dành cho **BQL**. Không có/hết/thu hồi phiên: **401**; Kế toán: **403**, trước khi kiểm payload hoặc tìm tài khoản. Backend kiểm quyền; mục Tài khoản chỉ hiện trong giao diện API-mode của BQL. Không có API xóa tài khoản hoặc sửa vai trò/tên của tài khoản đã tạo trong phạm vi này.

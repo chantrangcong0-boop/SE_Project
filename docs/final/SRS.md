@@ -1,6 +1,6 @@
 # Đặc tả yêu cầu phần mềm (SRS) · An Cư
 
-Bản tổng hợp cuối kỳ, đối chiếu với `main` tại `8128fbf` ngày 14/12/2026. Tài liệu gom các yêu cầu đã chốt qua 3 sprint. Chi tiết từng tiêu chí và ca kiểm nằm trong hồ sơ sprint được dẫn ở từng mục.
+Bản tổng hợp của An Cư 2.0, đối chiếu với `release/v2.0` tại `b7e809b` ngày 21/12/2026. Tài liệu gom các yêu cầu đã chốt qua 3 sprint và các quyết định của bản 2.0. Chi tiết từng tiêu chí và ca kiểm nằm trong hồ sơ sprint được dẫn ở từng mục.
 
 ## 1. Giới thiệu
 
@@ -12,7 +12,7 @@ Mô tả đầy đủ chức năng và ràng buộc của An Cư, hệ thống w
 
 An Cư quản lý hồ sơ căn hộ, cư dân, nhân khẩu và phương tiện; cấu hình phí, phát hành khoản phải thu theo kỳ; ghi thu từng phần có biên nhận; theo dõi công nợ, quỹ đóng góp, báo cáo và thống kê.
 
-**Ngoài phạm vi bản nộp:** cổng cho cư dân, thanh toán online, hoàn tiền cho cư dân, mở lại kỳ đã đóng, bảng hộ gia đình tách khỏi căn hộ, nhiều tòa nhà, gửi email nhắc phí, nhập/xuất Excel (XLSX), nhật ký thao tác chung cho mọi màn hình, quản lý tầng. [Decision Log](../sprint-3/decision-log.md#ngoài-phạm-vi-bản-nộp)
+**Ngoài phạm vi bản nộp:** cổng cho cư dân, thanh toán online, hoàn tiền cho cư dân, mở lại kỳ đã đóng, bảng hộ gia đình tách khỏi căn hộ, nhiều tòa nhà, gửi email nhắc phí, nhập/xuất Excel (XLSX), nhật ký thao tác chung cho mọi màn hình, quản lý tầng. [Decision Log](../sprint-3/decision-log.md#ngoài-phạm-vi-bản-nộp) · [Giới hạn đã biết](GIOI_HAN.md)
 
 ### 1.3. Thuật ngữ
 
@@ -29,6 +29,7 @@ An Cư quản lý hồ sơ căn hộ, cư dân, nhân khẩu và phương tiện
 ### 1.4. Tài liệu tham chiếu
 
 - Hồ sơ đề xuất: `Nhom-ky-nay/01 - Tai lieu du an` (Charter, WBS, rủi ro, backlog ban đầu).
+- Bản 2.0: [CHANGELOG](../../CHANGELOG.md), gồm quyết định QĐ-V2-01 đến QĐ-V2-07 và từng việc sửa.
 - Sprint 1: [user-stories](../sprint-1/user-stories.md), [acceptance-criteria](../sprint-1/acceptance-criteria.md), [business-rules](../sprint-1/business-rules.md), [use-cases](../sprint-1/use-cases.md).
 - Sprint 2: [acceptance](../sprint-2/acceptance.md), [business-rules](../sprint-2/business-rules.md), [use-cases](../sprint-2/use-cases.md).
 - Sprint 3: [user-stories](../sprint-3/user-stories.md), [acceptance](../sprint-3/acceptance.md), [business-rules](../sprint-3/business-rules.md), [use-cases](../sprint-3/use-cases.md), [decision-log](../sprint-3/decision-log.md), [question-log](../sprint-3/question-log.md).
@@ -58,11 +59,11 @@ Người chưa đăng nhập chỉ mở được trang đăng nhập. Mọi API 
 
 ### 2.4. Giả định
 
-Các chính sách nghiệp vụ (cách tính phí, khóa chống trùng, xử lý ghi nhầm) là quyết định của nhóm khi chưa có chung cư thật xác nhận. Mỗi quyết định có mã Q-S2, Q-S3 hoặc QĐ trong [Decision Log](../sprint-3/decision-log.md).
+Các chính sách nghiệp vụ (cách tính phí, khóa chống trùng, xử lý ghi nhầm) là quyết định của nhóm khi chưa có chung cư thật xác nhận. Mỗi quyết định có mã Q-S2, Q-S3 hoặc QĐ trong [Decision Log](../sprint-3/decision-log.md). Quyết định QĐ-V2 nằm trong [CHANGELOG](../../CHANGELOG.md#3-quyết-định-nghiệp-vụ-mới).
 
 ## 3. Yêu cầu chức năng
 
-Tổng cộng 27 user story qua 3 sprint (11 + 5 + 11) và 7 quyết định mở rộng QĐ-03 đến QĐ-09.
+Tổng cộng 27 user story qua 3 sprint (11 + 5 + 11) 7 quyết định mở rộng QĐ-03 đến QĐ-09, và 7 quyết định của bản 2.0 QĐ-V2-01 đến QĐ-V2-07.
 
 ### 3.1. Tài khoản và phân quyền
 
@@ -72,6 +73,7 @@ Tổng cộng 27 user story qua 3 sprint (11 + 5 + 11) và 7 quyết định m�
 | US-02 | Kiểm soát quyền theo vai trò ở phía máy chủ. | [S1](../sprint-1/user-stories.md) |
 | US-03 | Đăng xuất; token cũ bị thu hồi. | [S1](../sprint-1/user-stories.md) |
 | US-S3-10 | BQL tạo tài khoản (BQL hoặc Kế toán), đặt lại mật khẩu, khóa và mở khóa. Không xóa tài khoản, không tự khóa chính mình. | [S3](../sprint-3/user-stories.md), QĐ-02 |
+| QĐ-V2-01 | Luôn còn ít nhất một tài khoản BQL hoạt động. Thao tác khóa làm mất BQL cuối cùng trả `409 LAST_ACTIVE_BQL`. | [account-api-v2](../sprint-3/account-api-v2.md) |
 | QĐ-09 | Người dùng tự đổi mật khẩu khi biết mật khẩu hiện tại. Mật khẩu mới ít nhất 12 ký tự, tối đa 72 byte UTF-8, khác mật khẩu cũ. Đổi xong mọi phiên bị thu hồi. | [bluemoon-api](../sprint-3/bluemoon-api.md) |
 
 ### 3.2. Hồ sơ căn hộ, cư dân và phương tiện
@@ -80,12 +82,15 @@ Tổng cộng 27 user story qua 3 sprint (11 + 5 + 11) và 7 quyết định m�
 | --- | --- | --- |
 | US-04–06 | Xem danh sách, tìm theo mã, xem chi tiết căn hộ (mã, diện tích). | [S1](../sprint-1/user-stories.md) |
 | US-07–08 | BQL thêm căn hộ và sửa diện tích; mã không đổi sau khi tạo. | [S1](../sprint-1/user-stories.md) |
-| BR-S1-09 | BQL xóa căn chỉ khi chưa có cư dân và chưa thuộc phạm vi kỳ thu. | [BR S1](../sprint-1/business-rules.md) |
+| BR-S1-09 | BQL xóa căn chỉ khi chưa có cư dân, xe, khoản đóng góp, lịch sử biến động và chưa thuộc phạm vi kỳ thu. Lỗi chỉ rõ liên kết đang chặn. | [BR S1](../sprint-1/business-rules.md) |
 | US-09–11, US-S3-09 | Xem cư dân của căn; BQL thêm, sửa, đánh dấu chủ hộ, đánh dấu chuyển đi. Mỗi căn tối đa một chủ hộ đang ở. | [S3](../sprint-3/user-stories.md) |
-| QĐ-03 | Nhân khẩu có giới tính, ngày sinh, CCCD 12 số (duy nhất trong cư dân đang ở), quan hệ với chủ hộ, ngày chuyển đến. Giao diện chỉ hiện 4 số cuối CCCD. | [Decision Log](../sprint-3/decision-log.md#qd-03) |
+| QĐ-03 | Nhân khẩu có giới tính, ngày sinh, CCCD 12 số (duy nhất trong cư dân đang ở), quan hệ với chủ hộ, ngày chuyển đến. | [Decision Log](../sprint-3/decision-log.md#qd-03) |
+| QĐ-V2-03 | API chỉ trả 4 số cuối CCCD. Khi sửa hồ sơ, để trống ô CCCD nghĩa là giữ nguyên số cũ. | [bluemoon-api](../sprint-3/bluemoon-api.md#nhân-khẩu-ht313) |
 | QĐ-04 | Lịch sử biến động nhân khẩu tự ghi, chỉ thêm, không sửa, không xóa. | [Decision Log](../sprint-3/decision-log.md#qd-04) |
 | QĐ-05 | BQL khai báo tạm trú/tạm vắng cho cư dân đang ở; hai khai báo cùng loại không trùng thời gian; kết thúc bằng ngày kết thúc. | [Decision Log](../sprint-3/decision-log.md#qd-05) |
-| QĐ-06 | BQL đăng ký xe máy, ô tô, xe đạp theo căn; biển số duy nhất trong xe đang gửi; thôi gửi ghi ngày, không xóa. | [Decision Log](../sprint-3/decision-log.md#qd-06) |
+| QĐ-V2-04 | Ngày chuyển đến, chuyển đi, đăng ký xe và thôi gửi xe không được sau hôm nay. Khai báo tạm trú/tạm vắng được bắt đầu ở tương lai và hiện "Sắp hiệu lực". Hiệu lực tính theo khoảng `[bắt đầu, kết thúc)`. | [CHANGELOG](../../CHANGELOG.md#3-quyết-định-nghiệp-vụ-mới) |
+| QĐ-V2-06 | Khi cư dân chuyển đi, các khai báo còn mở tự kết thúc tại ngày đó, trong cùng giao dịch. | [CHANGELOG](../../CHANGELOG.md#3-quyết-định-nghiệp-vụ-mới) |
+| QĐ-06 | BQL đăng ký xe máy, ô tô, xe đạp theo căn; biển số duy nhất trong xe đang gửi, so theo phần chữ và số nên `29A-123.45` trùng với `29a12345`; thôi gửi ghi ngày, không xóa. | [Decision Log](../sprint-3/decision-log.md#qd-06) |
 
 ### 3.3. Cấu hình phí và kỳ thu
 
@@ -95,7 +100,7 @@ Tổng cộng 27 user story qua 3 sprint (11 + 5 + 11) và 7 quyết định m�
 | US-S2-02 | BQL đặt đơn giá có ngày hiệu lực, giữ lịch sử giá cũ. | [S2](../sprint-2/acceptance.md) |
 | US-S2-03 | Người lập kỳ chọn tháng, loại phí và căn áp dụng. | [S2](../sprint-2/acceptance.md) |
 | QĐ-07 | Với phí theo chỉ số, BQL hoặc Kế toán nhập chỉ số từng căn trước khi phát hành; thiếu chỉ số thì không phát hành; sau phát hành chỉ số bị khóa. | [Decision Log](../sprint-3/decision-log.md#qd-07) |
-| US-S3-06 | BQL đóng kỳ đang mở. Kỳ đã đóng không phát hành thêm, không sửa phạm vi, vẫn ghi thu và hủy lần thu cho khoản cũ. | [S3](../sprint-3/user-stories.md) |
+| US-S3-06 | BQL đóng kỳ đang mở. Kỳ đã đóng không phát hành thêm, không sửa phạm vi, vẫn ghi thu và hủy lần thu cho khoản cũ. Trước khi đóng, giao diện báo các phí chưa phát hành. | [S3](../sprint-3/user-stories.md) |
 
 ### 3.4. Phát hành khoản phải thu
 
@@ -130,25 +135,32 @@ Tổng cộng 27 user story qua 3 sprint (11 + 5 + 11) và 7 quyết định m�
 | US-S3-07 | Báo cáo kỳ: tổng phải thu, đã thu, còn nợ, số khoản theo trạng thái; lọc theo căn, loại phí, trạng thái; xuất CSV đúng bộ lọc; lưu PDF qua hộp thoại in. | [report-api](../sprint-3/report-api.md) |
 | QĐ-09 | Thống kê cho cả hai vai trò: nhân khẩu theo giới tính và nhóm tuổi, tạm trú/tạm vắng đang hiệu lực, xe đang gửi, tỷ lệ đã thu theo kỳ (bỏ lần thu đã hủy), tổng đóng góp theo đợt. | [Decision Log](../sprint-3/decision-log.md#qd-09) |
 
+### 3.8. Quy tắc nhập liệu và sửa đồng thời (bản 2.0)
+
+| Mã | Yêu cầu | Nguồn |
+| --- | --- | --- |
+| QĐ-V2-02 | Ô tiền nhận chữ số liền (`500000`) hoặc chấm nhóm nghìn đúng ba chữ số (`500.000`). Dạng khác báo lỗi tại ô. | [CHANGELOG](../../CHANGELOG.md#3-quyết-định-nghiệp-vụ-mới) |
+| QĐ-V2-07 | Sửa căn hộ, cư dân, loại phí, đơn giá hoặc phạm vi kỳ phải gửi phiên bản đã đọc. Nếu người khác đã lưu trước, máy chủ trả `409 STALE_DATA`, giao diện giữ nội dung đang nhập và mời tải lại. | [CHANGELOG](../../CHANGELOG.md#3-quyết-định-nghiệp-vụ-mới) |
+
 ## 4. Yêu cầu phi chức năng
 
-| Mã | Nhóm | Yêu cầu | Cách đáp ứng trong bản nộp |
+| Mã | Nhóm | Yêu cầu | Cách đáp ứng ở bản 2.0 |
 | --- | --- | --- | --- |
 | NFR-01 | Bảo mật | Mọi API trừ đăng nhập cần Bearer hợp lệ; quyền kiểm ở máy chủ. | `SecurityConfig` liệt kê từng endpoint, mặc định `denyAll`. `PermissionMatrixTest` gọi từng API bằng khách, BQL, Kế toán. |
 | NFR-02 | Bảo mật | Không lưu mật khẩu và token dạng rõ. | Mật khẩu băm BCrypt. Token ngẫu nhiên, máy chủ chỉ giữ SHA-256, hết hạn sau 30 phút (mặc định). Đăng nhập giới hạn 30 lần/phút cho mỗi máy khách. |
-| NFR-03 | Toàn vẹn | Không mất hoặc ghi trùng tiền khi gửi lặp hay thao tác đồng thời. | Khóa duy nhất, `SELECT … FOR UPDATE`, `clientRequestId`. Ca hai luồng ghi thu đồng thời được chạy trên MySQL. |
+| NFR-03 | Toàn vẹn | Không mất hoặc ghi trùng tiền khi gửi lặp hay thao tác đồng thời. | Khóa duy nhất, `SELECT … FOR UPDATE`, `clientRequestId`. Ca hai luồng ghi thu đồng thời được chạy trên MySQL trong CI. |
 | NFR-04 | Toàn vẹn | Lịch sử tài chính và biến động không bị sửa, xóa. | Lần thu, lần hủy, biến động nhân khẩu chỉ thêm. Không xóa cascade khoản thu. |
 | NFR-05 | Chính xác | Tiền không sai do số thực. | MySQL lưu tiền bằng `DECIMAL` với scale 0. Giao diện dùng `BigInt` khi cộng trừ. |
 | NFR-06 | Khả dụng | Dùng được trên máy tính và điện thoại, có chế độ tối. | Bố cục co giãn; ảnh minh chứng desktop, mobile và chế độ tối trong `docs/sprint-3/evidence`. |
 | NFR-07 | Bảo trì | Mỗi thay đổi đi qua PR và kiểm thử tự động. | CI chạy test backend, lint/test/build frontend, smoke Docker với MySQL và trình duyệt. |
-| NFR-08 | Triển khai | Dựng lại được từ đầu. | Migration 01–14 chạy theo thứ tự, image Docker từ CI, [runbook](../closeout/demo-runbook.md). |
+| NFR-08 | Triển khai | Dựng lại được từ đầu. | Migration chạy theo thứ tự đến file 17, image Docker từ CI, [hướng dẫn chạy local](../van-hanh/chay-local.md). |
 | NFR-09 | Hiệu năng | Mục tiêu ≤ 2 giây cho thao tác chính trên 20 căn. | **Chưa đo.** Không khẳng định đạt (rủi ro R09). |
 
 ## 5. Giao diện ngoài
 
-- **Giao diện người dùng:** 11 trang (Đăng nhập, Tổng quan, Căn hộ, Chi tiết căn hộ, Danh mục phí, Kỳ thu, Khoản phải thu, Báo cáo kỳ thu, Quỹ đóng góp, Thống kê, Tài khoản). Wireframe: [danh mục](../closeout/wireframe-index.md), [wireframe Sprint 3](../sprint-3/wireframe/wireframe.drawio).
-- **API:** REST JSON dưới `/api/v1`, 53 endpoint nghiệp vụ. Danh sách đầy đủ ở [SDD mục 5](SDD.md#5-thiết-kế-api).
-- **Lỗi:** thân lỗi thống nhất `{ code, message, field }` (`field` có khi lỗi gắn với một trường); mã HTTP 400, 401, 403, 404, 409.
+- **Giao diện người dùng:** 11 trang (Đăng nhập, Tổng quan, Căn hộ, Chi tiết căn hộ, Danh mục phí, Kỳ thu, Khoản phải thu, Báo cáo kỳ thu, Quỹ đóng góp, Thống kê, Tài khoản). Wireframe: [danh mục](../lich-su/closeout-sprint-1-2/wireframe-index.md), [wireframe Sprint 3](../sprint-3/wireframe/wireframe.drawio).
+- **API:** REST JSON dưới `/api/v1`, 53 endpoint nghiệp vụ. Danh sách đầy đủ ở [mục lục API](API.md).
+- **Lỗi:** thân lỗi thống nhất `{ code, message, field }` (`field` có khi lỗi gắn với một trường); mã HTTP 400, 401, 403, 404, 409 và 429 khi đăng nhập quá nhiều lần.
 
 ## 6. Truy vết
 
@@ -157,4 +169,5 @@ Tổng cộng 27 user story qua 3 sprint (11 + 5 + 11) và 7 quyết định m�
 | Story → AC → ca kiểm Sprint 1 | [traceability S1](../sprint-1/traceability.md) |
 | Story → AC → ca kiểm Sprint 2 | [traceability S2](../sprint-2/traceability.md) |
 | BR → UC → US → AC → TC Sprint 3 | [traceability S3](../sprint-3/traceability.md) |
-| QĐ-03 đến QĐ-09 → ca kiểm | [bluemoon-test-cases](../sprint-3/bluemoon-test-cases.md) (TC-BM-01 đến TC-BM-17) |
+| QĐ-03 đến QĐ-09 → ca kiểm | [bluemoon-test-cases](../sprint-3/bluemoon-test-cases.md) (TC-BM-01 đến TC-BM-18) |
+| QĐ-V2 và mã việc A–E → PR | [CHANGELOG](../../CHANGELOG.md#5-chi-tiết-từng-thay-đổi) |

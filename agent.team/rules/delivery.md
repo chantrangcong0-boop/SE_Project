@@ -1,7 +1,7 @@
 # Delivery rules (conditional: CI/CD, Dockerfile, scripts, deployment)
 
 Sources: [workflow](../../.github/workflows/ci-cd.yml),
-[CI/CD guide](../../docs/CI_CD.md), `Dockerfile`, `.dockerignore` and `scripts/`.
+[CI/CD guide](../../docs/van-hanh/ci-cd.md), `Dockerfile`, `.dockerignore` and `scripts/`.
 
 ## Current pipeline
 

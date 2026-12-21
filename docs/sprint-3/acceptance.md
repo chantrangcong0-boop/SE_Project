@@ -12,7 +12,7 @@
 - [PR #18 - Business Rules, User Stories và Use Cases](https://github.com/chantrangcong0-boop/SE_Project/pull/18)
 - [PR #19 - Thiết kế dữ liệu thanh toán](https://github.com/chantrangcong0-boop/SE_Project/pull/19)
 - [PR #21 - API đọc công nợ và biên nhận](https://github.com/chantrangcong0-boop/SE_Project/pull/21), commit 023a396.
-- [HT.01 - Chính sách Sprint 2](../closeout/HT-01-sprint2-policy-baseline.md)
+- [HT.01 - Chính sách Sprint 2](../lich-su/closeout-sprint-1-2/quy-tac-sprint-2-ht-01.md)
 
 Giữ nguyên mã US, UC, BR và AC đề xuất trong PR #18
 để thống nhất truy vết giữa nghiệp vụ, giao diện và kiểm thử.

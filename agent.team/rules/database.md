@@ -66,7 +66,7 @@ Billing uses `FOR UPDATE` on existing rows in tables with the relevant write pri
   one to change existing environments. State preconditions, run-once behavior, data
   preservation and recovery (MySQL DDL auto-commits).
 - Update every consumer: `scripts/smoke-image.sh`, `scripts/start-local.ps1`,
-  `README.md`, `docs/CI_CD.md`, data design, entities/SQL and H2 test setup.
+  `docs/van-hanh/chay-local.md`, `docs/van-hanh/ci-cd.md`, data design, entities/SQL and H2 test setup.
 - A new write path needs a matching per-table grant in both scripts and the grant table
   in [Sprint 2 integration](../../docs/sprint-2/integration.md). Grant only what the
   code uses; `SELECT ... FOR UPDATE` also needs `UPDATE`, `DELETE` or `LOCK TABLES`.

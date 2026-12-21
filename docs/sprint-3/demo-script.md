@@ -2,7 +2,7 @@
 
 **3.3.4.a · Phụ trách Nguyễn Văn Huấn · Người rà Nguyễn Danh Tiến Nam · Soạn 09/12/2026, cập nhật 10/12/2026**
 
-**Trạng thái 11/12/2026.** Form, lịch sử và biên nhận đã ghép vào trang Khoản phải thu. Các bước 1–6 đã chạy trên backend và MySQL local ngày 10/12/2026 ([kết quả](verification-3.1.3.md), [ảnh](presentation-evidence.md)). Công Minh đã bàn giao [URL demo](https://ancu.vercel.app) với mốc `7a6183c`. Xem [biên bản](handover.md) để biết phần đã kiểm độc lập và cách nhận tài khoản.
+**Trạng thái 11/12/2026.** Form, lịch sử và biên nhận đã ghép vào trang Khoản phải thu. Các bước 1–6 đã chạy trên backend và MySQL local ngày 10/12/2026 ([kết quả](../lich-su/sprint-3/form-ghi-thu-3.1.3.md), [ảnh](presentation-evidence.md)). Công Minh đã bàn giao [URL demo](https://ancu.vercel.app) với mốc `7a6183c`. Xem [biên bản](handover.md) để biết phần đã kiểm độc lập và cách nhận tài khoản.
 
 Nguồn: [tracker Sprint 3, dòng 3.3.4](https://docs.google.com/spreadsheets/d/1mzhgLaLxGYUMpitPx8JBZCZ85MR2WeNTXVXW_xtTLPE/edit#gid=1649584033&range=A25:M25) · [payment-api.md](payment-api.md) (API ghi thu v0) · [payment-read-api.md](payment-read-api.md) (API đọc công nợ và biên nhận) · [data-design.md](data-design.md) · [PR #18](https://github.com/chantrangcong0-boop/SE_Project/pull/18) (quy tắc ghi thu và bảng A101, dự thảo) · [PR #20](https://github.com/chantrangcong0-boop/SE_Project/pull/20) (demo local và Vercel, draft). Ngày 10/12, #19, #21 (qua #29), #22, #23, #26 và #28 đã vào `main`; #18, #20 và #25 còn draft.
 
@@ -40,7 +40,7 @@ Quyền ghi thu do backend kiểm, không dựa vào nút bị ẩn trên giao d
 | Hai yêu cầu 300.000 đ khác mã gửi đồng thời | Một 201, một 409 `PAYMENT_EXCEEDS_BALANCE`, đã thu 300.000 đ | TC-S3-08 (Tiến Nam, MySQL thật) |
 | Hủy lần thu đã ghi | Đã chốt ở [Q-S3-01](decision-log.md#q-s3-01): Kế toán bấm **Hủy lần thu** trong lịch sử, nhập lý do; lịch sử hiện "Đã hủy", số đã thu giảm. Xem bước B7 ở phần bổ sung | TC-BM-14 (Tiến Nam) |
 
-Các ca TC-S3 là của Tiến Nam, xem [sổ kết quả tích hợp ngày 09/12](https://github.com/chantrangcong0-boop/SE_Project/blob/fc9e899/docs/sprint-3/integration-results.md); tôi không chạy lại các ca đó. Phần tôi đã kiểm nằm ở [verification-3.1.3.md](verification-3.1.3.md).
+Các ca TC-S3 là của Tiến Nam, xem [sổ kết quả tích hợp ngày 09/12](https://github.com/chantrangcong0-boop/SE_Project/blob/fc9e899/docs/sprint-3/integration-results.md); tôi không chạy lại các ca đó. Phần tôi đã kiểm nằm ở [verification-3.1.3.md](../lich-su/sprint-3/form-ghi-thu-3.1.3.md).
 
 ## Chạy lại
 

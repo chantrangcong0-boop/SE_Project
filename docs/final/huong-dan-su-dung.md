@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng An Cư
 
-Dành cho Ban quản lý (BQL) và Kế toán. Áp dụng cho bản `main` tại `8128fbf`. Cách cài đặt và chạy hệ thống ở [README](../../README.md) và [demo-runbook](../closeout/demo-runbook.md).
+Dành cho Ban quản lý (BQL) và Kế toán. Áp dụng cho bản 2.0 trên `release/v2.0`. Cách cài đặt và chạy hệ thống ở [Chạy local](../van-hanh/chay-local.md).
 
 ## 1. Đăng nhập và tài khoản
 
@@ -19,22 +19,22 @@ Kế toán vẫn mở được các trang hồ sơ và cấu hình nhưng không
 
 - **Căn hộ** → **Thêm căn hộ**: nhập mã (tối đa 32 ký tự, lưu chữ hoa) và diện tích (m²).
 - Mở một căn → **Sửa diện tích**. Mã căn không đổi được.
-- Chỉ xóa được căn chưa có cư dân và chưa thuộc kỳ thu nào.
+- Chỉ xóa được căn chưa có cư dân, xe, khoản đóng góp, lịch sử biến động và chưa thuộc kỳ thu nào. Thông báo lỗi chỉ rõ liên kết đang chặn.
 
 ### 2.2. Cư dân và nhân khẩu
 
 Trong trang chi tiết căn hộ:
 
-- **Thêm cư dân**: họ tên bắt buộc; có thể nhập số điện thoại, giới tính, ngày sinh, số CCCD 12 chữ số, quan hệ với chủ hộ, ngày chuyển đến. CCCD chỉ hiện 4 số cuối.
+- **Thêm cư dân**: họ tên bắt buộc; có thể nhập số điện thoại, giới tính, ngày sinh, số CCCD 12 chữ số, quan hệ với chủ hộ, ngày chuyển đến. CCCD chỉ hiện 4 số cuối. Khi sửa hồ sơ, để trống ô CCCD nếu muốn giữ số cũ.
 - **Đặt chủ hộ** / **Bỏ chủ hộ**: mỗi căn chỉ có một chủ hộ đang ở. Muốn đổi chủ hộ thì bỏ chủ hộ cũ trước.
-- **Đánh dấu chuyển đi**: ghi ngày chuyển đi, cư dân không còn tính là đang ở. Hồ sơ không bị xóa.
-- **Tạm trú, tạm vắng** → **Khai báo mới**: chọn loại, ngày bắt đầu, lý do; ngày kết thúc có thể để trống. Kết thúc khai báo bằng **Kết thúc hôm nay**.
+- **Đánh dấu chuyển đi**: ghi ngày chuyển đi, cư dân không còn tính là đang ở. Ngày chuyển đi không được sau hôm nay. Các khai báo tạm trú, tạm vắng còn mở tự kết thúc. Hồ sơ không bị xóa.
+- **Tạm trú, tạm vắng** → **Khai báo mới**: chọn loại, ngày bắt đầu, lý do; ngày kết thúc có thể để trống. Ngày bắt đầu ở tương lai được chấp nhận và hiện **Sắp hiệu lực**. Kết thúc khai báo bằng **Kết thúc hôm nay**.
 - **Lịch sử biến động nhân khẩu** tự ghi mọi thay đổi trên, mới nhất ở trên cùng.
 
 ### 2.3. Phương tiện
 
-- Mục **Phương tiện** → **Đăng ký xe**: chọn xe máy, ô tô hoặc xe đạp, nhập biển số (xe đạp không cần). Biển số không được trùng với xe đang gửi.
-- **Thôi gửi hôm nay** khi xe không gửi nữa. Số xe đang gửi dùng để tính phí gửi xe.
+- Mục **Phương tiện** → **Đăng ký xe**: chọn xe máy, ô tô hoặc xe đạp, nhập biển số (xe đạp không cần). Biển số không được trùng với xe đang gửi, kể cả khi viết khác dấu chấm hoặc gạch.
+- **Thôi gửi xe** khi xe không gửi nữa, chọn ngày rồi bấm **Xác nhận**. Ngày đăng ký và ngày thôi gửi không được sau hôm nay. Số xe đang gửi dùng để tính phí gửi xe.
 
 ### 2.4. Danh mục phí và đơn giá
 
@@ -43,14 +43,14 @@ Trong trang chi tiết căn hộ:
   - Theo m²: diện tích × đơn giá.
   - Theo chỉ số: chỉ số tiêu thụ × đơn giá (điện, nước).
   - Theo xe máy, theo ô tô: số xe đang gửi × đơn giá.
-- **Thêm đơn giá**: nhập số tiền và ngày hiệu lực. Giá cũ được giữ lại; khi phát hành, hệ thống dùng giá có hiệu lực tại ngày phát hành.
+- **Thêm đơn giá**: nhập số tiền và ngày hiệu lực. Ô tiền nhận `500000` hoặc `500.000`; các ô tiền khác cũng vậy. Giá cũ được giữ lại; khi phát hành, hệ thống dùng giá có hiệu lực tại ngày phát hành.
 - **Ngừng áp dụng** loại phí không dùng nữa thay vì xóa.
 
 ### 2.5. Kỳ thu
 
 - **Kỳ thu** → **Tạo kỳ thu**: chọn tháng, các loại phí và các căn áp dụng cho từng phí.
-- **Sửa phạm vi** khi cần thêm hoặc bớt căn, chỉ khi kỳ còn mở.
-- **Đóng kỳ** khi đã phát hành xong. Kỳ đã đóng không phát hành thêm và không sửa phạm vi, nhưng Kế toán vẫn ghi thu cho các khoản cũ.
+- **Sửa phạm vi** khi cần thêm hoặc bớt căn, chỉ khi kỳ còn mở và chưa phát hành khoản nào. Bỏ căn đã nhập chỉ số thì hệ thống hỏi xác nhận vì chỉ số đó sẽ bị xóa.
+- **Đóng kỳ** khi đã phát hành xong. Hộp xác nhận liệt kê các phí chưa phát hành. Kỳ đã đóng không phát hành thêm và không sửa phạm vi, nhưng Kế toán vẫn ghi thu cho các khoản cũ.
 
 ### 2.6. Quỹ đóng góp
 
@@ -61,13 +61,13 @@ Trong trang chi tiết căn hộ:
 
 - **Tài khoản** → **Tạo tài khoản**: chọn vai trò BQL hoặc Kế toán và đặt mật khẩu ban đầu.
 - **Đặt lại mật khẩu** khi người dùng quên mật khẩu.
-- **Khóa** / **Mở khóa** tài khoản. Không xóa tài khoản và không tự khóa chính mình.
+- **Khóa** / **Mở khóa** tài khoản. Không xóa tài khoản, không tự khóa chính mình và không khóa được BQL hoạt động cuối cùng.
 
 ## 3. Việc của Kế toán
 
 ### 3.1. Nhập chỉ số điện nước
 
-**Khoản phải thu** → chọn kỳ và loại phí tính theo chỉ số → nhập chỉ số từng căn (không âm, tối đa 2 chữ số thập phân) → **Lưu chỉ số**. Căn thiếu chỉ số thì chưa phát hành được; chỉ số 0 thì căn đó không phát sinh tiền. BQL cũng nhập được chỉ số.
+**Khoản phải thu** → chọn kỳ và loại phí tính theo chỉ số → nhập chỉ số từng căn (không âm, tối đa 2 chữ số thập phân) → **Lưu chỉ số**. Căn thiếu chỉ số thì chưa phát hành được; chỉ số 0 thì căn đó không phát sinh tiền. BQL cũng nhập được chỉ số. Phải lưu hoặc hoàn tác chỉ số đang sửa trước khi phát hành.
 
 ### 3.2. Phát hành khoản phải thu
 
@@ -93,7 +93,7 @@ Ví dụ: A101 phải thu 490.000 đ. Thu 300.000 đ thì còn nợ 190.000 đ. 
 
 ### 3.5. Ghi nhận đóng góp
 
-**Quỹ đóng góp** → chọn đợt đang mở → **Ghi nhận đóng góp**: chọn căn, số tiền, phương thức, tên người đóng nếu có.
+**Quỹ đóng góp** → **Xem chi tiết** đợt đang mở → phần **Ghi nhận đóng góp**: chọn căn, số tiền, phương thức, tên người đóng nếu có.
 
 ## 4. Báo cáo và thống kê (cả hai vai trò)
 
@@ -111,6 +111,7 @@ Ví dụ: A101 phải thu 490.000 đ. Thu 300.000 đ thì còn nợ 190.000 đ. 
 | Khoản đã được phát hành | Kỳ–phí–căn này đã có khoản phải thu. | Tra cứu khoản đã có, không phát hành lại. |
 | Thiếu chỉ số | Phí theo chỉ số chưa có chỉ số cho một số căn. | Nhập đủ chỉ số rồi xem trước lại. |
 | Kỳ đã đóng | Thao tác sửa phạm vi hoặc phát hành trên kỳ đã đóng. | Tạo kỳ mới nếu cần thu thêm. |
+| Dữ liệu đã được người khác thay đổi | Người khác đã lưu bản ghi này sau khi bạn mở form. | Nội dung đang nhập vẫn còn. Bấm **Tải lại dữ liệu mới**, kiểm tra rồi lưu lại. |
 | CCCD hoặc biển số đã tồn tại | Trùng với cư dân đang ở hoặc xe đang gửi. | Kiểm tra lại hồ sơ đang có. |
 
 ## 6. Nhập CSV báo cáo vào Excel mà vẫn giữ nguyên mã và tiền

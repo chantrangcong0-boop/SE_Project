@@ -8,8 +8,8 @@
 
 | Nhu cầu | Điểm bắt đầu | Điều kiện |
 | --- | --- | --- |
-| Trình bày trên máy Windows | [Hướng dẫn local T8](../LOCAL_RUN_T8.md) và [script start-local](../../scripts/start-local.ps1) | JDK 25, MySQL và Node/npm. Đặt mật khẩu demo trong môi trường của phiên chạy. API mode ở cổng Vite `5173` và backend mặc định `8080`. |
-| Chạy đủ kiểm thử với MySQL mới | [Lệnh build và smoke Docker](../CI_CD.md#chạy-lại-trên-máy-có-docker) | Runner dùng DB tạm riêng, nạp 01/02/05/06/07 và tạo hai tài khoản demo. `bash scripts/smoke-image.sh ancu:ci` chạy tám ca HTTP Sprint 1 trước bộ API Sprint 2. |
+| Trình bày trên máy Windows | [Hướng dẫn local T8](../lich-su/sprint-1/chay-local-t8.md) và [script start-local](../../scripts/start-local.ps1) | JDK 25, MySQL và Node/npm. Đặt mật khẩu demo trong môi trường của phiên chạy. API mode ở cổng Vite `5173` và backend mặc định `8080`. |
+| Chạy đủ kiểm thử với MySQL mới | [Lệnh build và smoke Docker](../van-hanh/ci-cd.md#chạy-lại-trên-máy-có-docker) | Runner dùng DB tạm riêng, nạp 01/02/05/06/07 và tạo hai tài khoản demo. `bash scripts/smoke-image.sh ancu:ci` chạy tám ca HTTP Sprint 1 trước bộ API Sprint 2. |
 | Kiểm tra trình duyệt với API thật | `bash scripts/smoke-image.sh ancu:ci browser` | Playwright và Chromium đã cài. Cùng runner chạy HTTP Sprint 1 trước [kịch bản browser](../../tests/api/sprint2-browser.mjs) có hồi quy căn hộ, phiên và dữ liệu lỗi. |
 | Chạy riêng HTTP Sprint 1 | [tests/api/README.md](../../tests/api/README.md) | Dùng demo chuẩn ba căn hộ, có sẵn hai tài khoản. Đặt `AN_CU_API_URL` nếu URL khác mặc định. |
 

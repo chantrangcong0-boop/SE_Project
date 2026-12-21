@@ -5,7 +5,7 @@
 1. Dùng MySQL 8.0.16+, JDK 25 và Node.js theo [README](../../README.md). Bản demo Windows dùng DB riêng `an_cu_local_demo` do `scripts/start-local.ps1` tạo. Script áp dụng schema 01 và migration 05, 07, 08, nạp seed 02 và 06 khi chưa có dữ liệu, rồi tạo hai tài khoản từ mật khẩu người chạy cung cấp.
 2. Tài khoản ứng dụng cần `SELECT` trên DB đã chọn. Bổ sung quyền theo bảng bên dưới. Tài khoản quản trị schema dùng riêng. Không đưa mật khẩu DB vào mã nguồn hoặc minh chứng.
 3. Từ `backend`, chạy `mvnw.cmd -B verify`, đặt `DB_URL`, `DB_USER`, `DB_PASSWORD`, rồi chạy `java -jar target/backend-0.0.1-SNAPSHOT.jar`. Vite chuyển tiếp `/api` tới backend cổng 8080.
-4. Từ `frontend`, chạy `npm ci`, đặt `$env:VITE_APARTMENT_DATA_SOURCE = 'api'`, chạy `npm run dev`, rồi mở `http://localhost:5173`. Đăng nhập bằng hai tài khoản tổng hợp do runner tạo. [Cách tạo môi trường và tài khoản](../../README.md#5-thiết-lập-database)
+4. Từ `frontend`, chạy `npm ci`, đặt `$env:VITE_APARTMENT_DATA_SOURCE = 'api'`, chạy `npm run dev`, rồi mở `http://localhost:5173`. Đăng nhập bằng hai tài khoản tổng hợp do runner tạo. [Cách tạo môi trường và tài khoản](../van-hanh/chay-local.md#dựng-mysql-thủ-công)
 
 | Bảng | Quyền ghi của tài khoản DB ứng dụng |
 | --- | --- |
@@ -24,11 +24,11 @@
 
 | Giao diện | Ranh giới API → DB | Kiểm thử |
 | --- | --- | --- |
-| Danh mục phí, đơn giá | REST cấu hình → `fee_types`, `fee_rates`. Dùng tên trường, mã lỗi và quyền ở [contract](receivables-api.md#api-cấu-hình). | [TC-S2-11/12](#kết-quả) · [Ảnh cấu hình](../evidence/sprint2-config.png) |
+| Danh mục phí, đơn giá | REST cấu hình → `fee_types`, `fee_rates`. Dùng tên trường, mã lỗi và quyền ở [contract](receivables-api.md#api-cấu-hình). | [TC-S2-11/12](#kết-quả) · [Ảnh cấu hình](../lich-su/evidence/sprint2-config.png) |
 | Kỳ thu và phạm vi | REST kỳ → `billing_periods`, `billing_period_fees`, `billing_targets`. BQL có thể tạo và sửa phạm vi của kỳ mở trước lần phát hành đầu tiên. | [TC-S2-13](#kết-quả) |
-| Tính và xác nhận | API preview → công thức và giá có hiệu lực. Khi xác nhận, gửi đúng kỳ/phí và mã đối chiếu bản tính, rồi ghi cả đợt trong một giao dịch. | [TC-S2-15/16](#kết-quả) · [Ảnh xem trước](../evidence/sprint2-preview.png) |
-| Tra cứu hai kỳ, tổng và chi tiết | REST khoản phải thu → snapshot diện tích, giá, số tiền, trạng thái. Tổng trên toàn bộ bản ghi của kỳ đang xem. | [TC-S2-16](#kết-quả) · [Ảnh A101 sau phát hành](../evidence/sprint2-issued.png) |
-| Lỗi tải, tải lại và phát hành lặp | UI tải lại cùng kỳ khi gặp 409 hoặc người dùng bấm thử lại sau lỗi kết nối. API và DB giữ bản ghi gốc. | [TC-S2-17](#kết-quả) · [Ảnh trùng phát hành](../evidence/sprint2-duplicate.png) |
+| Tính và xác nhận | API preview → công thức và giá có hiệu lực. Khi xác nhận, gửi đúng kỳ/phí và mã đối chiếu bản tính, rồi ghi cả đợt trong một giao dịch. | [TC-S2-15/16](#kết-quả) · [Ảnh xem trước](../lich-su/evidence/sprint2-preview.png) |
+| Tra cứu hai kỳ, tổng và chi tiết | REST khoản phải thu → snapshot diện tích, giá, số tiền, trạng thái. Tổng trên toàn bộ bản ghi của kỳ đang xem. | [TC-S2-16](#kết-quả) · [Ảnh A101 sau phát hành](../lich-su/evidence/sprint2-issued.png) |
+| Lỗi tải, tải lại và phát hành lặp | UI tải lại cùng kỳ khi gặp 409 hoặc người dùng bấm thử lại sau lỗi kết nối. API và DB giữ bản ghi gốc. | [TC-S2-17](#kết-quả) · [Ảnh trùng phát hành](../lich-su/evidence/sprint2-duplicate.png) |
 
 Không có mock trên luồng chính. Ca TC-S2-17 chủ động ngắt một request trên trình duyệt để kiểm thông báo và nút thử lại; request kế tiếp đến API thật.
 

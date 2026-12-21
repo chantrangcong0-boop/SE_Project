@@ -30,12 +30,14 @@ integration requires explicit `VITE_APARTMENT_DATA_SOURCE=api`.
 | --- | --- |
 | `frontend/` | React 19/Vite 8 JavaScript; `src/main.jsx` -> `src/App.jsx`; Node tests, Oxlint |
 | `backend/` | Java 25/Spring Boot 4.0.9, Maven Wrapper; packages `auth`, `security`, `apartment`, `billing`, `common` |
-| `database/` | MySQL 8.4 schema 01 and migrations 05, 07, 08, 10, 12, 13, 15. See [database rules](agent.team/rules/database.md) for seeds |
+| `database/` | MySQL 8.4 schema 01 and migrations 05, 07, 08, 10, 12, 13, 15, 16, 17. See [database rules](agent.team/rules/database.md) for seeds |
 | `tests/api/` | Python HTTP smoke tests (Sprint 1, Sprint 2) and Playwright browser scenario |
 | `scripts/` | Local launch/provisioning, HTTP checkers, image smoke test; inspect side effects first |
 | `.github/workflows/`, `Dockerfile` | CI/CD and single release image (API plus built frontend) |
-| `docs/sprint-1/`, `docs/sprint-2/`, `docs/sprint-3/`, `docs/final/` | Context, rules, use cases, stories/AC, Question Logs, tests, traceability |
-| `docs/evidence/` | Historical evidence, not a fresh test run |
+| `docs/README.md` | Entry point: which document answers which question |
+| `docs/final/`, `docs/van-hanh/` | Current v2 documents: SRS, SDD, API index, testing, known limits, user guide; local run, CI/CD, deployment. Update these with the code |
+| `docs/sprint-1/`, `docs/sprint-2/`, `docs/sprint-3/` | Context, rules, use cases, stories/AC, API contracts, Question Logs, tests, traceability |
+| `docs/lich-su/` | Historical handovers and evidence, not a fresh test run. Do not rewrite |
 | `agent.team/` | Detailed shared instructions; explicit loading required |
 
 ## Source of truth and conflicts
@@ -52,8 +54,8 @@ integration requires explicit `VITE_APARTMENT_DATA_SOURCE=api`.
    Consult [Sprint 3 decisions](docs/sprint-3/decision-log.md) for superseded questions.
 2. Current controllers/DTOs/security/client code describe implemented behavior.
    Interface context: [Sprint 1 API](docs/sprint-1/apartment-api.md),
-   [billing API](docs/sprint-2/receivables-api.md), [auth](docs/T6_AUTH_API.md),
-   [T7 handover](T7_HANDOVER.md). Check historical sections against code.
+   [billing API](docs/sprint-2/receivables-api.md), [auth](docs/lich-su/sprint-1/api-dang-nhap-t6.md),
+   [T7 handover](docs/lich-su/sprint-1/ban-giao-can-ho-cu-dan-t7.md). Check historical sections against code.
 3. Check all [schema migrations](agent.team/rules/database.md) against JPA and
    JdbcTemplate. H2 alone cannot verify MySQL constraints.
 4. Test results, sprint reviews and evidence record earlier runs. Neither an old PASS

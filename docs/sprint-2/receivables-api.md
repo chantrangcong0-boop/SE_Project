@@ -1,6 +1,6 @@
 # Hợp đồng API khoản phải thu Sprint 2
 
-Cả BQL và Kế toán có thể gọi các đường dẫn dưới đây theo [ma trận quyền demo](policy-input.md#s2-permissions). Dùng `Authorization: Bearer <token>` lấy từ `POST /api/v1/auth/login`. Xem tài khoản tổng hợp trong [T7 Handover](../../T7_HANDOVER.md).
+Cả BQL và Kế toán có thể gọi các đường dẫn dưới đây theo [ma trận quyền demo](policy-input.md#s2-permissions). Dùng `Authorization: Bearer <token>` lấy từ `POST /api/v1/auth/login`. Xem tài khoản tổng hợp trong [T7 Handover](../lich-su/sprint-1/ban-giao-can-ho-cu-dan-t7.md).
 
 ## Điểm gọi API
 
@@ -25,11 +25,14 @@ Ví dụ preview kỳ 2026-10, phí diện tích:
   "rateId": 1,
   "unitPriceVnd": 7000,
   "items": [
-    {"apartmentId": 101, "apartmentCode": "A101", "areaM2": 70.00, "amountVnd": 490000},
-    {"apartmentId": 102, "apartmentCode": "A102", "areaM2": 62.50, "amountVnd": 437500}
+    {"apartmentId": 101, "apartmentCode": "A101", "areaM2": 70.00, "quantity": null, "amountVnd": 490000, "amountVndExact": "490000"},
+    {"apartmentId": 102, "apartmentCode": "A102", "areaM2": 62.50, "quantity": null, "amountVnd": 437500, "amountVndExact": "437500"}
   ],
   "issues": [],
-  "totalVnd": 927500
+  "skipped": [],
+  "totalVnd": 927500,
+  "totalVndExact": "927500",
+  "previewKey": "<chuỗi do máy chủ trả về>"
 }
 ```
 
@@ -47,8 +50,10 @@ Một dòng mẫu từ `issue` hoặc `list`:
   "rateId": 1,
   "calculationMethod": "per_m2",
   "areaM2": 70.00,
+  "quantity": null,
   "unitPriceVnd": 7000,
   "amountVnd": 490000,
+  "amountVndExact": "490000",
   "status": "UNPAID",
   "issuedAt": "2026-11-29T11:30:00Z",
   "issuedBy": 2
@@ -116,7 +121,7 @@ Lỗi dùng chung `code`, `message` và `field` khi có. Ví dụ `409 {"code":"
 
 ## Chạy demo trên MySQL
 
-1. Dùng DB demo MySQL 8.0.16+ riêng. Chạy schema 01, seed 02, migration 05 và 07, rồi seed 06. Migration 05, 07 và seed 06 dùng database đang được chọn. Tạo tài khoản mẫu với mật khẩu mới qua runner. [Hướng dẫn repo](../../README.md#5-thiết-lập-database)
+1. Dùng DB demo MySQL 8.0.16+ riêng. Chạy schema 01, seed 02, migration 05 và 07, rồi seed 06. Migration 05, 07 và seed 06 dùng database đang được chọn. Tạo tài khoản mẫu với mật khẩu mới qua runner. [Hướng dẫn repo](../van-hanh/chay-local.md#dựng-mysql-thủ-công)
 2. Cấp quyền ghi và quyền đọc cần thiết theo [bảng quyền DB](integration.md#dựng-bản-demo). Bản tích hợp dùng tài khoản ứng dụng riêng.
 3. Đặt `DB_URL`, `DB_USER`, `DB_PASSWORD` như [README](../../README.md), chạy backend rồi đăng nhập bằng BQL và Kế toán demo. `backend\mvnw.cmd -B verify` chạy bộ unit/HTTP test tự động trên H2. Có thể chạy riêng bằng `-Dtest=FeeCalculationTest,ReceivableApiTest test`.
 4. Gọi preview rồi issue với `{"periodId":1,"feeTypeId":1}`. So sánh A101 với 490.000 đ. Gọi list kỳ 1 để đọc snapshot, rồi gọi issue lần hai để thấy 409. Kỳ 2 vẫn độc lập. Phần giao diện có thể dùng hợp đồng này cho việc 2.6.
