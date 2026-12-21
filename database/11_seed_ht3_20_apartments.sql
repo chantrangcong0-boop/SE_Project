@@ -38,7 +38,7 @@ JOIN (
     JOIN residents candidate ON candidate.apartment_id = a.id AND candidate.status = 'ACTIVE'
     WHERE NOT EXISTS (
         SELECT 1 FROM resident_events e
-        WHERE e.apartment_id = candidate.apartment_id AND e.event_type = 'HEAD_REMOVED'
+        WHERE e.apartment_id = candidate.apartment_id AND e.event_type IN ('HEAD_REMOVED', 'MOVED_OUT')
     )
     GROUP BY a.id
     HAVING SUM(candidate.is_head = TRUE) = 0

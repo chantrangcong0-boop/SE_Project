@@ -33,8 +33,20 @@ result "
   INSERT INTO resident_events(resident_id, apartment_id, event_type, occurred_on, actor_id, recorded_at_utc)
   VALUES (@resident, 101, 'HEAD_REMOVED', '2026-12-20', (SELECT id FROM app_users), UTC_TIMESTAMP(6));"
 
+# F-13: the head of B209 moves out, then BQL adds a member who is not the head.
+new_member_query="SELECT is_head FROM residents WHERE full_name='Seed test member'"
+result "
+  SET @flat = (SELECT id FROM apartments WHERE code='B209');
+  SET @head = (SELECT id FROM residents WHERE apartment_id=@flat AND is_head=TRUE);
+  UPDATE residents SET status='MOVED_OUT', moved_out_on='2026-12-15' WHERE id=@head;
+  INSERT INTO resident_events(resident_id, apartment_id, event_type, occurred_on, actor_id, recorded_at_utc)
+  VALUES (@head, @flat, 'MOVED_OUT', '2026-12-15', (SELECT id FROM app_users), UTC_TIMESTAMP(6));
+  INSERT INTO residents(apartment_id, full_name, is_head) VALUES (@flat, 'Seed test member', FALSE);"
+test "$(result "$new_member_query")" = 0
+
 mysql an_cu_sprint1 < database/11_seed_ht3_20_apartments.sql
 head_count=$(result 'SELECT COUNT(*) FROM residents WHERE apartment_id=101 AND is_head=TRUE')
+new_member_head=$(result "$new_member_query")
 mysql an_cu_sprint1 < database/14_seed_ht3_bluemoon_demo.sql
 event_query="
   SELECT COUNT(*) FROM resident_events e
@@ -50,7 +62,9 @@ mysql an_cu_sprint1 < database/14_seed_ht3_bluemoon_demo.sql
 last_events=$(result "$event_query")
 
 printf 'A101 active heads after replay: %s\n' "$head_count"
+printf 'B209 new member is head after replay: %s\n' "$new_member_head"
 printf 'A102 registration events after initial run, repair, replay: %s %s %s\n' "$first_events" "$repaired_events" "$last_events"
 test "$head_count" = 0
+test "$new_member_head" = 0
 test "$first_events $repaired_events $last_events" = '1 1 1'
 test "$(result 'SELECT COUNT(*) FROM resident_registrations')" = 1
