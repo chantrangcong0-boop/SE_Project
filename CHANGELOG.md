@@ -93,7 +93,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 - Enter trong ô tìm căn của form kỳ thu chỉ để tìm, không lưu phạm vi. Đổi phạm vi làm mất chỉ số thì phải xác nhận số chỉ số bị xóa (E-01).
 - Còn chỉ số điện nước chưa lưu thì không phát hành được (E-11).
 - Hộp thoại đóng kỳ tải lại kỳ khi mở, chỉ cảnh báo phí đang áp dụng, có căn trong phạm vi và chưa phát hành (E-10).
-- Nút In phiếu thu đọc lại biên nhận từ server trước, phiếu đã hủy có dấu hủy (E-07). Ctrl+P và menu in trình duyệt còn được xử lý riêng ở F-02, xem mục 6.
+- Nút In phiếu thu đọc lại biên nhận từ server trước, phiếu đã hủy có dấu hủy (E-07). Ctrl+P cũng đọc lại trước khi in; in từ menu trình duyệt chỉ hiện hướng dẫn (F-02).
 - Bấm Tải lại ở trang khoản thu hoặc trong lịch sử đọc lại cả số còn nợ lẫn lịch sử, và bỏ thông báo ghi thu cũ (E-13).
 - Nút Xuất PDF và phím tắt in đọc lại báo cáo theo bộ lọc đã áp dụng; tải lỗi thì không in. In từ menu trình duyệt chỉ hiện hướng dẫn dùng nút Xuất PDF (E-08).
 - Tải lại báo cáo cập nhật cả danh sách loại phí của kỳ (E-15). Tìm nhanh tải lại công nợ và cập nhật danh sách căn hộ khi quay lại (E-14).
@@ -184,6 +184,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-03 | P1 | Giữ mã yêu cầu đóng góp theo từng tài khoản trong cùng tab, kể cả khi gặp 401 rồi đăng nhập lại | Mất mã sau 401 có thể ghi trùng khoản đã lưu (CX-10-01). Đổi Kế toán có thể dùng nhầm mã của người trước và bỏ sót khoản mới (CX-6-01) | [#119](https://github.com/chantrangcong0-boop/SE_Project/pull/119) | Huy |
 | E-12 | P2 | Chi tiết quỹ tính tổng tiền, số căn và số khoản từ cùng danh sách; đọc lại trạng thái đợt, chặn nhập khi tải hoặc tải lỗi, giữ bản nháp và cho tải lại | Chi tiết dùng tổng và trạng thái từ lần tải danh sách đợt trước đó nên có thể lệch bảng khoản đóng góp hoặc vẫn cho nhập khi đợt đã đóng (CX-3-01) | [#155](https://github.com/chantrangcong0-boop/SE_Project/pull/155) | Huy |
 | E-07 | P1 | Đọc lại biên nhận từ server trước khi in; đọc lỗi thì không in | Phiếu đã bị hủy ở phiên khác vẫn in ra không có dấu hủy (CX-8-01) | [#116](https://github.com/chantrangcong0-boop/SE_Project/pull/116) | Huấn |
+| F-02 | P1 | Ctrl+P đọc lại biên nhận trước khi in; in từ menu trình duyệt chỉ hiện hướng dẫn dùng nút In phiếu thu | Phiếu đã hủy ở phiên khác vẫn in ra không có dấu hủy khi dùng lệnh in của trình duyệt (CX-8-01) | [#167](https://github.com/chantrangcong0-boop/SE_Project/pull/167) | Huấn |
 | E-13 | P2 | “Tải lại” ở trang khoản thu và trong lịch sử đọc lại cả số còn nợ lẫn lịch sử, và bỏ thông báo ghi thu cũ | Sau khi người khác hủy lần thu, thông báo vẫn ghi số còn nợ cũ, và bảng không khớp lịch sử vừa tải (CX-3-02, CX-13-01) | [#140](https://github.com/chantrangcong0-boop/SE_Project/pull/140) | Huấn |
 | E-24 | P2 | Lý do hủy thu chỉ gồm khoảng trắng Unicode bị từ chối | API nhận lý do chỉ gồm khoảng trắng không ngắt, lần hủy không có lý do đọc được (CX-1-04) | [#117](https://github.com/chantrangcong0-boop/SE_Project/pull/117) | Huấn |
 | E-25 | P3 | Hủy phiếu với ID không dương trả 400 tại trường `paymentId` | ID như `0` hoặc `-1` bị trả 404 như một phiếu không tìm thấy (CX-1-08) | [#141](https://github.com/chantrangcong0-boop/SE_Project/pull/141) | Huấn |
@@ -262,10 +263,8 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | Mã | Mức | Nội dung | Lỗi gốc | Người làm |
 |---|---|---|---|---|
 | F-01 | P1 | Ô CCCD giữ nguyên chuỗi dán, báo lỗi khi quá 12 số; các ô cư dân kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 (cư dân) | Thái Minh |
-| F-02 | P1 | Ctrl+P đọc lại biên nhận; menu in chỉ hiện hướng dẫn khi chưa xác nhận trạng thái mới nhất. [#167](https://github.com/chantrangcong0-boop/SE_Project/pull/167) còn mở | CX-8-01 (phần còn lại) | Huấn |
 | F-03 | P2 | Khai báo bị hủy trước ngày bắt đầu hiện đúng; từ chối tạo khai báo có ngày kết thúc bằng ngày bắt đầu theo QĐ-V2-08 | CX-1-03, CX-22-01 | Thái Minh |
 | F-04 | P2 | Tải lại kỳ thu cập nhật bảng chỉ số, giữ ô đang nhập dở và không báo đủ khi đang tải hoặc đọc lỗi | CX-17-01 | Công Minh |
-| F-05 | P2 | Phiếu in A4 và A5 dọc hiện đủ tên người ghi dài. [#168](https://github.com/chantrangcong0-boop/SE_Project/pull/168) còn mở | CX-18-01 | Huấn |
 | F-06 | P2 | Phản hồi tạo căn về muộn không tự chuyển khỏi căn đang xem hoặc làm mất số đang nhập | CX-21-01 | Tiến Nam |
 | F-07 | P2 | Kết thúc khai báo của cư dân này giữ nguyên bản nháp và lỗi riêng của form khai báo người khác | CX-22-02 | Tiến Nam |
 | F-08 | P2 | Script và hướng dẫn cài đặt cũ dẫn tới README hiện tại, đủ migration và tài khoản | CX-20-01 | Chấn |
