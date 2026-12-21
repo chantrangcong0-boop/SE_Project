@@ -23,12 +23,12 @@ Các dòng có test trỏ tới ca đã chạy trong [kết quả kiểm thử](
 
 Đã kiểm tra đường dẫn và anchor nội bộ trong bộ Markdown Sprint 2, đối chiếu tên UC giữa [Business Context](business-context.md), [SRS](use-cases.md), [tiêu chí nghiệm thu](acceptance.md), [SDD](data-design.md) và [kết quả kiểm thử](test-results.md). Lần xuôi ca A101 theo BR09/BR10 → UC-S2-04 → US-S2-04 → AC-S2-04.2 → TC-S2-03. Lần ngược TC-S2-05 về AC-S2-04.3 và BR08 để kiểm ca phát hành đồng thời.
 
-| Điểm rà | Vị trí và kết quả kiểm lại | Người xử lý tiếp theo |
+| Điểm rà | Vị trí và kết quả kiểm lại | Người rà |
 | --- | --- | --- |
 | Tên thao tác từ đề xuất và tên UC | [Bảng tên cũ/mới](use-cases.md) đã đối chiếu. Tài liệu Sprint 2 trỏ tới ID UC ổn định. | Trang Công Chấn |
-| Khóa hộ trong đề xuất và khóa căn hộ hiện hành | [BR08](business-rules.md#br08) và [SDD](data-design.md#s2-migration-review) cùng ghi căn hộ cho demo. [Q-S2-07](question-log.md#q-s2-07) còn Pending cho chính sách cuối. | Nguyễn Đức Huy và Lưu Thúy Dương |
-| Quyền BQL/Kế toán và bước phê duyệt | [BR02](business-rules.md#br02) đã khớp quyền của API phát hành demo. Hành động còn chờ được ghi trong [Q-S2-06](question-log.md#q-s2-06) và [bảng test](test-results.md#kiểm-tra-theo-vai-trò). | Nguyễn Đức Huy và Tạ Đức Hiển |
-| AC cấu hình và tra cứu cần ghép minh chứng | [AC danh mục](acceptance.md#us-s2-01), [đơn giá](acceptance.md#us-s2-02), [kỳ](acceptance.md#us-s2-03) và [tra cứu](acceptance.md#us-s2-05) đã gắn ca [UI/API/MySQL](integration.md#kết-quả). | Trang Công Chấn/Lưu Thúy Dương rà khi duyệt tài liệu 2.9.3. |
+| Khóa hộ trong đề xuất và khóa căn hộ hiện hành | [BR08](business-rules.md#br08) và [SDD](data-design.md#s2-migration-review) cùng ghi căn hộ cho demo. [Q-S2-07](question-log.md#q-s2-07) đã chốt theo căn hộ. | Nguyễn Đức Huy và Lưu Thúy Dương |
+| Quyền BQL/Kế toán và bước phê duyệt | [BR02](business-rules.md#br02) đã khớp quyền của API phát hành demo. Quyền chính thức ở [Q-S2-06](question-log.md#q-s2-06) và [bảng test](test-results.md#kiểm-tra-theo-vai-trò). | Nguyễn Đức Huy và Tạ Đức Hiển |
+| AC cấu hình và tra cứu cần ghép minh chứng | [AC danh mục](acceptance.md#us-s2-01), [đơn giá](acceptance.md#us-s2-02), [kỳ](acceptance.md#us-s2-03) và [tra cứu](acceptance.md#us-s2-05) đã gắn ca [UI/API/MySQL](integration.md#kết-quả). | Trang Công Chấn/Lưu Thúy Dương |
 
 ### Đồng bộ bản chốt demo ngày 30/11/2026
 
@@ -40,4 +40,4 @@ Kiểm lại 385 liên kết tương đối trong bộ Sprint 2 và xác nhận 
 | [ERD và SDD](data-design.md), [API](receivables-api.md) | Bảng và khóa của migration 05, trạng thái tài khoản trong migration 07, ràng buộc khi ghi phí. | Lưu Thúy Dương |
 | [Kết quả test](test-results.md), [kịch bản](demo-script.md), [biên bản](sprint-review.md) | A101, lỗi trùng, quyền demo, link ảnh và cách tái chạy trên DB biệt lập. | Tạ Đức Hiển |
 
-Các quyết định về dữ liệu thật giữ trạng thái từ [Question Log](question-log.md). Bảng ghi người duyệt theo tracker để nhóm xác nhận sau khi đối chiếu.
+Các quyết định nghiệp vụ ở [Question Log](question-log.md).

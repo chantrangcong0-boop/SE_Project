@@ -96,7 +96,7 @@ Ví dụ: A101 phải thu 490.000 đ. Thu 300.000 đ thì còn nợ 190.000 đ. 
 
 **Quỹ đóng góp** → **Xem chi tiết** đợt đang mở → phần **Ghi nhận đóng góp**: chọn căn, số tiền, phương thức, tên người đóng nếu có. Đợt chưa bắt đầu hoặc đã qua ngày kết thúc thì form bị khóa và ghi rõ lý do.
 
-**Kiểm kỹ trước khi ghi.** Khoản đóng góp đã ghi không sửa hoặc hủy được trong hệ thống.
+**Kiểm kỹ căn, số tiền và phương thức trước khi ghi.** Khoản đóng góp được giữ nguyên sau khi lưu.
 
 ## 4. Báo cáo và thống kê (cả hai vai trò)
 

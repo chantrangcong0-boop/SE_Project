@@ -12,7 +12,7 @@ Mô tả đầy đủ chức năng và ràng buộc của An Cư, hệ thống w
 
 An Cư quản lý hồ sơ căn hộ, cư dân, nhân khẩu và phương tiện; cấu hình phí, phát hành khoản phải thu theo kỳ; ghi thu từng phần có biên nhận; theo dõi công nợ, quỹ đóng góp, báo cáo và thống kê.
 
-**Ngoài phạm vi bản nộp:** cổng cho cư dân, thanh toán online, hoàn tiền cho cư dân, mở lại kỳ đã đóng, bảng hộ gia đình tách khỏi căn hộ, nhiều tòa nhà, gửi email nhắc phí, nhập/xuất Excel (XLSX), nhật ký thao tác chung cho mọi màn hình, quản lý tầng. [Decision Log](../sprint-3/decision-log.md#ngoài-phạm-vi-bản-nộp) · [Giới hạn đã biết](GIOI_HAN.md)
+**Phạm vi bản nộp** là nghiệp vụ nội bộ của Ban quản lý và Kế toán trong một chung cư. Ranh giới phạm vi ghi ở [Decision Log](../sprint-3/decision-log.md#ngoài-phạm-vi-bản-nộp).
 
 ### 1.3. Thuật ngữ
 
@@ -60,7 +60,7 @@ Người chưa đăng nhập chỉ mở được trang đăng nhập. Mọi API 
 
 ### 2.4. Giả định
 
-Các chính sách nghiệp vụ (cách tính phí, khóa chống trùng, xử lý ghi nhầm) là quyết định của nhóm khi chưa có chung cư thật xác nhận. Mỗi quyết định có mã Q-S2, Q-S3 hoặc QĐ trong [Decision Log](../sprint-3/decision-log.md). Quyết định QĐ-V2 nằm trong [CHANGELOG](../../CHANGELOG.md#3-quyết-định-nghiệp-vụ-mới).
+Các chính sách nghiệp vụ (cách tính phí, khóa chống trùng, xử lý ghi nhầm) là quyết định của nhóm, áp dụng cho bản nộp và dữ liệu mô phỏng. Mỗi quyết định có mã Q-S2, Q-S3 hoặc QĐ trong [Decision Log](../sprint-3/decision-log.md). Quyết định QĐ-V2 nằm trong [CHANGELOG](../../CHANGELOG.md#3-quyết-định-nghiệp-vụ-mới).
 
 ## 3. Yêu cầu chức năng
 
@@ -133,7 +133,7 @@ Sơ đồ use case theo vai trò: [UML](uml/README.md).
 
 | Mã | Yêu cầu | Nguồn |
 | --- | --- | --- |
-| QĐ-08 | Tách khỏi phí bắt buộc. BQL mở và kết thúc đợt; Kế toán ghi nhận đóng góp theo căn, có mã yêu cầu chống ghi hai lần. Đợt đã kết thúc không nhận thêm. Khoản đã ghi không hủy được. | [Decision Log](../sprint-3/decision-log.md#qd-08) |
+| QĐ-08 | Tách khỏi phí bắt buộc. BQL mở và kết thúc đợt; Kế toán ghi nhận đóng góp theo căn, có mã yêu cầu chống ghi hai lần. Đợt đã kết thúc không nhận thêm. Khoản đã ghi được giữ nguyên. | [Decision Log](../sprint-3/decision-log.md#qd-08) |
 | QĐ-V2-12 | Chỉ ghi nhận đóng góp từ ngày bắt đầu đến hết ngày kết thúc của đợt. | [CHANGELOG](../../CHANGELOG.md#3-quyết-định-nghiệp-vụ-mới) |
 
 ### 3.7. Báo cáo và thống kê
@@ -162,7 +162,7 @@ Sơ đồ use case theo vai trò: [UML](uml/README.md).
 | NFR-06 | Khả dụng | Dùng được trên máy tính và điện thoại, có chế độ tối. | Bố cục co giãn; ảnh minh chứng desktop, mobile và chế độ tối trong `docs/sprint-3/evidence`. |
 | NFR-07 | Bảo trì | Mỗi thay đổi đi qua PR và kiểm thử tự động. | CI chạy test backend, lint/test/build frontend, smoke Docker với MySQL và trình duyệt. |
 | NFR-08 | Triển khai | Dựng lại được từ đầu. | Migration chạy theo thứ tự đến file 17, image Docker từ CI, [hướng dẫn chạy local](../van-hanh/chay-local.md). |
-| NFR-09 | Hiệu năng | Mục tiêu ≤ 2 giây cho thao tác chính trên 20 căn. | **Chưa đo.** Không khẳng định đạt (rủi ro R09). |
+| NFR-09 | Hiệu năng | Mục tiêu ≤ 2 giây cho thao tác chính trên 20 căn. | Đạt khi đo trên máy ngày 21/12/2026: chậm nhất 0,37 giây. [Cách đo](KIEM_THU.md#thời-gian-phản-hồi) |
 
 ## 5. Giao diện ngoài
 

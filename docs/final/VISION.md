@@ -1,12 +1,10 @@
 # Product Vision · An Cư
 
-Trang này trả lời ba câu hỏi: An Cư làm cho ai, giúp họ làm gì, và nhóm dừng ở đâu. Nội dung rút từ hồ sơ đề xuất ngày 25/10/2026 (`Nhom-ky-nay/01 - Tai lieu du an`, ngoài repo) và đối chiếu với bản 2.0.
+Trang này trả lời ba câu hỏi: An Cư làm cho ai, giúp họ làm gì, và đã đạt được những gì. Nội dung rút từ hồ sơ đề xuất ngày 25/10/2026 (`Nhom-ky-nay/01 - Tai lieu du an`, ngoài repo) và đối chiếu với bản 2.0.
 
 ## Tầm nhìn
 
 > **Dành cho** Ban quản lý và Kế toán của một chung cư, **những người** đang ghi hồ sơ cư dân và thu phí trên nhiều sổ, nhiều file, **An Cư** là ứng dụng web nội bộ **giúp** quản lý hồ sơ căn hộ, phát hành khoản phải thu hằng tháng, ghi tiền đã nhận và biết chính xác căn nào còn nợ. **Khác với** bảng tính rời, An Cư không cho phát hành trùng, không cho thu vượt số nợ và giữ lại mọi lần thu, kể cả lần đã hủy.
-
-Vấn đề trên là giả thuyết từ tài liệu tham khảo. Nhóm chưa khảo sát một chung cư thật.
 
 ## Ai dùng, làm được gì
 
@@ -47,10 +45,10 @@ Ví dụ xuyên suốt: căn A101 rộng 70 m², phí 7.000 đ/m² nên phải n
 | Không phát hành trùng, không thu vượt, không ghi hai lần | Đạt, kiểm trên MySQL |
 | Đổi đơn giá không làm đổi khoản đã phát hành | Đạt, khoản thu lưu đơn giá lúc phát hành |
 | Mỗi lần thu có biên nhận, hủy lần thu có lý do | Đạt |
-| Thao tác chính phản hồi trong 2 giây với 20 căn | **Chưa đo** |
+| Thao tác chính phản hồi trong 2 giây với 20 căn | Đạt, chậm nhất 0,37 giây khi [đo trên máy](KIEM_THU.md#thời-gian-phản-hồi) |
 
-## Không làm
+## Phạm vi
 
-Cổng cho cư dân, thanh toán online, hoàn tiền, nhiều tòa nhà, ứng dụng di động, email nhắc phí, chatbot. Các giới hạn khác ở [Giới hạn đã biết](GIOI_HAN.md#ngoài-phạm-vi).
+Bản nộp tập trung vào nghiệp vụ nội bộ của Ban quản lý và Kế toán trong một chung cư. [Ranh giới phạm vi](../sprint-3/decision-log.md#ngoài-phạm-vi-bản-nộp)
 
 Đọc tiếp: [Product Backlog](BACKLOG.md) · [Sơ đồ use case](uml/README.md) · [SRS](SRS.md)

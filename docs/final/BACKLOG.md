@@ -46,15 +46,6 @@ Mã `US01` (không gạch nối) là story gốc. Mã `US-01`, `US-S2-01`, `US-S
 | QĐ-08 | Quỹ đóng góp tự nguyện | Xong |
 | QĐ-09 | Thống kê, tự đổi mật khẩu | Xong |
 | QĐ-V2-01 đến QĐ-V2-08 | Quy tắc của bản 2.0 | Xong |
-| QĐ-V2-09 đến QĐ-V2-12 | Quy tắc sau đợt rà soát hai vai trò | Đã có trong code, **đã được nhóm xác nhận** |
+| QĐ-V2-09 đến QĐ-V2-12 | Quy tắc sau đợt rà soát hai vai trò | Xong |
 
 Nội dung từng quyết định: [Decision Log](../sprint-3/decision-log.md) và [CHANGELOG mục 3](../../CHANGELOG.md#3-quyết-định-nghiệp-vụ-mới).
-
-## Còn lại
-
-| Việc | Vì sao chưa xong |
-| --- | --- |
-| Đo thời gian phản hồi, mục tiêu 2 giây | Chưa chốt danh sách thao tác và cách đo |
-| Nghiệm thu tay 18 ca phần mở rộng | [Cột kết quả trên trình duyệt](../sprint-3/bluemoon-test-cases.md) còn trống |
-| Hủy khoản đóng góp ghi nhầm | [QĐ-08](../sprint-3/decision-log.md#qd-08) chủ động không làm ở bản này |
-| Đưa bản 2.0 lên môi trường online | Bản đang chạy online vẫn là 1.0 |

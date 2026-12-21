@@ -33,7 +33,7 @@ Tên nghiệp vụ được dùng thống nhất từ tracker đến đặc tả
 1. BQL nhập mã tháng, chọn phí đang hoạt động và các căn áp dụng. Hệ thống dùng khoảng ngày của tháng và tạo kỳ `OPEN`. [BR02](business-rules.md#br02) · [BR18](business-rules.md#br18) · [BR19](business-rules.md#br19)
 2. Hệ thống lưu kỳ và các liên kết. Mã kỳ trùng, ngày sai hoặc tham chiếu thiếu bị từ chối. [BR04](business-rules.md#br04) · [BR08](business-rules.md#br08) · [BR18](business-rules.md#br18)
 3. BQL có thể sửa phí và căn áp dụng khi kỳ đang mở và chưa có khoản nào được phát hành. Hệ thống từ chối phạm vi đã lỗi thời hoặc kỳ đã khóa. [BR02](business-rules.md#br02) · [BR18](business-rules.md#br18) · [BR19](business-rules.md#br19)
-4. Kết thúc khi có mã kỳ để chọn ở UC-S2-04. Quyền chính thức và thao tác đóng/mở lại kỳ chờ [Q-S2-04](question-log.md#q-s2-04).
+4. Kết thúc khi có mã kỳ để chọn ở UC-S2-04. Quyền chính thức và thao tác đóng kỳ ở [Q-S2-04](question-log.md#q-s2-04).
 
 ## UC-S2-04
 

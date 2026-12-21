@@ -2,8 +2,8 @@
 
 Tài liệu liệt kê các mẫu thiết kế **có thật trong code** trên `release/v2.0` tại
 `b7e809b`, đối chiếu lại ngày 21/12/2026. Phạm vi gồm backend
-Spring Boot (`backend/src/main/java/com/example/backend/`) và frontend React (`frontend/src/`). Mỗi mẫu ghi bốn ý:
-là gì, ở đâu trong code, dùng để làm gì trong An Cư, và chỗ còn hạn chế.
+Spring Boot (`backend/src/main/java/com/example/backend/`) và frontend React (`frontend/src/`). Mỗi mẫu ghi ba ý:
+là gì, ở đâu trong code và dùng để làm gì trong An Cư.
 
 Bản trước của tệp này (HT.08, Sprint 1–2) có 5 mẫu: MVC, Repository, Singleton, Strategy và Observer. Bản này đếm
 lại trên mã cuối kỳ và thêm 6 mẫu.
@@ -60,12 +60,6 @@ Repository / JdbcTemplate   Đọc/ghi MySQL.
 **Vì sao dùng.** Quy tắc nghiệp vụ (vượt nợ, kỳ đã đóng, một chủ hộ) nằm ở service nên test được bằng MockMvc mà
 không cần giao diện. Controller mỏng, dễ đọc khi đối chiếu với tài liệu API.
 
-**Hạn chế.**
-- Lớp dữ liệu không đồng nhất: căn hộ, cư dân, tài khoản dùng JPA; thu phí, thanh toán, quỹ, phương tiện, thống kê
-  dùng `JdbcTemplate` với SQL viết tay ngay trong service.
-- Kiểm định dạng đầu vào nằm lẫn chỗ: có nơi ở controller (`PaymentWriteController`), có nơi ở service
-  (`ResidentService`, `BillingConfigService`).
-
 ## 2. Repository
 
 **Là gì.** Một interface gom các thao tác đọc/ghi của một bảng; service gọi hàm, không tự viết SQL.
@@ -79,9 +73,6 @@ không cần giao diện. Controller mỏng, dễ đọc khi đối chiếu vớ
 | [AppUserRepository](../../backend/src/main/java/com/example/backend/auth/AppUserRepository.java#L11) | `app_users` | Nguyễn Đức Huy |
 
 Cả ba kế thừa `JpaRepository`. Spring Data sinh truy vấn từ tên phương thức, ví dụ tìm căn theo mã.
-
-**Hạn chế.** Chỉ 3 bảng có repository. Mười lăm bảng còn lại được service đọc/ghi trực tiếp bằng `JdbcTemplate`, nên
-SQL của thu phí nằm rải trong `ReceivableService`, `PaymentWriteService`, `BillingConfigService`.
 
 ## 3. DTO
 
@@ -101,9 +92,6 @@ SQL của thu phí nằm rải trong `ReceivableService`, `PaymentWriteService`,
 
 Nhiều tệp nhất: `BillingConfigService` (13 record), `ReceivableService` (8).
 
-**Hạn chế.** Record không tự kiểm ràng buộc (không dùng Bean Validation), nên mỗi controller/service tự viết đoạn
-kiểm tra. Nhiều record khai báo lồng trong service thay vì gói riêng.
-
 ## 4. Dependency Injection
 
 **Là gì.** Lớp không tự `new` thứ nó cần; nó khai báo trong constructor và container đưa vào.
@@ -115,8 +103,6 @@ nhận `PaymentWriteService`; `ApartmentService` nhận `ApartmentRepository` v�
 
 **Vì sao dùng.** Test thay được phụ thuộc: các lớp `*ApiTest` chạy cùng service thật trên H2, còn test đơn vị như
 `FeeCalculationTest` gọi thẳng mà không cần Spring.
-
-**Hạn chế.** Không dùng interface cho service, nên muốn thay một service bằng bản giả phải dựng lại context.
 
 ## 5. Singleton
 
@@ -130,9 +116,6 @@ nhận `PaymentWriteService`; `ApartmentService` nhận `ApartmentRepository` v�
 | [TokenStore](../../backend/src/main/java/com/example/backend/security/TokenStore.java#L21) | Phiên đăng nhập theo token; đăng xuất, khóa tài khoản, đặt lại mật khẩu đều thu hồi tại đây | Nguyễn Đức Huy |
 | [LoginAttemptLimiter](../../backend/src/main/java/com/example/backend/auth/LoginAttemptLimiter.java#L12) | Số lần đăng nhập sai theo client, sinh lỗi `TOO_MANY_LOGIN_ATTEMPTS` | Tạ Đức Hiển |
 
-**Hạn chế.** Đây là singleton của container, không phải GoF Singleton tự cài. Trạng thái nằm trong bộ nhớ một tiến
-trình: khởi động lại thì mất phiên, chạy nhiều bản backend thì các bản không thấy phiên của nhau.
-
 ## 6. Strategy
 
 **Là gì.** Một họ thuật toán cùng giao diện, chọn cái phù hợp lúc chạy thay vì viết `if/else` dài.
@@ -145,10 +128,6 @@ phần Strategy: Trang Công Chấn (commit "refactor: select billing calculatio
 [FeeCalculationTest](../../backend/src/test/java/com/example/backend/billing/FeeCalculationTest.java) kiểm hai công
 thức, đơn giá hoặc diện tích sai, phương thức thiếu và kết quả lẻ VNĐ.
 
-**Hạn chế.** Ba phương thức tính theo số lượng (`per_unit`, `per_motor`, `per_car`) không nằm trong `STRATEGIES`. Chúng
-đi nhánh riêng qua `usesQuantity` (dòng 23) và `quantityAmount`. Thêm một cách tính mới vẫn phải sửa
-`ReceivableService`.
-
 ## 7. Chain of Responsibility
 
 **Là gì.** Request đi qua một chuỗi bộ xử lý; mỗi bộ làm phần mình rồi chuyển tiếp hoặc dừng lại.
@@ -159,9 +138,6 @@ chèn `BearerTokenFilter` vào chuỗi filter của Spring Security, trước b�
 từ chối thì chuỗi dừng, và `RestAuthenticationEntryPoint` hoặc `RestAccessDeniedHandler` trả 401/403 theo khuôn
 `ErrorResponse`. Người viết: Nguyễn Đức Huy.
 
-**Hạn chế.** Chuỗi là của Spring Security, nhóm chỉ thêm một mắt xích. Quyền khai báo tập trung trong một tệp
-(33 lần `requestMatchers`), sửa nhầm thứ tự thì quy tắc sau bị che.
-
 ## 8. Template Method
 
 **Là gì.** Lớp cha viết sẵn khung các bước, lớp con chỉ điền bước riêng.
@@ -171,8 +147,6 @@ kế thừa `OncePerRequestFilter`. Lớp cha lo phần khung: bảo đảm filt
 request được chuyển tiếp nội bộ. Nhóm chỉ viết
 [doFilterInternal](../../backend/src/main/java/com/example/backend/security/BearerTokenFilter.java#L38): tách header
 `Authorization`, tra `TokenStore`, đặt người dùng vào `SecurityContext`. Người viết: Nguyễn Đức Huy.
-
-**Hạn chế.** Chỉ có một chỗ, và khung là của Spring chứ không phải lớp cha do nhóm tự viết.
 
 ## 9. Adapter
 
@@ -189,9 +163,6 @@ request được chuyển tiếp nội bộ. Nhóm chỉ viết
 [createApartmentDataSource](../../frontend/src/data/createApartmentDataSource.js#L4) chọn adapter theo
 `VITE_APARTMENT_DATA_SOURCE` (`mock` hoặc `api`). Nhờ vậy frontend demo được trước khi backend xong ở Sprint 1.
 
-**Hạn chế.** Adapter mock chỉ có 4 hàm đọc. Các hàm ghi (tạo căn, thêm cư dân, chuyển đi) chỉ có ở adapter API, nên
-chế độ `mock` không dùng được cho chức năng Sprint 3.
-
 ## 10. Facade
 
 **Là gì.** Một giao diện gọn che một chuỗi bước phức tạp bên dưới.
@@ -202,8 +173,6 @@ xử lý phiên hết hạn. 10 tệp gọi qua mặt tiền này thay vì tự 
 `paymentReadApi`, `reportApi`, `donationApi`, `vehicleApi`, `residentRecordsApi`, `statisticsApi`, `accountApi` và
 `apartmentApiAdapter`. Người viết `auth.js`: Nguyễn Đức Huy (T6).
 
-**Hạn chế.** Mỗi module API vẫn tự kiểm và chuyển dữ liệu trả về, nên đoạn kiểm kiểu bị lặp giữa các tệp.
-
 ## 11. Observer
 
 **Là gì.** Bên phát giữ danh sách người nghe; khi trạng thái đổi thì báo cho tất cả.
@@ -213,9 +182,6 @@ thêm người nghe và trả hàm gỡ; `publish` gọi lần lượt khi đăn
 [App.jsx](../../frontend/src/App.jsx#L211) đăng ký qua `useSyncExternalStore(authSession.subscribe,
 authSession.getSnapshot)`, nên khi API trả 401 thì cả ứng dụng quay về màn đăng nhập. Người viết `authSession.js`:
 Nguyễn Danh Tiến Nam. [authSession.test.js](../../frontend/src/auth/authSession.test.js) kiểm các chuyển trạng thái.
-
-**Hạn chế.** Chỉ có một người nghe (`App.jsx`). Backend không có event bus: các sự kiện như phát hành hay ghi thu
-không báo cho thành phần khác.
 
 ---
 

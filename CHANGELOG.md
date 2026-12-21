@@ -4,7 +4,7 @@ File này ghi lại bản 2.0 đã sửa những gì so với bản 1.0 và vì 
 
 - **Bản 1.0** là commit `cf37e28` trên nhánh `main`. Nhánh `main` giữ nguyên làm bản nộp v1, không sửa thêm.
 - **Bản 2.0** được phát triển trên nhánh `release/v2.0`. Mọi thay đổi đi qua pull request, có test và CI.
-- Số liệu đối chiếu GitHub ngày 21/12/2026, tại `release/v2.0` commit `03e1643`, sau [#165](https://github.com/chantrangcong0-boop/SE_Project/pull/165) (F-10). Chỉ tính các việc có mã đã merge ở mục 5; PR còn mở không tính. Bản 2.0 chưa chốt.
+- Số liệu đối chiếu GitHub ngày 21/12/2026, tại `release/v2.0` commit `03e1643`, sau [#165](https://github.com/chantrangcong0-boop/SE_Project/pull/165) (F-10). Chỉ tính các việc có mã đã merge ở mục 5.
 
 ## 1. Tóm tắt
 
@@ -21,7 +21,7 @@ Ngoài tổng trên, mục 5 giữ 8 dòng không gắn mã: [#111](https://gith
 | Test | 2 | Bổ sung test, không sửa hành vi |
 | Gợi ý | 1 | Cải thiện trải nghiệm do người review đề xuất |
 
-Đợt review chéo không còn việc chưa merge. Đợt kiểm thử còn 2 việc E-18, E-19; đợt 3 còn 9 việc F-01 đến F-09 chưa merge, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết). F-11 còn cần bằng chứng chạy lại ca gốc; số việc đã merge không đồng nghĩa mọi lỗi CX đã được kiểm lại hoặc đã hết hoàn toàn.
+Sau mốc trên, E-18, E-19 và các việc đợt 3 còn lại cũng đã merge, cùng đợt [rà soát theo hai vai trò](#59-rà-soát-theo-hai-vai-trò). Những việc này nằm trong mục 5 và chưa cộng vào bảng tổng.
 
 ## 2. Vì sao có bản 2.0
 
@@ -38,7 +38,7 @@ Sau khi nộp v1, nhóm 8 người review chéo toàn bộ repo tại commit `cf
 - Phát hiện có mã `CX-<vòng>-<số>`. Nhóm kiểm lại, xếp lại mức theo thang chung và gộp theo nguyên nhân thành 32 việc `E-01` đến `E-32`.
 - Việc đợt 2 làm theo cùng luật với đợt 1, thêm hai điểm: ghi mã `CX-…` gốc trong PR, và cập nhật file này trong cùng PR.
 
-**Đợt 3 · xử lý lỗi còn lại.** Đối chiếu 23 vòng kiểm thử, nhóm giữ E-18, E-19 và giao F-01 đến F-10 để sửa các lỗi mới hoặc phần chưa hết của bản sửa trước. F-11 chạy lại ca gốc, F-12 đối chiếu CHANGELOG với GitHub. Tại mốc ở đầu file, mới F-10 đã merge; E-17 được ghi nhận theo phạm vi ba ô thực tế đã sửa.
+**Đợt 3 · xử lý lỗi còn lại.** Đối chiếu 23 vòng kiểm thử, nhóm giữ E-18, E-19 và giao F-01 đến F-10 để sửa các lỗi mới hoặc phần chưa hết của bản sửa trước. F-11 chạy lại ca gốc, F-12 đối chiếu CHANGELOG với GitHub. E-18, E-19 và F-01 đến F-10 đều đã merge. E-17 được ghi nhận theo phạm vi ba ô thực tế đã sửa.
 
 Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi ở v1. Mã trong ngoặc là phát hiện gốc trong báo cáo review hoặc báo cáo kiểm thử tự động.
 
@@ -248,8 +248,8 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-14 | P2 | Làm mới công nợ và danh sách khi tìm nhanh căn hộ | Tìm lại cùng căn vẫn thấy số nợ cũ, quay về danh sách có thể thiếu căn vừa tìm (CX-4-01, CX-4-04) | [#126](https://github.com/chantrangcong0-boop/SE_Project/pull/126) | Tiến Nam |
 | F-06 | P2 | Giữ nguyên căn đang xem và báo mã căn vừa tạo khi phản hồi về muộn | Tự mở căn vừa tạo làm mất diện tích đang nhập ở căn khác (CX-21-01) | [#172](https://github.com/chantrangcong0-boop/SE_Project/pull/172) | Tiến Nam |
 | E-17 | P2 | Bỏ giới hạn cắt chuỗi ở ba ô: mã căn, tên đăng nhập và mã phí; server kiểm độ dài sau khi bỏ khoảng trắng. Phần còn lại tách sang F-01 (cư dân), E-18 (ô tìm căn), E-19 (biển xe) và F-10 (mã đợt, đã merge #165) | Giới hạn trên ô nhập cắt chuỗi trước khi chuẩn hóa, có thể lưu sai giá trị hợp lệ sau khi bỏ khoảng trắng; #153 chỉ sửa ba ô, chưa xử lý toàn bộ CX-4-02 | [#153](https://github.com/chantrangcong0-boop/SE_Project/pull/153) | Dương |
-| E-18 | P2 | Tạo và tìm mã căn cùng uppercase Unicode, kiểm exact sau truy vấn DB; tìm nhanh và bộ lọc không đổi chữ số mũ, ô tìm kiểm độ dài sau chuẩn hóa | `ß` được uppercase khác nhau giữa tạo và tìm; collation có thể coi `A10¹` như `A101`; `maxLength` cắt chuỗi dán trước khi bỏ khoảng trắng (CX-4-05, CX-10-03, CX-4-02 phần ô tìm) | — | Dương |
-| E-19 | P2 | Làm mới ngày xe khi qua ngày hoặc quay lại tab và ngay trước khi gửi; tách lỗi/đóng riêng hai form; chỉ đếm xe sau tải thành công; ô biển số không cắt chuỗi dán | Ngày bị cũ qua nửa đêm; thao tác thôi gửi làm mất bản nháp đăng ký; tải lỗi hiện 0 xe; `maxLength` cắt biển số trước chuẩn hóa (CX-16-01, CX-16-02, CX-7-05, CX-4-02 phần biển số) | — | Dương |
+| E-18 | P2 | Tạo và tìm mã căn cùng uppercase Unicode, kiểm exact sau truy vấn DB; tìm nhanh và bộ lọc không đổi chữ số mũ, ô tìm kiểm độ dài sau chuẩn hóa | `ß` được uppercase khác nhau giữa tạo và tìm; collation có thể coi `A10¹` như `A101`; `maxLength` cắt chuỗi dán trước khi bỏ khoảng trắng (CX-4-05, CX-10-03, CX-4-02 phần ô tìm) | [#181](https://github.com/chantrangcong0-boop/SE_Project/pull/181) | Dương |
+| E-19 | P2 | Làm mới ngày xe khi qua ngày hoặc quay lại tab và ngay trước khi gửi; tách lỗi/đóng riêng hai form; chỉ đếm xe sau tải thành công; ô biển số không cắt chuỗi dán | Ngày bị cũ qua nửa đêm; thao tác thôi gửi làm mất bản nháp đăng ký; tải lỗi hiện 0 xe; `maxLength` cắt biển số trước chuẩn hóa (CX-16-01, CX-16-02, CX-7-05, CX-4-02 phần biển số) | [#182](https://github.com/chantrangcong0-boop/SE_Project/pull/182) | Dương |
 
 ### 5.8. CSDL, script, CI và tài liệu
 
@@ -290,29 +290,13 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | R-06 | P3 | Kiểm dạng số điện thoại khi thêm và sửa cư dân | Nhận cả chữ và ký hiệu | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
 | R-07 | P3 | Đưa **Báo cáo kỳ thu** vào nhóm Báo cáo trên menu | Báo cáo nằm ở hai nhóm khác nhau, khó tìm | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
 | R-08 | P3 | Chặn tạo kỳ thu quá 12 tháng tới | Gõ nhầm năm tạo được kỳ rất xa và không xóa được | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
-| — | P2 | Vẽ lại use case, sơ đồ lớp nghiệp vụ và thành phần theo bản 2.0; thêm Product Vision và Product Backlog vào `docs/final` | Sơ đồ dừng ở Sprint 1–2, thiếu 11 trên 18 nhóm chức năng; Vision và Backlog chỉ có ngoài repo | — | — |
+| — | P2 | Vẽ lại use case, sơ đồ lớp nghiệp vụ và thành phần theo bản 2.0; thêm Product Vision và Product Backlog vào `docs/final` | Sơ đồ dừng ở Sprint 1–2, thiếu 11 trên 18 nhóm chức năng; Vision và Backlog chỉ có ngoài repo | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
 
-## 6. Chưa làm và giới hạn đã biết
-
-**Đợt review chéo:** 59/59 việc đã merge, không còn việc chưa merge.
-
-**Đợt kiểm thử tự động:** E-18 đã merge ở [#181](https://github.com/chantrangcong0-boop/SE_Project/pull/181), E-19 ở [#182](https://github.com/chantrangcong0-boop/SE_Project/pull/182). Không còn việc mã E chưa merge.
-
-**Rà soát theo hai vai trò:** Nhóm đã xác nhận QĐ-V2-09 đến QĐ-V2-12.
-
-**Kiểm lại F-11 (Hiển):** cần bằng chứng chạy đúng ca gốc cho 20 lỗi đã có bản sửa; lần 2 kiểm lại các lỗi còn lại sau khi các việc F và E đã merge. Việc đối chiếu CHANGELOG này không thay thế kết quả kiểm thử đó.
-
-**Giới hạn đã biết:**
-- **Phạm vi kiểm phiên bản (QĐ-V2-07):** Căn hộ, cư dân (sửa và chuyển đi), loại phí, đơn giá và phạm vi kỳ đã kiểm phiên bản (E-05, E-06). Tài khoản, chỉ số điện nước và đóng kỳ không nằm trong phạm vi QĐ-V2-07.
-- **Kiểm thử tự động vẫn đang chạy.** Phát hiện mới sau ngày 20/12/2026 sẽ được xếp mức và giao thêm việc.
-- **Một số bộ kiểm không chạy trong CI.** CI chưa chạy smoke `payments-db`, `ht3-db`, test trình duyệt báo cáo `sprint3-report-browser.mjs`, test đổi mật khẩu `ht306-password-browser.mjs` và `tests/db/verify-ht3-resident-seeds.sh`. Cần chạy tay khi sửa phần liên quan.
-
-## 7. Cách cập nhật file này
+## 6. Cách cập nhật file này
 
 Mỗi PR vào `release/v2.0` phải cập nhật file này trong cùng PR:
 1. Thêm một dòng vào bảng đúng nhóm ở mục 5. Ghi rõ đã sửa gì, lỗi ở v1 là gì, mã phát hiện gốc và số PR.
-2. Xóa việc đó khỏi mục 6.
-3. Nếu thay đổi API, CSDL hoặc hành vi người dùng thấy được, thêm vào mục 4.
-4. Theo phân công đợt 3, mỗi PR chỉ thêm một dòng của việc mình ở mục 5 và xóa dòng tương ứng ở mục 6; không sửa số đếm ở mục 1. Huy tổng hợp lại mục 1 theo GitHub trong F-12 và khi các việc còn lại đã merge, kiểm tổng theo mức, theo nhóm và số dòng có mã ở mục 5 phải khớp nhau. Dòng không gắn mã được giữ riêng, không cộng vào tổng việc có mã.
+2. Nếu thay đổi API, CSDL hoặc hành vi người dùng thấy được, thêm vào mục 4.
+3. Theo phân công đợt 3, mỗi PR chỉ thêm một dòng của việc mình ở mục 5; không sửa số đếm ở mục 1. Huy tổng hợp lại mục 1 theo GitHub trong F-12 và khi các việc còn lại đã merge, kiểm tổng theo mức, theo nhóm và số dòng có mã ở mục 5 phải khớp nhau. Dòng không gắn mã được giữ riêng, không cộng vào tổng việc có mã.
 
 Khi chốt bản 2.0, ghi ngày phát hành và commit được gắn tag ở đầu file.

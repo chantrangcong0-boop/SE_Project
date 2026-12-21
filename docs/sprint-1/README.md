@@ -1,6 +1,6 @@
 # Sprint 1 · Đăng nhập, căn hộ và cư dân
 
-Sprint 1 đưa luồng tra cứu hồ sơ A101 lên web có xác thực. Hồ sơ này giữ mã yêu cầu T1/T2 và đối chiếu với bản web hiện hành. Các thay đổi sau Sprint 1 và các quyết định nghiệp vụ còn mở được ghi trong [Sprint Review](sprint-review.md) và [Question Log](question-log.md).
+Sprint 1 đưa luồng tra cứu hồ sơ A101 lên web có xác thực. Hồ sơ này giữ mã yêu cầu T1/T2 và đối chiếu với bản web hiện hành. Các thay đổi sau Sprint 1 được ghi trong [Sprint Review](sprint-review.md) và [Question Log](question-log.md).
 
 | Muốn xem | Tài liệu |
 | --- | --- |

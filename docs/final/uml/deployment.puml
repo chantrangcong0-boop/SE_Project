@@ -43,6 +43,5 @@ Dev -[hidden]down- TestHost
 legend bottom
   **CI/CD** · Job Verify build JAR và Vite dist. Dockerfile đóng gói cả hai vào image.
   PR vào main hoặc push lên main kích hoạt Verify. Khi push lên main và Verify đạt, job Publish image đưa image đã kiểm lên GHCR.
-  **Dự kiến · 3.3.4** · Môi trường người chấm theo phương án Linux và reverse proxy HTTPS, chờ xác minh URL và quyền truy cập.
 endlegend
 @enduml

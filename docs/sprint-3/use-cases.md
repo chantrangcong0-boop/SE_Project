@@ -2,9 +2,7 @@
 
 Người soạn: **Nguyễn Đức Huy** · **09/12/2026** · Nguồn repo: `4fde39d255ebb8559d3ca53ba94d984cb6b53f20` · Hiển duyệt phạm vi, Chấn/Dương rà chữ dùng chung.
 
-**Cập nhật 21/12/2026:** các use case dưới đây đã được triển khai; phạm vi hiện hành ở [sơ đồ use case bản 2.0](../final/uml/README.md). Đoạn sau giữ nguyên theo ngày soạn.
-
-**Dự thảo/Pending phê duyệt demo.** Đặc tả ba use case theo [hướng dẫn 3.1.1.b](business-rules.md#src-guide). Các bước hệ thống là hành vi mong đợi sau triển khai, chưa phải bằng chứng đã có API/UI. [Quy tắc](business-rules.md) · [User Stories/AC đề xuất](user-stories.md) · [Question Log](question-log.md)
+Đặc tả ba use case theo [hướng dẫn 3.1.1.b](business-rules.md#src-guide). Cả ba đã được triển khai; phạm vi đầy đủ của bản 2.0 ở [sơ đồ use case bản 2.0](../final/uml/README.md). [Quy tắc](business-rules.md) · [User Stories và AC](user-stories.md) · [Question Log](question-log.md)
 
 | Use Case | Tác nhân | Story | Quyền / quy tắc |
 | --- | --- | --- | --- |
@@ -12,7 +10,7 @@ Người soạn: **Nguyễn Đức Huy** · **09/12/2026** · Nguồn repo: `4fd
 | [UC-S3-02 · Xem công nợ và lịch sử](#uc-s3-02) | BQL hoặc Kế toán | [US-S3-02](user-stories.md#us-s3-02), [US-S3-03](user-stories.md#us-s3-03) | [BR01](business-rules.md#br-s3-01), [BR02](business-rules.md#br-s3-02), [BR03](business-rules.md#br-s3-03), [BR05](business-rules.md#br-s3-05) |
 | [UC-S3-03 · Xem biên nhận](#uc-s3-03) | BQL hoặc Kế toán | [US-S3-04](user-stories.md#us-s3-04) | [BR01](business-rules.md#br-s3-01), [BR05](business-rules.md#br-s3-05) |
 
-Ma trận nguồn và người duyệt nằm ở [business-rules.md](business-rules.md#permission-matrix). Kế toán ghi, hai vai trò đọc; chưa/hết phiên 401, BQL ghi 403. Hủy/sửa/hoàn thu không phải use case đã được chốt trong bản này.
+Ma trận nguồn và người duyệt nằm ở [business-rules.md](business-rules.md#permission-matrix). Kế toán ghi, hai vai trò đọc; chưa/hết phiên 401, BQL ghi 403. Hủy lần thu là [US-S3-05](user-stories.md#story-map-ht3).
 
 <a id="uc-s3-01"></a>
 ## UC-S3-01 · Ghi nhận thanh toán
@@ -21,8 +19,8 @@ Ma trận nguồn và người duyệt nằm ở [business-rules.md](business-ru
 
 - **Tác nhân chính:** Kế toán (`ACCOUNTANT`).
 - **Kích hoạt:** chọn ghi thu cho một khoản từ màn công nợ.
-- **Tiền điều kiện của luồng thành công:** phiên Kế toán hợp lệ, khoản đã phát hành tồn tại, số còn nợ dương; xác định khoản bằng `receivableId`. Điều kiện kỳ đóng còn chờ [Q-S2-04](question-log.md#q-s2-04), không tự chuyển điều kiện OPEN của phát hành Sprint 2 sang ghi tiền.
-- **Dữ liệu đầu vào đề xuất:** `receivableId`, số tiền nguyên VNĐ dạng chuỗi `amountVndExact`, `clientRequestId`; ghi chú theo contract Chấn chốt. Số gốc và số dư không do client tự quyết.
+- **Tiền điều kiện của luồng thành công:** phiên Kế toán hợp lệ, khoản đã phát hành tồn tại, số còn nợ dương; xác định khoản bằng `receivableId`. Kỳ đã đóng vẫn ghi thu được, theo [Q-S2-04](decision-log.md#q-s2-04).
+- **Dữ liệu đầu vào:** `receivableId`, số tiền nguyên VNĐ dạng chuỗi `amountVndExact`, `clientRequestId`; phương thức thu và ghi chú. Số gốc và số dư không do client tự quyết.
 - **Hậu điều kiện thành công:** một giao dịch/biên nhận mới, số dư đúng; snapshot khoản gốc và giao dịch cũ không đổi.
 - **Bảo đảm khi thất bại:** không thêm lần thu/biên nhận thành công, không ghi đè dữ liệu gốc; đọc lại để xác nhận dữ liệu giữ nguyên.
 
@@ -42,16 +40,16 @@ Ma trận nguồn và người duyệt nằm ở [business-rules.md](business-ru
 | --- | --- | --- |
 | Thiếu phiên, phiên hết hạn hoặc đã thu hồi | 401; không ghi tiền. | Đăng nhập lại, đọc số dư/lịch sử rồi thực hiện lại theo trạng thái mới. |
 | BQL gọi ghi | 403; không ghi tiền. | Trở về phần đọc; không thử đổi payload để vượt quyền. |
-| Khoản không tồn tại | 404 theo dự thảo; không tạo khoản/giao dịch mới. | Tải lại danh sách, chọn khoản tồn tại; kết thúc request lỗi. |
-| Số tiền thiếu/rỗng, 0/âm/lẻ hoặc sai định dạng | 400 theo draft; không làm tròn/ghi một phần. | Sửa dữ liệu theo thông báo và contract; gửi yêu cầu hợp lệ sau khi kiểm số dư. |
+| Khoản không tồn tại | 404; không tạo khoản/giao dịch mới. | Tải lại danh sách, chọn khoản tồn tại; kết thúc request lỗi. |
+| Số tiền thiếu/rỗng, 0/âm/lẻ hoặc sai định dạng | 400; không làm tròn/ghi một phần. | Sửa dữ liệu theo thông báo và contract; gửi yêu cầu hợp lệ sau khi kiểm số dư. |
 | A101 còn 190.000đ nhưng gửi 200.000đ; hoặc khoản hết nợ | 409; giữ số dư và giao dịch cũ. | Tải lại số dư; nhập số không vượt nợ nếu còn nợ, hoặc kết thúc khi đã thu đủ. |
 | Cùng mã yêu cầu đã ghi cho cùng khoản | 409, không có lần thu/biên nhận thứ hai; không ghi đè lần cũ. | Xem lịch sử và mở biên nhận cũ để xác nhận; không tự đổi sang mã mới để ép retry. |
 | Hai yêu cầu khác mã cùng tranh số nợ | Kiểm số dư sau khóa; yêu cầu không còn đủ số nợ bị từ chối, tổng thu không vượt gốc. | Tải lại số dư. Ca A101 300.000 + 300.000 có một 201/một 409; Nam xác minh trên MySQL ở 3.3.2. |
 | Lỗi giữa lúc ghi giao dịch và biên nhận | Rollback toàn bộ lần ghi, không để bản ghi thành công dở dang; mã lỗi cụ thể theo contract. | Báo lỗi an toàn, đọc lại lịch sử trước khi thử lại. |
 | Mất mạng/không nhận được phản hồi | Chưa thể kết luận server đã ghi hay chưa. | Đọc lại lịch sử; retry cùng lần thu giữ `clientRequestId`. Không tạo mã mới chỉ do chưa nhận được phản hồi. |
-| Muốn hủy/sửa/hoàn lần thu | Chính sách và quyền còn Pending, chưa có route/luồng được duyệt. | Ghi [Q-S3-01](question-log.md#q-s3-01) để Hiển xác nhận; không sửa/xóa giao dịch bằng cách lách luồng. |
+| Muốn hủy/sửa/hoàn lần thu | Kế toán hủy lần thu kèm lý do; bản ghi gốc giữ nguyên. | Ghi lại bằng một lần thu mới. [Q-S3-01](decision-log.md#q-s3-01) |
 
-Mẫu route dự thảo của Chấn: `POST /api/v1/receivables/{receivableId}/payments`. Đây là nguồn phối hợp trong sheet, chưa phải API hiện hữu tại mốc repo. [Điểm chờ contract](question-log.md#q-s3-02).
+Route: `POST /api/v1/receivables/{receivableId}/payments`. [Hợp đồng ghi thu](payment-api.md)
 
 <a id="uc-s3-02"></a>
 ## UC-S3-02 · Xem công nợ và lịch sử
@@ -75,7 +73,7 @@ Mẫu route dự thảo của Chấn: `POST /api/v1/receivables/{receivableId}/p
 
 - Khoản chưa thu: hiển thị số đã thu 0, còn nợ bằng gốc và lịch sử rỗng; không tạo lần thu giả.
 - Kỳ tồn tại nhưng không có khoản: hiển thị trạng thái danh sách trống, cho đổi kỳ; JSON cuối do API đọc chốt.
-- Thiếu/hết phiên: 401, yêu cầu đăng nhập lại. ID kỳ/khoản không tồn tại: 404 theo draft đọc, cho tải lại/chọn lại dữ liệu. Không ghi thay đổi sau lỗi.
+- Thiếu/hết phiên: 401, yêu cầu đăng nhập lại. ID kỳ/khoản không tồn tại: 404, cho tải lại/chọn lại dữ liệu. Không ghi thay đổi sau lỗi.
 - Lỗi tải/mạng: báo chưa lấy được dữ liệu và cho thử tải lại; không hiển thị mặc định đã thu đủ hoặc biến lỗi thành lịch sử rỗng.
 
 Mẫu API đọc trong sheet: `GET /api/v1/receivables/balances?periodId=...` và `GET /api/v1/receivables/{receivableId}/payments`. Thái Minh phụ trách chốt tại 3.2.3; [Q-S3-03](question-log.md#q-s3-03).
@@ -100,12 +98,12 @@ Mẫu API đọc trong sheet: `GET /api/v1/receivables/balances?periodId=...` v�
 ### Nhánh thay thế / lỗi
 
 - Thiếu/hết phiên: 401; đăng nhập lại trước khi đọc.
-- `paymentId` không tồn tại: 404 theo draft; quay về/tải lại lịch sử, không tạo một biên nhận trống thay thế.
+- `paymentId` không tồn tại: 404; quay về/tải lại lịch sử, không tạo một biên nhận trống thay thế.
 - Lỗi tải/mạng: giữ rõ trạng thái chưa đọc được, cho tải lại đúng giao dịch; không lấy biên nhận giao dịch khác để hiển thị.
-- Yêu cầu đổi nội dung/hủy biên nhận thuộc [Q-S3-01](question-log.md#q-s3-01), chưa có luồng được duyệt ở demo này.
+- Lần thu đã hủy: biên nhận vẫn mở được và hiện **ĐÃ HỦY**. [Q-S3-01](decision-log.md#q-s3-01)
 
-Mẫu route đọc của Thái Minh: `GET /api/v1/payments/{paymentId}/receipt`. Trường biên nhận do Dương/Thái Minh đối chiếu Chấn; [Q-S3-03](question-log.md#q-s3-03). Bản này không chốt thay thiết kế DB, mẫu in hoặc khả năng xuất PDF.
+Route: `GET /api/v1/payments/{paymentId}/receipt`. [Hợp đồng đọc](payment-read-api.md) · [Hợp đồng biên nhận](receipt-contract.md)
 
 ## Bàn giao và kiểm theo yêu cầu
 
-Ba use case này bao phủ bốn story: ghi thu; xem công nợ; xem lịch sử; xem biên nhận. Chấn nhận UC-S3-01 để chốt contract ghi; Dương/Thái Minh nhận UC-S3-02/03 để đối chiếu AC/đọc/biên nhận; Huấn nhận luồng UI; Nam nhận các nhánh cho truy vết và kiểm thử. Tên/mã lỗi chi tiết chờ contract; các mô tả 201/400/401/403/404/409 là kết quả mong đợi, chưa được báo PASS.
+Ba use case này bao phủ bốn story: ghi thu; xem công nợ; xem lịch sử; xem biên nhận. Chấn nhận UC-S3-01 để chốt contract ghi; Dương/Thái Minh nhận UC-S3-02/03 để đối chiếu AC/đọc/biên nhận; Huấn nhận luồng UI; Nam nhận các nhánh cho truy vết và kiểm thử. Kết quả kiểm thử ở [test-results](test-results.md).
