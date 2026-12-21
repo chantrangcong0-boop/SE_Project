@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   buildResidentLabels,
+  canCancelRegistration,
   canEndRegistrationToday,
   endRegistrationToday,
   isRegistrationCancelledBeforeStart,
@@ -96,4 +97,12 @@ test('E-23: hai cư dân trùng tên được phân biệt bằng ngày sinh, 4 
   assert.equal(sameProfile.get(2002), 'Lê Văn C (#2002)')
   assert.equal(sameProfile.get(2003), 'Phạm Thị D (Sinh 01/01/2000 · #2003)')
   assert.equal(sameProfile.get(2004), 'Phạm Thị D (Sinh 01/01/2000 · #2004)')
+})
+
+test('QĐ-V2-09: chỉ hủy được khai báo chưa tới ngày bắt đầu và chưa bị hủy', () => {
+  const upcoming = { startsOn: '2026-12-31', endsOn: '2027-01-10' }
+  assert.equal(canCancelRegistration(upcoming, '2026-12-21'), true)
+  assert.equal(canCancelRegistration({ ...upcoming, endsOn: null }, '2026-12-21'), true)
+  assert.equal(canCancelRegistration({ ...upcoming, endsOn: upcoming.startsOn }, '2026-12-21'), false)
+  assert.equal(canCancelRegistration(upcoming, '2026-12-31'), false)
 })

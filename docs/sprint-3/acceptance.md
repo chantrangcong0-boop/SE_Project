@@ -5,7 +5,8 @@
 - Người rà: Nguyễn Đức Huy
 - Ngày: 09/12/2026
 - Baseline: 4fde39d255ebb8559d3ca53ba94d984cb6b53f20
-- Trạng thái: Dự thảo, chờ review và phê duyệt phạm vi demo.
+- Trạng thái khi soạn: Dự thảo, chờ review và phê duyệt phạm vi demo.
+- Cập nhật 21/12/2026: phạm vi đã chốt theo [Decision Log](decision-log.md); kết quả kiểm ở [test-results](test-results.md).
 
 ## 1. Nguồn đối chiếu
 

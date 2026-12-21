@@ -64,7 +64,7 @@ try {
         return route.fulfill({ status: 400, json: { code: 'VALIDATION_ERROR', field: 'fullName', message: 'Họ tên phải có từ 1 đến 120 ký tự.' } })
       }
       if (typeof body.phone === 'string' && body.phone.trim().length > 20) {
-        return route.fulfill({ status: 400, json: { code: 'VALIDATION_ERROR', field: 'phone', message: 'Số điện thoại tối đa 20 ký tự.' } })
+        return route.fulfill({ status: 400, json: { code: 'VALIDATION_ERROR', field: 'phone', message: 'Số điện thoại gồm 8 đến 15 chữ số, tối đa 20 ký tự kể cả dấu cách, dấu chấm hoặc gạch.' } })
       }
       if (typeof body.relationship === 'string' && body.relationship.trim().length > 40) {
         return route.fulfill({ status: 400, json: { code: 'VALIDATION_ERROR', field: 'relationship', message: 'Quan hệ với chủ hộ tối đa 40 ký tự.' } })
@@ -147,7 +147,7 @@ try {
   await pasteInto(form.getByLabel('Số điện thoại', { exact: true }), '0'.repeat(21))
   assert.equal(await form.getByLabel('Số điện thoại', { exact: true }).inputValue(), '0'.repeat(21))
   await form.getByRole('button', { name: 'Xác nhận', exact: true }).click()
-  await form.getByRole('alert').getByText('Số điện thoại tối đa 20 ký tự.', { exact: true }).waitFor()
+  await form.getByRole('alert').getByText('Số điện thoại gồm 8 đến 15 chữ số, tối đa 20 ký tự kể cả dấu cách, dấu chấm hoặc gạch.', { exact: true }).waitFor()
   assert.equal(writes.length, 3)
 
   console.log('PASS F-01 | Ô CCCD giữ nguyên 13 số (báo lỗi, 0 request), lưu đúng 12 số có khoảng trắng, không cắt họ tên/SĐT/quan hệ.')

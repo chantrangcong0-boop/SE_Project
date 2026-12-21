@@ -1,6 +1,6 @@
 # Giới hạn đã biết · An Cư 2.0
 
-Trang này gom những gì chưa làm, còn lỗi hoặc chưa được kiểm, tính đến `183a2eb` ngày 21/12/2026. Bản 2.0 đang hoàn thiện và chưa chốt.
+Trang này gom những gì chưa làm, còn lỗi hoặc chưa được kiểm, tính đến `aa75a8f` cộng các bản sửa R-01 đến R-08 ngày 21/12/2026. Bản 2.0 đang hoàn thiện và chưa chốt.
 
 ## Ngoài phạm vi
 
@@ -8,14 +8,13 @@ Nhóm chủ động không làm: cổng cho cư dân, thanh toán online, hoàn 
 
 ## Lỗi còn mở
 
-Mã `E` và `F` là việc đã phân công. Mã `CX` trong ngoặc là phát hiện gốc của đợt kiểm thử tự động. Các lỗi dưới đây được đối chiếu lại với code, đoạn gây lỗi vẫn còn.
-
-| Mã | Mức | Lỗi | Ảnh hưởng |
-| --- | --- | --- | --- |
-| E-18 | P2 | Tạo, tìm nhanh và lọc mã căn chuẩn hóa Unicode khác nhau | Mã có ký tự đặc biệt như `ß` tạo được qua API nhưng tìm lại không ra. Tìm nhanh `A10¹` lại mở A101. Mã thông thường không bị. |
-| E-19 | P2 | Form xe lấy ngày lúc vẽ màn hình, dùng chung lỗi và trạng thái giữa hai form | Mở form qua nửa đêm thì ngày mới bị chặn. Thôi gửi một xe làm mất bản nháp đăng ký xe khác. Tải lỗi vẫn hiện "0 đang gửi". |
+E-18 và E-19 đã sửa trong [#181](https://github.com/chantrangcong0-boop/SE_Project/pull/181) và [#182](https://github.com/chantrangcong0-boop/SE_Project/pull/182). Trang này hiện không còn lỗi nào khác được ghi nhận.
 
 Tình trạng từng việc của bản 2.0 ở [CHANGELOG mục 6](../../CHANGELOG.md#6-chưa-làm-và-giới-hạn-đã-biết).
+
+## Giới hạn nghiệp vụ
+
+- **Không hủy được khoản đóng góp ghi nhầm.** Đây là lựa chọn của [QĐ-08](../sprint-3/decision-log.md#qd-08). Kế toán cần kiểm căn, số tiền và phương thức trước khi bấm ghi.
 
 ## Giới hạn kỹ thuật
 

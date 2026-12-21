@@ -9,9 +9,10 @@
   change, or a new `session_changed_at` revokes the token.
 - `POST /api/v1/auth/logout` revokes only the current token. The UI clears its session
   at once and warns when the server does not confirm revocation.
-- Login is limited to 30 attempts per minute per remote address, in memory
-  (`app.auth.login-max-per-minute`). No forwarded-header handling is configured, so
-  clients behind one proxy share a bucket. Do not trust forwarded headers without an
+- Login is limited, in memory, to 30 attempts per minute per account at one remote
+  address (`app.auth.login-max-per-minute`) and 120 per minute per remote address
+  (`app.auth.login-max-per-minute-per-address`). No forwarded-header handling is
+  configured, so clients behind one proxy share the address bucket. Do not trust forwarded headers without an
   explicit proxy trust design.
 - BCrypt cost 12; passwords at most 72 UTF-8 bytes; unknown users still run a hash
   comparison and receive the same 401. Preserve this unless a task changes it.

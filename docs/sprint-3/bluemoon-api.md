@@ -7,15 +7,16 @@
 | Phương thức, đường dẫn | Vai trò | Ghi chú |
 | --- | --- | --- |
 | `POST /api/v1/apartments/{id}/residents` | BQL | Thêm các trường không bắt buộc `gender`, `dateOfBirth`, `idNumber` (12 chữ số hoặc `null`; chuỗi rỗng/chỉ khoảng trắng trả 400), `relationship`, `movedInOn`. |
-| `PATCH /api/v1/residents/{id}` | BQL | Bắt buộc gửi kèm `version` đã đọc (QĐ-V2-07 · E-06). Sửa được `fullName`, `phone`, `isHead`, `gender`, `dateOfBirth`, `idNumber` (bỏ qua trường để giữ nguyên CCCD cũ, gửi 12 chữ số để đổi, chỉ gửi `null` mới xóa; chuỗi rỗng hoặc chỉ có khoảng trắng trả 400), `relationship`. Lệch `version` trả `409 STALE_DATA`; lưu không đổi gì không tăng `version`. |
+| `PATCH /api/v1/residents/{id}` | BQL | Bắt buộc gửi kèm `version` đã đọc (QĐ-V2-07 · E-06). Sửa được `fullName`, `phone`, `isHead`, `gender`, `dateOfBirth`, `idNumber` (bỏ qua trường để giữ nguyên CCCD cũ, gửi 12 chữ số để đổi, chỉ gửi `null` mới xóa; chuỗi rỗng hoặc chỉ có khoảng trắng trả 400), `relationship`, `movedInOn` (QĐ-V2-10 · R-03; không nhận `null`, không sau hôm nay, không trước ngày sinh, không sau ngày bắt đầu của khai báo sớm nhất chưa hủy; sai trả 400 tại `movedInOn`; lịch sử ghi `"Sửa ngày chuyển đến từ DD/MM/YYYY thành DD/MM/YYYY"`). Lệch `version` trả `409 STALE_DATA`; lưu không đổi gì không tăng `version`. |
 | `POST /api/v1/residents/{id}/move-out` | BQL | `{ movedOutOn, version }` → 200. Bắt buộc gửi `version` đã đọc (QĐ-V2-07 · E-06); lệch `version` trả `409 STALE_DATA`. Thành công tự kết thúc các khai báo đang mở và tăng `version`. Với khai báo chưa tới ngày bắt đầu (QĐ-V2-08 · F-03), lưu `endsOn = startsOn` và ghi sự kiện `REGISTRATION_ENDED` ngày `movedOutOn` với nội dung `"Hủy tạm trú/tạm vắng dự kiến từ DD/MM/YYYY"`. |
 | `GET /api/v1/apartments/{id}/residents` | Cả hai | Mỗi cư dân trả thêm 5 trường nhân khẩu (null khi chưa khai) và `version` (số nguyên không âm). Riêng `idNumber` trong mọi phản hồi `ResidentDto` chỉ trả **4 số cuối** (hoặc `null`) theo QĐ-03 / QĐ-V2-03, không trả đủ 12 số. |
 | `GET /api/v1/apartments/{id}/resident-events` | Cả hai | Lịch sử biến động: `id, residentId, residentName, eventType, occurredOn, detail, recordedAt`. |
 | `GET /api/v1/apartments/{id}/registrations` | Cả hai | Danh sách tạm trú/tạm vắng của căn. |
 | `POST /api/v1/residents/{id}/registrations` | BQL | `{ kind, startsOn, endsOn?, address?, reason }` → 201. `kind` là `TEMP_RESIDENCE` hoặc `TEMP_ABSENCE`. Theo QĐ-V2-08 (F-03), `endsOn` nếu có phải **sau** `startsOn` (bằng hoặc trước trả `400 VALIDATION_ERROR` tại `field: "endsOn"`; khai báo một ngày chọn `endsOn` là ngày hôm sau). |
 | `POST /api/v1/registrations/{id}/end` | BQL | `{ endedOn }` → 200. |
+| `POST /api/v1/registrations/{id}/cancel` | BQL | Không cần body → 200 (QĐ-V2-09 · R-02). Chỉ dùng khi chưa tới ngày bắt đầu. Lưu `endsOn = startsOn`, ghi sự kiện `REGISTRATION_ENDED` ngày hôm nay với nội dung `"Hủy tạm trú/tạm vắng dự kiến từ DD/MM/YYYY"`. |
 
-Mã lỗi: 400 sai dữ liệu (thiếu hoặc sai kiểu `version` trả `field: "version"`); 404 `RESIDENT_NOT_FOUND`, `REGISTRATION_NOT_FOUND`; 409 `STALE_DATA`, `ID_NUMBER_EXISTS`, `RESIDENT_ALREADY_MOVED_OUT`, `REGISTRATION_OVERLAP`, `REGISTRATION_ALREADY_ENDED`.
+Mã lỗi: 400 sai dữ liệu (thiếu hoặc sai kiểu `version` trả `field: "version"`); 404 `RESIDENT_NOT_FOUND`, `REGISTRATION_NOT_FOUND`; 409 `STALE_DATA`, `ID_NUMBER_EXISTS`, `RESIDENT_ALREADY_MOVED_OUT`, `REGISTRATION_OVERLAP`, `REGISTRATION_ALREADY_ENDED`, `REGISTRATION_ALREADY_STARTED` (hủy khai báo đã bắt đầu).
 
 ## Phương tiện và mật khẩu (HT3.14)
 
@@ -70,9 +71,9 @@ dùng chỉ số đã lưu. Xóa trống ô đã có số không xóa chỉ số
 | `POST /api/v1/donations/campaigns` | BQL | `{ code, name, description?, startsOn, endsOn? }` → 201. |
 | `POST /api/v1/donations/campaigns/{id}/close` | BQL | → 200, trạng thái `CLOSED`. |
 | `GET /api/v1/donations/campaigns/{id}/donations` | Cả hai | `id, campaignId, apartmentId, apartmentCode, amountVndExact, paymentMethod, contributorName, note, recordedAt`. |
-| `POST /api/v1/donations/campaigns/{id}/donations` | Kế toán | `{ apartmentId, amountVndExact, paymentMethod, contributorName?, note?, clientRequestId }` → 201. |
+| `POST /api/v1/donations/campaigns/{id}/donations` | Kế toán | `{ apartmentId, amountVndExact, paymentMethod, contributorName?, note?, clientRequestId }` → 201. Chỉ nhận từ `startsOn` đến hết `endsOn` theo giờ Việt Nam (QĐ-V2-12 · R-04). Gửi lại mã đã ghi vẫn trả `DUPLICATE_REQUEST`. |
 
-Mã lỗi: 404 `PERIOD_FEE_NOT_FOUND`, `CAMPAIGN_NOT_FOUND`, `APARTMENT_NOT_FOUND`; 409 `NOT_METERED_FEE`, `ALREADY_ISSUED`, `PERIOD_CLOSED`, `CAMPAIGN_CODE_EXISTS`, `CAMPAIGN_CLOSED`, `DUPLICATE_REQUEST`.
+Mã lỗi: 404 `PERIOD_FEE_NOT_FOUND`, `CAMPAIGN_NOT_FOUND`, `APARTMENT_NOT_FOUND`; 409 `NOT_METERED_FEE`, `ALREADY_ISSUED`, `PERIOD_CLOSED`, `CAMPAIGN_CODE_EXISTS`, `CAMPAIGN_CLOSED`, `CAMPAIGN_NOT_STARTED`, `CAMPAIGN_ENDED`, `DUPLICATE_REQUEST`.
 
 E-12 (CX-3-01) cập nhật màn chi tiết quỹ bằng các API hiện có. Khi mở chi tiết hoặc bấm
 **Tải lại**, giao diện đọc lại trạng thái đợt và danh sách khoản đóng góp, chỉ hiển thị

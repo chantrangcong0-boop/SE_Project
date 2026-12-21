@@ -318,6 +318,51 @@ class BlueMoonBillingApiTest {
                 .andExpect(jsonPath("$.code").value("CAMPAIGN_CLOSED"));
     }
 
+    @Test
+    void donationOutsideCampaignDatesIsRejected() throws Exception {
+        String bql = bearer(1, "bm_bql", "BQL");
+        String accountant = bearer(2, "bm_kt", "ACCOUNTANT");
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        String donation = "{\"apartmentId\":101,\"amountVndExact\":\"500000\",\"paymentMethod\":\"CASH\","
+                + "\"clientRequestId\":\"don-date\"}";
+        String future = campaignPath("SAP-MO", today.plusDays(1), today.plusDays(9), bql);
+        write(future, donation, accountant).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CAMPAIGN_NOT_STARTED"));
+        String past = campaignPath("QUA-HAN", today.minusDays(9), today.minusDays(1), bql);
+        write(past, donation, accountant).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CAMPAIGN_ENDED"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM donations", Integer.class));
+        String lastDay = campaignPath("NGAY-CUOI", today, today, bql);
+        write(lastDay, donation, accountant).andExpect(status().isCreated());
+        jdbc.update("UPDATE donation_campaigns SET starts_on = ?, ends_on = ? WHERE code = 'NGAY-CUOI'",
+                today.minusDays(2), today.minusDays(1));
+        write(lastDay, donation, accountant).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_REQUEST"));
+    }
+
+    private String campaignPath(String code, java.time.LocalDate from, java.time.LocalDate to, String auth) throws Exception {
+        String created = write("/api/v1/donations/campaigns", "{\"code\":\"" + code + "\",\"name\":\"Quỹ\",\"startsOn\":\""
+                + from + "\",\"endsOn\":\"" + to + "\"}", auth)
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return "/api/v1/donations/campaigns/" + com.jayway.jsonpath.JsonPath.read(created, "$.id") + "/donations";
+    }
+
+    @Test
+    void periodTooFarInTheFutureIsRejected() throws Exception {
+        String bql = bearer(1, "bm_bql", "BQL");
+        var limit = java.time.YearMonth.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).plusMonths(12);
+        period(limit.plusMonths(1), bql).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("periodCode"));
+        period(java.time.YearMonth.of(6218, 8), bql).andExpect(status().isBadRequest());
+        period(limit, bql).andExpect(status().isCreated());
+    }
+
+    private ResultActions period(java.time.YearMonth month, String auth) throws Exception {
+        return write("/api/v1/billing/periods", "{\"periodCode\":\"" + month + "\",\"startsOn\":\"" + month.atDay(1)
+                + "\",\"endsBefore\":\"" + month.plusMonths(1).atDay(1)
+                + "\",\"fees\":[{\"feeTypeId\":1,\"apartmentIds\":[101]}]}", auth);
+    }
+
     private ResultActions receivables(String path, long feeTypeId, String auth) throws Exception {
         return write("/api/v1/receivables" + path, "{\"periodId\":1,\"feeTypeId\":" + feeTypeId + "}", auth);
     }

@@ -34,7 +34,7 @@ export function residentFormValues(resident) {
     dateOfBirth: resident?.dateOfBirth ?? '',
     idNumber: '',
     relationship: resident?.relationship ?? '',
-    movedInOn: '',
+    movedInOn: resident?.movedInOn ?? '',
   }
 }
 
@@ -78,6 +78,9 @@ export function residentEditPatch(form, resident) {
   if (idNumber) {
     patch.idNumber = idNumber
   }
+  if (form.movedInOn && form.movedInOn !== resident?.movedInOn) {
+    patch.movedInOn = form.movedInOn
+  }
   return patch
 }
 
@@ -95,8 +98,11 @@ export function validateResidentDates(form, mode, resident, current) {
       return 'Ngày sinh phải từ năm 1900 đến hôm nay.'
     }
   }
-  if (mode === 'create' && form.movedInOn && form.movedInOn > current) {
+  if ((mode === 'create' || mode === 'edit') && form.movedInOn && form.movedInOn > current) {
     return 'Ngày chuyển đến không được sau hôm nay.'
+  }
+  if (mode === 'edit' && resident?.movedInOn && !form.movedInOn) {
+    return 'Vui lòng chọn ngày chuyển đến.'
   }
   if (mode === 'move-out') {
     if (!form.movedOutOn) {

@@ -86,6 +86,11 @@ class UtilityReadingService {
         if (periodId <= 0 || feeTypeId <= 0) {
             throw ApiException.validation("periodId", "Mã định danh phải là số nguyên dương.");
         }
+        if (lock) {
+            // Khóa cùng thứ tự với ReceivableService.issue (kỳ, loại phí, phí trong kỳ) để không deadlock.
+            jdbc.queryForList("SELECT id FROM billing_periods WHERE id = ? FOR UPDATE", Long.class, periodId);
+            jdbc.queryForList("SELECT id FROM fee_types WHERE id = ? FOR UPDATE", Long.class, feeTypeId);
+        }
         List<String[]> rows = jdbc.query("""
                 SELECT p.status, f.calculation_method FROM billing_period_fees pf
                 JOIN billing_periods p ON p.id = pf.billing_period_id JOIN fee_types f ON f.id = pf.fee_type_id

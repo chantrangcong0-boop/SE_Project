@@ -512,6 +512,95 @@ class ResidentRecordsApiTest {
         }
     }
 
+    @Test
+    void cancelUpcomingRegistrationFreesItsDatesAndRecordsCancellation() throws Exception {
+        String starts = day(10);
+        long id = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"" + starts + "\",\"reason\":\"Nhập nhầm\"}", 1)
+                .andExpect(status().isCreated()));
+        write(post("/api/v1/registrations/" + id + "/cancel"), "{}", 2).andExpect(status().isForbidden());
+        write(post("/api/v1/registrations/" + id + "/cancel"), "{}", 1).andExpect(status().isOk())
+                .andExpect(jsonPath("$.startsOn").value(starts))
+                .andExpect(jsonPath("$.endsOn").value(starts));
+        var event = jdbc.queryForMap("SELECT occurred_on, detail FROM resident_events "
+                + "WHERE resident_id = 1001 AND event_type = 'REGISTRATION_ENDED'");
+        assertEquals(day(0), event.get("occurred_on").toString());
+        assertEquals("Hủy tạm vắng dự kiến từ " + java.time.LocalDate.parse(starts)
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")), event.get("detail"));
+        write(post("/api/v1/registrations/" + id + "/cancel"), "{}", 1).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REGISTRATION_ALREADY_ENDED"));
+        write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"" + day(8) + "\",\"reason\":\"Bản đúng\"}", 1)
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void cancelRejectsStartedOrUnknownRegistration() throws Exception {
+        long id = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"" + day(0) + "\",\"reason\":\"Đang vắng\"}", 1)
+                .andExpect(status().isCreated()));
+        write(post("/api/v1/registrations/" + id + "/cancel"), "{}", 1).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REGISTRATION_ALREADY_STARTED"));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM resident_registrations WHERE ends_on IS NULL", Integer.class));
+        write(post("/api/v1/registrations/999999/cancel"), "{}", 1).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("REGISTRATION_NOT_FOUND"));
+    }
+
+    @Test
+    void movedInDateCanBeCorrectedAndIsRecordedInHistory() throws Exception {
+        long id = idOf(write(post("/api/v1/apartments/101/residents"), "{\"fullName\":\"Trần Ở Lâu\"}", 1)
+                .andExpect(status().isCreated()));
+        write(patch("/api/v1/residents/" + id), "{\"movedInOn\":\"2020-05-01\",\"version\":0}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.movedInOn").value("2020-05-01"))
+                .andExpect(jsonPath("$.version").value(1));
+        String detail = jdbc.queryForObject("SELECT detail FROM resident_events WHERE resident_id = ? "
+                + "AND event_type = 'PROFILE_UPDATED'", String.class, id);
+        assertEquals("Sửa ngày chuyển đến từ " + java.time.LocalDate.parse(day(0))
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " thành 01/05/2020", detail);
+        write(post("/api/v1/residents/" + id + "/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"" + day(-7) + "\",\"reason\":\"Về quê\"}", 1)
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void movedInDateCorrectionKeepsDateRules() throws Exception {
+        long id = idOf(write(post("/api/v1/apartments/101/residents"),
+                "{\"fullName\":\"Lê C\",\"dateOfBirth\":\"2000-01-01\",\"movedInOn\":\"2020-01-01\"}", 1)
+                .andExpect(status().isCreated()));
+        write(post("/api/v1/residents/" + id + "/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2021-01-01\",\"endsOn\":\"2021-02-01\",\"reason\":\"x\"}", 1)
+                .andExpect(status().isCreated());
+        for (String bad : java.util.List.of("\"" + day(1) + "\"", "\"1999-12-31\"", "\"2021-01-02\"", "null", "\"abc\"")) {
+            write(patch("/api/v1/residents/" + id), "{\"movedInOn\":" + bad + ",\"version\":0}", 1)
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("movedInOn"));
+        }
+        write(patch("/api/v1/residents/" + id), "{\"movedInOn\":\"2021-01-01\",\"version\":0}", 1)
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void phoneMustLookLikeAPhoneNumberButOldValuesDoNotBlockOtherEdits() throws Exception {
+        for (String bad : java.util.List.of("abc xyz", "123", "+", "0900-000-00a", "1234567890123456")) {
+            write(post("/api/v1/apartments/101/residents"),
+                    "{\"fullName\":\"X\",\"phone\":\"" + bad + "\"}", 1)
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("phone"));
+        }
+        for (String good : java.util.List.of("0900000001", "+84 900 000 001", "(024) 3869-4242")) {
+            write(post("/api/v1/apartments/101/residents"),
+                    "{\"fullName\":\"X\",\"phone\":\"" + good + "\"}", 1)
+                    .andExpect(status().isCreated()).andExpect(jsonPath("$.phone").value(good));
+        }
+        jdbc.update("UPDATE residents SET phone = 'máy bàn' WHERE id = 1001");
+        write(patch("/api/v1/residents/1001"),
+                "{\"fullName\":\"Tên Mới\",\"phone\":\"máy bàn\",\"version\":0}", 1).andExpect(status().isOk());
+    }
+
+    private static String day(int offset) {
+        return java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(offset).toString();
+    }
+
     private ResultActions write(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
             String body, long userId) throws Exception {
         return mvc.perform(request.header("Authorization", bearer(userId))

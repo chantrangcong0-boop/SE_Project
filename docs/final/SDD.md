@@ -1,6 +1,6 @@
 # Tài liệu thiết kế phần mềm (SDD) · An Cư
 
-Thiết kế của An Cư 2.0, đối chiếu với `release/v2.0` tại `b7e809b` ngày 21/12/2026. Yêu cầu tương ứng ở [SRS](SRS.md).
+Thiết kế của An Cư 2.0, đối chiếu với `aa75a8f` cộng các bản sửa R-01 đến R-08 ngày 21/12/2026. Yêu cầu tương ứng ở [SRS](SRS.md).
 
 ## 1. Kiến trúc tổng thể
 
@@ -18,7 +18,7 @@ flowchart LR
 | Dịch vụ | Spring Boot 4, Spring Security, JdbcTemplate | Xác thực, phân quyền, quy tắc nghiệp vụ, giao dịch. |
 | Dữ liệu | MySQL 8.4 (H2 chế độ MySQL khi test) | Lưu trữ, khóa duy nhất, khóa ngoại, ràng buộc CHECK. |
 
-Sơ đồ chi tiết: [Component](uml/component.mmd), [Deployment](uml/deployment.mmd).
+Sơ đồ chi tiết: [Component](uml/README.md#3-thành-phần--mã-nguồn-chia-ra-sao), [Deployment](uml/deployment.mmd).
 
 ## 2. Thiết kế backend
 
@@ -42,6 +42,7 @@ Mỗi gói theo chiều nghiệp vụ, bên trong chia Controller → Service �
 - Đăng nhập thành công cấp token ngẫu nhiên (`SecureRandom`). `TokenStore` chỉ giữ SHA-256 của token trong bộ nhớ, kèm hạn dùng (mặc định 1.800 giây) và phiên bản tài khoản.
 - Đổi mật khẩu, đặt lại mật khẩu hoặc khóa tài khoản cập nhật `session_changed_at`; mọi token cũ của tài khoản đó bị từ chối.
 - Khóa tài khoản kiểm số BQL còn hoạt động trong cùng giao dịch, nên không thể khóa mất BQL cuối cùng (`409 LAST_ACTIVE_BQL`).
+- Đăng nhập bị giới hạn theo hai mức trong một phút: 30 lần cho một tài khoản tại một địa chỉ mạng, 120 lần cho cả địa chỉ. Một người nhập sai nhiều lần không khóa ngay những người dùng chung mạng.
 - Phiên nằm trong bộ nhớ nên khởi động lại máy chủ thì mọi người phải đăng nhập lại.
 
 ### 2.3. Tính phí
@@ -115,9 +116,11 @@ Bằng chứng từng mẫu: [design-patterns](design-patterns.md).
 | `src/api` | Một module cho mỗi nhóm API, chuyển JSON thành dữ liệu hiển thị; tiền dùng `BigInt`. Mỗi module có file test `node --test`. |
 | `src/auth` | Lưu phiên và phát sự kiện đăng nhập/đăng xuất. |
 
-Menu chia nhóm: Không gian làm việc (Tổng quan), Hồ sơ (Căn hộ), Thu phí (Danh mục phí, Kỳ thu, Khoản phải thu, Báo cáo kỳ thu, Quỹ đóng góp), Báo cáo (Thống kê), Quản trị (Tài khoản, chỉ BQL). Nút ghi dữ liệu chỉ hiện với vai trò có quyền; máy chủ vẫn kiểm lại.
+Menu chia nhóm: Không gian làm việc (Tổng quan), Hồ sơ (Căn hộ), Thu phí (Danh mục phí, Kỳ thu, Khoản phải thu, Quỹ đóng góp), Báo cáo (Báo cáo kỳ thu, Thống kê), Quản trị (Tài khoản, chỉ BQL). Nút ghi dữ liệu chỉ hiện với vai trò có quyền; máy chủ vẫn kiểm lại.
 
 ## 4. Thiết kế dữ liệu
+
+Sơ đồ lớp nghiệp vụ: [UML mục 2](uml/README.md#2-lớp-nghiệp-vụ--dữ-liệu-liên-quan-thế-nào).
 
 18 bảng, tạo bằng migration 01, 05, 07, 08, 10, 12, 13, 15, 16, 17 trong [database](../../database). Các file 02, 06, 09, 11, 14 chỉ nạp dữ liệu demo. Migration 15–17 thuộc bản 2.0: nới cột chi tiết biến động, thêm khóa biển số chuẩn hóa và thêm cột `version`.
 
@@ -158,7 +161,7 @@ Tài khoản MySQL của ứng dụng chỉ có `SELECT` và các quyền ghi c�
 
 ## 5. Thiết kế API
 
-53 endpoint nghiệp vụ dưới `/api/v1`. Danh sách từng endpoint kèm quyền ở [mục lục API](API.md).
+54 endpoint nghiệp vụ dưới `/api/v1`. Danh sách từng endpoint kèm quyền ở [mục lục API](API.md).
 
 Quy ước thiết kế:
 
@@ -171,7 +174,7 @@ Hợp đồng chi tiết theo nhóm: [apartment-api](../sprint-1/apartment-api.m
 
 ## 6. Giao diện người dùng
 
-Wireframe và Use Case: [wireframe-index](../lich-su/closeout-sprint-1-2/wireframe-index.md), [wireframe Sprint 3](../sprint-3/wireframe/wireframe.drawio), [use-case Sprint 3](../sprint-3/uml/use-case.mmd). Ảnh giao diện thật: [presentation-evidence](../lich-su/closeout-sprint-1-2/presentation-evidence.md), `docs/sprint-3/evidence`.
+Use case bản 2.0: [UML mục 1](uml/README.md#1-use-case--ai-làm-được-gì). Wireframe và Use Case theo sprint: [wireframe-index](../lich-su/closeout-sprint-1-2/wireframe-index.md), [wireframe Sprint 3](../sprint-3/wireframe/wireframe.drawio), [use-case Sprint 3](../sprint-3/uml/use-case.mmd). Ảnh giao diện thật: [presentation-evidence](../lich-su/closeout-sprint-1-2/presentation-evidence.md), `docs/sprint-3/evidence`.
 
 ## 7. Triển khai
 
@@ -183,10 +186,10 @@ Wireframe và Use Case: [wireframe-index](../lich-su/closeout-sprint-1-2/wirefra
 
 ## 8. Kiểm thử
 
-| Lớp | Công cụ | Kết quả CI trên `b7e809b` |
+| Lớp | Công cụ | Kết quả chạy trên máy ngày 21/12/2026 |
 | --- | --- | --- |
-| Backend | JUnit, MockMvc, H2 chế độ MySQL | 348/348 đạt |
-| Frontend | `node --test` | 167/167 đạt |
-| Tích hợp | Python và Node gọi API thật trên MySQL; Chromium cho luồng giao diện | Đạt trong CI |
+| Backend | JUnit, MockMvc, H2 chế độ MySQL | 364/364 đạt |
+| Frontend | `node --test` | 191/191 đạt |
+| Tích hợp | Python và Node gọi API thật trên MySQL; Chromium cho luồng giao diện | Đạt |
 
 Chi tiết và phần chưa được kiểm: [Kiểm thử](KIEM_THU.md). Hồ sơ theo sprint: [test-plan S3](../sprint-3/test-plan.md), [test-results S3](../sprint-3/test-results.md), [regression-checklist](../lich-su/closeout-sprint-1-2/regression-checklist.md), [bluemoon-test-cases](../sprint-3/bluemoon-test-cases.md).

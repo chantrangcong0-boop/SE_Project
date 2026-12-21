@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { donationApi, isDonationOutcomeUnknown, isDonationRecorded } from '../api/donationApi.js'
+import { campaignWindowNotice, donationApi, isDonationOutcomeUnknown, isDonationRecorded } from '../api/donationApi.js'
 import { ApiError } from '../api/auth.js'
 import { billingRoutes, useBillingData } from '../api/billingApi.js'
 import { BillingNotice, Field } from '../components/BillingFields.jsx'
@@ -156,6 +156,7 @@ function CampaignDetail({ api, campaign, role, pendingWrites, onChanged, onLoade
   const current = detail.data?.campaign
   const rows = detail.data?.donations ?? []
   const ready = !!current && !detail.loading && !detail.error
+  const windowNotice = current?.status === 'OPEN' ? campaignWindowNotice(current, today()) : ''
   function refresh() {
     setError(null)
     detail.reload()
@@ -214,8 +215,9 @@ function CampaignDetail({ api, campaign, role, pendingWrites, onChanged, onLoade
         <BillingNotice>Chưa rõ kết quả yêu cầu kết thúc đợt. Hãy kiểm tra trạng thái mới trước khi thử lại.</BillingNotice>}
       {ready && current.status === 'CLOSED' &&
         <BillingNotice>Đợt đóng góp đã kết thúc, không thể ghi nhận thêm.</BillingNotice>}
+      {ready && windowNotice && <BillingNotice>{windowNotice}</BillingNotice>}
       {role === 'ACCOUNTANT' && current?.status === 'OPEN' &&
-        <DonationForm onRecord={record} busy={recording} failure={recordFailure} disabled={!ready} />}
+        <DonationForm onRecord={record} busy={recording} failure={recordFailure} disabled={!ready || !!windowNotice} />}
       {detail.error ? <BillingNotice error={detail.error} onRetry={refresh} />
         : detail.loading && closing ? <BillingNotice>Đang kết thúc đợt…</BillingNotice>
         : detail.loading && recording ? <BillingNotice>Đang ghi nhận đóng góp…</BillingNotice>

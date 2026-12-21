@@ -5,6 +5,7 @@ import { dateLabel } from './billingPresentation.js'
 import { Icon } from './Icon.jsx'
 import {
   buildResidentLabels,
+  canCancelRegistration,
   canEndRegistrationToday,
   endRegistrationToday,
   registrationPeriodLabel,
@@ -92,7 +93,7 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
     try {
       await operation()
       if (registering) setEditing(false)
-      setNotice(registering ? 'Đã lưu khai báo.' : 'Đã kết thúc khai báo.')
+      setNotice({ register: 'Đã lưu khai báo.', end: 'Đã kết thúc khai báo.', cancel: 'Đã hủy khai báo.' }[action])
       records.reload()
     } catch (failure) {
       setError(failure)
@@ -131,7 +132,10 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
                 <td data-label="Trạng thái">{registrationStatusLabel(row, current)}
                   {canManage && canEndRegistrationToday(row, current) && <button className="button button--secondary" type="button"
                     disabled={busy} onClick={() => run('end', () => endRegistrationToday(api, row.id))}>
-                    Kết thúc hôm nay</button>}</td>
+                    Kết thúc hôm nay</button>}
+                  {canManage && canCancelRegistration(row, current) && <button className="button button--secondary" type="button"
+                    disabled={busy} onClick={() => run('cancel', () => api.cancel(row.id))}>
+                    Hủy khai báo</button>}</td>
               </tr>
             ))}</tbody>
           </table></div>}

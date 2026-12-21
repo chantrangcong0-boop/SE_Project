@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { authSession } from '../auth/authSession.js'
-import { createDonationApi, isDonationOutcomeUnknown } from './donationApi.js'
+import { campaignWindowNotice, createDonationApi, isDonationOutcomeUnknown } from './donationApi.js'
 
 const campaign = { id: 5, code: 'QUY', name: 'Quỹ', description: null, startsOn: '2026-12-01', endsOn: null,
   status: 'OPEN', donationCount: 0, apartmentCount: 0, totalVndExact: '0' }
@@ -197,4 +197,13 @@ test('HT3.16: từ chối phản hồi đợt đóng góp sai kiểu', async () 
     const api = createDonationApi(async () => [row])
     await assert.rejects(api.campaigns(), { code: 'INVALID_RESPONSE' })
   }
+})
+
+test('QĐ-V2-12: báo khi đợt chưa bắt đầu hoặc đã qua ngày kết thúc', () => {
+  const campaign = { startsOn: '2026-12-10', endsOn: '2026-12-20' }
+  assert.match(campaignWindowNotice(campaign, '2026-12-09'), /chưa bắt đầu/)
+  assert.equal(campaignWindowNotice(campaign, '2026-12-10'), '')
+  assert.equal(campaignWindowNotice(campaign, '2026-12-20'), '')
+  assert.match(campaignWindowNotice(campaign, '2026-12-21'), /qua ngày kết thúc/)
+  assert.equal(campaignWindowNotice({ ...campaign, endsOn: null }, '2030-01-01'), '')
 })

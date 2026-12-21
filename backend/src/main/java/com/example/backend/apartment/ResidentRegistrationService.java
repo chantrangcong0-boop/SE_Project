@@ -143,6 +143,38 @@ public class ResidentRegistrationService {
     public Registration end(long registrationId, JsonNode body, long actorId) {
         validateBody(body, Set.of("endedOn"));
         LocalDate endedOn = ResidentService.readDate(body.get("endedOn"), "endedOn", "Ngày kết thúc");
+        Locked locked = lock(registrationId);
+        LockedRegistration current = locked.registration();
+        if (endedOn.isBefore(current.startsOn())) {
+            throw ApiException.validation("endedOn", "Ngày kết thúc không được trước ngày bắt đầu.");
+        }
+        if (current.endsOn() != null && !endedOn.isBefore(current.endsOn())) {
+            throw new ApiException(HttpStatus.CONFLICT, "REGISTRATION_ALREADY_ENDED",
+                    "Đăng ký đã có ngày kết thúc sớm hơn hoặc bằng ngày này.", "endedOn");
+        }
+        close(locked.resident(), current, endedOn, endedOn, "Kết thúc " + kindLabel(current), actorId);
+        return find(registrationId);
+    }
+
+    /** QĐ-V2-09: hủy khai báo chưa tới ngày bắt đầu, lưu ends_on = starts_on như QĐ-V2-08. */
+    @Transactional
+    public Registration cancel(long registrationId, long actorId) {
+        Locked locked = lock(registrationId);
+        LockedRegistration current = locked.registration();
+        if (current.endsOn() != null && !current.endsOn().isAfter(current.startsOn())) {
+            throw new ApiException(HttpStatus.CONFLICT, "REGISTRATION_ALREADY_ENDED",
+                    "Khai báo này đã được hủy.", null);
+        }
+        LocalDate today = events.today();
+        if (!current.startsOn().isAfter(today)) {
+            throw new ApiException(HttpStatus.CONFLICT, "REGISTRATION_ALREADY_STARTED",
+                    "Khai báo đã bắt đầu nên không hủy được. Hãy kết thúc khai báo.", null);
+        }
+        close(locked.resident(), current, current.startsOn(), today, cancelDetail(current), actorId);
+        return find(registrationId);
+    }
+
+    private Locked lock(long registrationId) {
         Registration initial = jdbc.query(SELECT + " WHERE g.id = ?", ROW, registrationId).stream().findFirst()
                 .orElseThrow(ResidentRegistrationService::registrationNotFound);
         apartments.findOneById(initial.apartmentId()).orElseThrow(ResidentRegistrationService::residentNotFound);
@@ -159,17 +191,29 @@ public class ResidentRegistrationService {
                         rs.getObject("starts_on", LocalDate.class), rs.getObject("ends_on", LocalDate.class)),
                 registrationId).stream().findFirst()
                 .orElseThrow(ResidentRegistrationService::registrationNotFound);
-        if (endedOn.isBefore(current.startsOn())) {
-            throw ApiException.validation("endedOn", "Ngày kết thúc không được trước ngày bắt đầu.");
-        }
-        if (current.endsOn() != null && !endedOn.isBefore(current.endsOn())) {
-            throw new ApiException(HttpStatus.CONFLICT, "REGISTRATION_ALREADY_ENDED",
-                    "Đăng ký đã có ngày kết thúc sớm hơn hoặc bằng ngày này.", "endedOn");
-        }
-        jdbc.update("UPDATE resident_registrations SET ends_on = ? WHERE id = ?", endedOn, registrationId);
-        events.record(resident, "REGISTRATION_ENDED", endedOn,
-                "TEMP_RESIDENCE".equals(current.kind()) ? "Kết thúc tạm trú" : "Kết thúc tạm vắng", actorId);
-        return find(registrationId);
+        return new Locked(resident, current);
+    }
+
+    private void close(Resident resident, LockedRegistration registration, LocalDate endsOn, LocalDate occurredOn,
+            String detail, long actorId) {
+        jdbc.update("UPDATE resident_registrations SET ends_on = ? WHERE id = ?", endsOn, registration.id());
+        events.record(resident, "REGISTRATION_ENDED", occurredOn, detail, actorId);
+    }
+
+    private static String kindLabel(LockedRegistration registration) {
+        return "TEMP_RESIDENCE".equals(registration.kind()) ? "tạm trú" : "tạm vắng";
+    }
+
+    private static String cancelDetail(LockedRegistration registration) {
+        return "Hủy " + kindLabel(registration) + " dự kiến từ " + VN_DATE.format(registration.startsOn());
+    }
+
+    /** Ngày bắt đầu sớm nhất trong các khai báo từng có hiệu lực hoặc còn mở, null nếu không có. */
+    LocalDate earliestStart(long residentId) {
+        return jdbc.queryForObject("""
+                SELECT MIN(starts_on) FROM resident_registrations
+                WHERE resident_id = ? AND (ends_on IS NULL OR ends_on > starts_on)
+                """, LocalDate.class, residentId);
     }
 
     /** QĐ-V2-06: tự kết thúc mọi khai báo đang mở của cư dân khi chuyển đi, trong cùng giao dịch. */
@@ -192,13 +236,8 @@ public class ResidentRegistrationService {
             if (registration.endsOn() != null && !registration.endsOn().isAfter(closedOn)) {
                 continue;
             }
-            jdbc.update("UPDATE resident_registrations SET ends_on = ? WHERE id = ?",
-                    closedOn, registration.id());
-            String kindLabel = "TEMP_RESIDENCE".equals(registration.kind()) ? "tạm trú" : "tạm vắng";
-            String detail = cancelledBeforeStart
-                    ? "Hủy " + kindLabel + " dự kiến từ " + VN_DATE.format(registration.startsOn())
-                    : "Kết thúc " + kindLabel;
-            events.record(resident, "REGISTRATION_ENDED", movedOutOn, detail, actorId);
+            close(resident, registration, closedOn, movedOutOn,
+                    cancelledBeforeStart ? cancelDetail(registration) : "Kết thúc " + kindLabel(registration), actorId);
         }
     }
 
@@ -245,6 +284,8 @@ public class ResidentRegistrationService {
         return new ApiException(HttpStatus.NOT_FOUND, "REGISTRATION_NOT_FOUND",
                 "Không tìm thấy đăng ký tạm trú/tạm vắng.", "registrationId");
     }
+
+    private record Locked(Resident resident, LockedRegistration registration) { }
 
     private record LockedRegistration(long id, long residentId, String kind, LocalDate startsOn, LocalDate endsOn) { }
 

@@ -35,6 +35,13 @@ const list = (value, parse) => {
   return value.map(parse)
 }
 
+// QĐ-V2-12: đợt chỉ nhận đóng góp từ ngày bắt đầu đến hết ngày kết thúc. current là ngày Việt Nam YYYY-MM-DD.
+export function campaignWindowNotice({ startsOn, endsOn }, current) {
+  if (current < startsOn) return 'Đợt đóng góp chưa bắt đầu, chưa thể ghi nhận.'
+  if (endsOn && current > endsOn) return 'Đợt đóng góp đã qua ngày kết thúc, không thể ghi nhận thêm.'
+  return ''
+}
+
 // 409 DUPLICATE_REQUEST: an earlier send with this request id was already saved.
 export const isDonationRecorded = (error) => error?.status === 409 && error?.code === 'DUPLICATE_REQUEST'
 

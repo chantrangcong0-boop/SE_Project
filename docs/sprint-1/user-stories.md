@@ -120,7 +120,7 @@ Là BQL có quyền thêm, tôi muốn thêm cư dân vào căn hộ để bổ 
 
 **Đối chiếu T1** [RES-02 (phần thêm)](business-context.md#res-02). Mã T2 trước khi đồng bộ **US-RES-02**.
 
-BQL thêm được cư dân từ Sprint 3 (HT3.05). **Đạt một phần** khi đối chiếu AC trên v2. API vẫn nhận họ tên chỉ gồm khoảng trắng không ngắt (AC-10.2).
+BQL thêm được cư dân từ Sprint 3 (HT3.05). Lỗi họ tên chỉ gồm khoảng trắng không ngắt (AC-10.2) đã sửa ở E-22: kiểm lại ngày 21/12/2026 tại `345bba8`, API trả 400.
 
 [UC-S1-08](use-cases.md#uc-s1-08) · [AC-10](acceptance-criteria.md#us-10) · [Kết quả Sprint 3 và giới hạn v2](test-results.md#s1-us10-11) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)
 
@@ -132,6 +132,6 @@ Là BQL có quyền sửa, tôi muốn cập nhật thông tin cư dân để s�
 
 **Đối chiếu T1** [RES-02 (phần sửa)](business-context.md#res-02). Mã T2 trước khi đồng bộ **US-RES-03**.
 
-BQL sửa được hồ sơ từ Sprint 3 (HT3.05). **Không đạt** theo rà soát v2 đợt 2. Còn lỗi họ tên chỉ gồm khoảng trắng không ngắt (AC-11.2) và rủi ro ghi đè khi hai phiên cùng sửa.
+BQL sửa được hồ sơ từ Sprint 3 (HT3.05). Hai lỗi của rà soát v2 đợt 2 đã sửa ở E-22 và E-06. Kiểm lại ngày 21/12/2026 tại `345bba8`: họ tên chỉ gồm khoảng trắng không ngắt trả 400 (AC-11.2); phiên cũ lưu sau nhận 409 `STALE_DATA`, không ghi đè.
 
 [UC-S1-08](use-cases.md#uc-s1-08) · [AC-11](acceptance-criteria.md#us-11) · [Kết quả Sprint 3 và giới hạn v2](test-results.md#s1-us10-11) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-03](question-log.md#q-03) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)

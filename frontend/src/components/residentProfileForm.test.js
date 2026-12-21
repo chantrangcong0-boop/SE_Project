@@ -188,3 +188,23 @@ test('F-01: từ chối CCCD 13 số, chấp nhận 12 số có khoảng trắng
   assert.equal(validateResidentIdNumber(''), '')
   assert.equal(validateResidentIdNumber('   '), '')
 })
+
+test('QĐ-V2-10: form sửa mở với ngày chuyển đến đang lưu và chỉ gửi khi đổi', () => {
+  const resident = { ...baseResident, movedInOn: '2026-12-21' }
+  const form = residentFormValues(resident)
+  assert.equal(form.movedInOn, '2026-12-21')
+  assert.deepEqual(residentEditPatch(form, resident), {})
+  assert.deepEqual(residentEditPatch({ ...form, movedInOn: '2020-05-01' }, resident), { movedInOn: '2020-05-01' })
+  assert.deepEqual(residentEditPatch(residentFormValues({ ...resident, movedInOn: null }),
+    { ...resident, movedInOn: null }), {})
+})
+
+test('QĐ-V2-10: kiểm ngày chuyển đến khi sửa', () => {
+  const resident = { ...baseResident, movedInOn: '2026-12-01' }
+  const check = (movedInOn) => validateResidentDates({ ...residentFormValues(resident), movedInOn }, 'edit', resident, '2026-12-21')
+  assert.equal(check('2026-12-22'), 'Ngày chuyển đến không được sau hôm nay.')
+  assert.equal(check(''), 'Vui lòng chọn ngày chuyển đến.')
+  assert.equal(check('2020-05-01'), '')
+  assert.equal(validateResidentDates(residentFormValues({ ...resident, movedInOn: null }), 'edit',
+    { ...resident, movedInOn: null }, '2026-12-21'), '')
+})

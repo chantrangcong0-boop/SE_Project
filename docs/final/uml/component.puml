@@ -1,41 +1,51 @@
 @startuml
-' HT.04 · Baseline 1c86dc742b59d8e68eb8170fad620cb0d744a0bb
-' Nguồn đối chiếu theo từng phần: ../demo-runbook.md
-title An Cư Sprint 1–2 · UML Component Diagram
+' An Cư 2.0 · Bản ký pháp UML của component.mmd
+' Nguồn: frontend/src/App.jsx, frontend/src/api/, backend/src/main/java/com/example/backend/, database/
+title An Cư 2.0 · UML Component Diagram
 
-allowmixing
-hide circle
-hide members
 skinparam componentStyle uml2
 skinparam shadowing false
 skinparam defaultFontName Segoe UI
 skinparam defaultTextAlignment center
 skinparam nodesep 24
-skinparam ranksep 28
+skinparam ranksep 36
 
-component "Giao diện An Cư\nReact SPA" as Web
-class "REST API\n/api/v1" as Api <<interface>>
+actor "Ban quản lý" as BQL
+actor "Kế toán" as KT
 
-component "Backend An Cư · Spring Boot" as Server {
-    component "Xác thực và phân quyền\nauth · security" as Auth
-    component "Căn hộ và cư dân\napartment" as Apartment
-    component "Phí, kỳ thu và khoản phải thu\nbilling" as Billing
-    Auth -[hidden]right- Apartment
-    Apartment -[hidden]right- Billing
+component "Giao diện An Cư · React" as Web {
+    component "pages, components\n11 trang theo vai trò" as Pages
+    component "api\nGọi REST, kiểm phản hồi" as Client
+    component "authSession\nGiữ phiên, gắn token" as Session
+    Pages ..> Client
+    Client ..> Session
 }
 
-class "SQL" as Sql <<interface>>
-component "MySQL" as MySql
+interface "REST API\n/api/v1" as Api
 
-Web ..> Api : «use»\nHTTP / JSON
-Server .up.|> Api
-Auth ..> Sql : «use»\nSpring Data\nJPA
-Apartment ..> Sql : «use»\nSpring Data\nJPA
-Billing ..> Sql : «use»\nJdbcTemplate
-MySql .up.|> Sql
+component "Backend An Cư · Spring Boot" as Server {
+    component "security\nKiểm token và vai trò" as Security
+    component "auth\nĐăng nhập, mật khẩu, tài khoản" as Auth
+    component "apartment\nCăn hộ, cư dân, tạm trú, tạm vắng, xe" as Apartment
+    component "billing\nPhí, kỳ thu, chỉ số, phát hành,\nthu tiền, công nợ, báo cáo" as Billing
+    component "donation\nĐợt và khoản đóng góp" as Donation
+    component "statistics\nSố liệu tổng hợp" as Statistics
+    Security ..> Auth
+    Security ..> Apartment
+    Security ..> Billing
+    Security ..> Donation
+    Security ..> Statistics
+}
 
-note bottom of Auth
-  Phiên Bearer do TokenStore giữ
-  trong bộ nhớ của backend.
-end note
+database "MySQL 8.4\n18 bảng" as MySql
+
+BQL --> Pages
+KT --> Pages
+Session ..> Api : HTTPS, JSON, Bearer
+Api - Security
+Auth ..> MySql : JPA, JDBC
+Apartment ..> MySql : JPA, JDBC
+Billing ..> MySql : JDBC
+Donation ..> MySql : JDBC
+Statistics ..> MySql : JDBC
 @enduml

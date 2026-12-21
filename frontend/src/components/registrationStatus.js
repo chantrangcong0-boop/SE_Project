@@ -34,6 +34,11 @@ export function canEndRegistrationToday(row, current) {
   return isRegistrationOpen(row, current) && row.startsOn <= current
 }
 
+// QĐ-V2-09: khai báo chưa tới ngày bắt đầu thì hủy, không kết thúc.
+export function canCancelRegistration(row, current) {
+  return isRegistrationOpen(row, current) && row.startsOn > current
+}
+
 // E-21 (CX-7-02): lấy ngày Việt Nam tại đúng thời điểm bấm nút, không dùng ngày cũ lúc mở trang.
 export function endRegistrationToday(api, registrationId, getToday = todayInVietnam) {
   return api.end(registrationId, getToday())

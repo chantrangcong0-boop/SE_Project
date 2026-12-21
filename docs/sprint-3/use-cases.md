@@ -2,6 +2,8 @@
 
 Người soạn: **Nguyễn Đức Huy** · **09/12/2026** · Nguồn repo: `4fde39d255ebb8559d3ca53ba94d984cb6b53f20` · Hiển duyệt phạm vi, Chấn/Dương rà chữ dùng chung.
 
+**Cập nhật 21/12/2026:** các use case dưới đây đã được triển khai; phạm vi hiện hành ở [sơ đồ use case bản 2.0](../final/uml/README.md). Đoạn sau giữ nguyên theo ngày soạn.
+
 **Dự thảo/Pending phê duyệt demo.** Đặc tả ba use case theo [hướng dẫn 3.1.1.b](business-rules.md#src-guide). Các bước hệ thống là hành vi mong đợi sau triển khai, chưa phải bằng chứng đã có API/UI. [Quy tắc](business-rules.md) · [User Stories/AC đề xuất](user-stories.md) · [Question Log](question-log.md)
 
 | Use Case | Tác nhân | Story | Quyền / quy tắc |

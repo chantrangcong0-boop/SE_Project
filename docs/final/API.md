@@ -1,6 +1,6 @@
 # Mục lục API · An Cư
 
-53 endpoint nghiệp vụ dưới `/api/v1`, đối chiếu với controller và [SecurityConfig](../../backend/src/main/java/com/example/backend/security/SecurityConfig.java) tại `b7e809b` (21/12/2026). Trang này cho biết có API nào và ai được gọi. Trường dữ liệu và mã lỗi đầy đủ nằm ở hợp đồng được dẫn trong từng nhóm.
+54 endpoint nghiệp vụ dưới `/api/v1`, đối chiếu với controller và [SecurityConfig](../../backend/src/main/java/com/example/backend/security/SecurityConfig.java) tại `aa75a8f` cộng các bản sửa R-01 đến R-08 (21/12/2026). Trang này cho biết có API nào và ai được gọi. Trường dữ liệu và mã lỗi đầy đủ nằm ở hợp đồng được dẫn trong từng nhóm.
 
 ## Quy ước chung
 
@@ -22,7 +22,7 @@ Hợp đồng: [phiên đăng nhập](../sprint-1/apartment-api.md#s1-api-auth) 
 
 | API | Quyền | Việc |
 | --- | --- | --- |
-| `POST /auth/login` | K | Đăng nhập. Quá 30 lần/phút từ một máy khách trả `429`. |
+| `POST /auth/login` | K | Đăng nhập. Quá 30 lần/phút cho một tài khoản tại một địa chỉ mạng, hoặc quá 120 lần/phút từ một địa chỉ, trả `429`. |
 | `POST /auth/logout` | B, T | Đăng xuất, thu hồi token. |
 | `POST /auth/password` | B, T | Tự đổi mật khẩu, thu hồi mọi phiên của mình. |
 | `GET /users` | B | Danh sách tài khoản. |
@@ -55,7 +55,8 @@ Hợp đồng: [cư dân](../sprint-3/resident-api.md) · [nhân khẩu và khai
 | `GET /apartments/{apartmentId}/resident-events` | B, T | Lịch sử biến động nhân khẩu. |
 | `GET /apartments/{apartmentId}/registrations` | B, T | Khai báo tạm trú, tạm vắng. |
 | `POST /residents/{residentId}/registrations` | B | Thêm khai báo. |
-| `POST /registrations/{registrationId}/end` | B | Kết thúc khai báo. |
+| `POST /registrations/{registrationId}/end` | B | Kết thúc khai báo đã bắt đầu. |
+| `POST /registrations/{registrationId}/cancel` | B | Hủy khai báo chưa tới ngày bắt đầu. |
 
 ### Phương tiện
 
@@ -81,7 +82,7 @@ Hợp đồng: [cấu hình phí và kỳ thu](../sprint-2/receivables-api.md#ap
 | `PATCH /billing/fees/{feeId}/rates/{rateId}` | B | Sửa đơn giá chưa dùng. **V** theo loại phí |
 | `GET /billing/periods` | B, T | Danh sách kỳ thu. |
 | `GET /billing/periods/{periodId}` | B, T | Chi tiết kỳ và phạm vi. |
-| `POST /billing/periods` | B | Tạo kỳ thu. |
+| `POST /billing/periods` | B | Tạo kỳ thu, trong vòng 12 tháng tới. |
 | `PATCH /billing/periods/{periodId}/scope` | B | Sửa phạm vi kỳ. **V** |
 | `POST /billing/periods/{periodId}/close` | B | Đóng kỳ. |
 | `GET /billing/periods/{periodId}/fees/{feeTypeId}/readings` | B, T | Chỉ số điện, nước đã nhập. |
@@ -115,7 +116,7 @@ Hợp đồng: [báo cáo](../sprint-3/report-api.md) · [quỹ](../sprint-3/blu
 | `POST /donations/campaigns` | B | Mở đợt. |
 | `POST /donations/campaigns/{campaignId}/close` | B | Kết thúc đợt. |
 | `GET /donations/campaigns/{campaignId}/donations` | B, T | Các khoản đóng góp của đợt. |
-| `POST /donations/campaigns/{campaignId}/donations` | T | Ghi nhận khoản đóng góp. |
+| `POST /donations/campaigns/{campaignId}/donations` | T | Ghi nhận khoản đóng góp trong thời gian của đợt. |
 | `GET /statistics/overview` | B, T | Số liệu tổng hợp cho trang Thống kê. |
 
 Hai endpoint `/api/test/apartments` chỉ bật ở profile `test` và không tính vào số trên. [PermissionMatrixTest](../../backend/src/test/java/com/example/backend/security/PermissionMatrixTest.java) kiểm quyền bằng khách, BQL và Kế toán.
