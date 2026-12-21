@@ -73,7 +73,7 @@ URL hoặc đăng nhập lỗi: ghi lỗi cụ thể, thời gian và SHA, chuy�
 
 ## Dữ liệu sạch cho người chấm
 
-Giao dịch thu không hủy được trên ứng dụng. Muốn chạy bước 3–5, dùng DB thử trên một container MySQL mới và trống:
+Lần thu hủy vẫn còn trong lịch sử. Muốn chạy bước 3–5, dùng DB thử trên một container MySQL mới và trống:
 
 ```bash
 bash scripts/provision-docker-demo.sh IMAGE MYSQL_CONTAINER payments

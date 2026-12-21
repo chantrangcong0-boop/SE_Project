@@ -91,7 +91,7 @@ vẫn được xử lý như trước.
 
 ## Phối hợp SecurityConfig và DB
 
-Chấn là người rà/gộp `SecurityConfig`. PR HT3.06 đề xuất **chỉ matcher cho các route tài khoản của Huy**:
+Chấn là người rà/gộp `SecurityConfig`. PR HT3.06 thêm **matcher cho các route tài khoản của Huy**:
 
 ```java
 .requestMatchers(HttpMethod.GET, "/api/v1/users").hasRole("BQL")
@@ -103,12 +103,12 @@ Giữ `.anyRequest().denyAll()`; không mở wildcard cho API không tồn tại
 
 **Công Minh giữ migration và script dựng DB.** Tài khoản ứng dụng cần `SELECT, INSERT, UPDATE` trên `app_users`; không cần DELETE hoặc quyền quản trị. `SELECT ... FOR UPDATE` phục vụ đổi active/password cũng cần quyền ghi phù hợp. `roles` phải có `BQL/ACCOUNTANT` và ứng dụng chỉ cần đọc. Schema 01/07 đã có ID tự tăng, `active`, `session_changed_at`, không cần thêm cột cho tài khoản.
 
-Tại mốc `5eb9010` và bản PR #35 đã đối chiếu, các script chưa cấp INSERT/UPDATE cho `app_users`. Đây là đầu nối cần Công Minh gộp trước khi chạy chức năng trên môi trường nhóm/online. Kiểm thử trên DB tạm có thể cấp đúng quyền này riêng cho lần thử; không được chạy backend bằng root để che thiếu grant.
+Script dựng demo cấp quyền `INSERT, UPDATE` trên `app_users` cho tài khoản ứng dụng. Backend không chạy bằng root.
 
 ## Kiểm và bàn giao
 
 - [UserAdminApiTest](../../backend/src/test/java/com/example/backend/auth/UserAdminApiTest.java): HTTP/JSON, hai vai trò tạo được, trùng tên, tự khóa, khóa nhiều phiên, mở lại, đặt lại mật khẩu và chống lộ thông tin.
 - [PermissionMatrixTest](../../backend/src/test/java/com/example/backend/security/PermissionMatrixTest.java): dùng filter chain thật, kiểm 401/403/route hợp lệ và dữ liệu sau từ chối.
 - [Client test](../../frontend/src/api/accountApi.test.js): payload/route, dữ liệu trả về, lỗi, abort đọc và giới hạn mật khẩu UTF-8.
-- [Bảng ca quyền](payment-permission-cases.md#ht3-06): trạng thái từng nhóm phụ thuộc; không coi ca `@Disabled` là PASS.
-- Maven/H2 không chứng minh grant/collation MySQL hoặc UI. Kết quả thực thi, HTTP/MySQL và browser được báo riêng trong bàn giao HT3.06, với mốc nguồn và giới hạn rõ ràng.
+- [Bảng ca quyền](payment-permission-cases.md#ht3-06): kết quả mong đợi của từng route theo vai trò.
+- Kết quả HTTP, MySQL và trình duyệt ở [biên bản HT3.06](../lich-su/sprint-3/quan-ly-tai-khoan-ht3-06.md).

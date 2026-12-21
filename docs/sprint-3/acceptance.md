@@ -5,8 +5,7 @@
 - Người rà: Nguyễn Đức Huy
 - Ngày: 09/12/2026
 - Baseline: 4fde39d255ebb8559d3ca53ba94d984cb6b53f20
-- Trạng thái khi soạn: Dự thảo, chờ review và phê duyệt phạm vi demo.
-- Cập nhật 21/12/2026: phạm vi đã chốt theo [Decision Log](decision-log.md); kết quả kiểm ở [test-results](test-results.md).
+- Trạng thái: phạm vi đã chốt theo [Decision Log](decision-log.md); kết quả kiểm ở [test-results](test-results.md).
 
 ## 1. Nguồn đối chiếu
 
@@ -15,7 +14,7 @@
 - [PR #21 - API đọc công nợ và biên nhận](https://github.com/chantrangcong0-boop/SE_Project/pull/21), commit 023a396.
 - [HT.01 - Chính sách Sprint 2](../lich-su/closeout-sprint-1-2/quy-tac-sprint-2-ht-01.md)
 
-Giữ nguyên mã US, UC, BR và AC đề xuất trong PR #18
+Giữ nguyên mã US, UC, BR và AC trong PR #18
 để thống nhất truy vết giữa nghiệp vụ, giao diện và kiểm thử.
 
 ## 2. Quy tắc số dư và trạng thái
@@ -69,10 +68,10 @@ Use Case: UC-S3-01.
 | --- | --- | --- | --- |
 | AC-S3-01.1 | Thiếu/hết/thu hồi phiên hoặc BQL gọi API ghi thu | 401 nếu phiên không hợp lệ; 403 nếu BQL ghi. Không thay đổi dữ liệu. | BR-S3-01 |
 | AC-S3-01.2 | Kế toán thu 300000 rồi 190000 cho A101 bằng hai mã yêu cầu khác nhau | Mỗi lần trả 201. Số dư và trạng thái đúng bảng A101. Có đúng hai giao dịch và hai biên nhận. Snapshot giữ nguyên. | BR-S3-02, 03, 04, 05 |
-| AC-S3-01.3 | Nhập tiền thiếu, rỗng, 0, âm, lẻ VNĐ hoặc sai định dạng | Form chặn dữ liệu sai; API trả 400 theo contract dự thảo. Không tự làm tròn hoặc ghi tiền. | BR-S3-03 |
+| AC-S3-01.3 | Nhập tiền thiếu, rỗng, 0, âm, lẻ VNĐ hoặc sai định dạng | Form chặn dữ liệu sai; API trả 400 theo hợp đồng API. Không tự làm tròn hoặc ghi tiền. | BR-S3-03 |
 | AC-S3-01.4 | Thu 200000 khi còn nợ 190000 hoặc thu thêm khi đã hết nợ | API trả 409. Không tự giảm số tiền thu, không tạo giao dịch mới. | BR-S3-03, 04 |
 | AC-S3-01.5 | Gửi lại clientRequestId đã ghi thành công cho cùng receivableId, kể cả khi đổi số tiền | Trả 409. Không ghi lần thứ hai hoặc sửa giao dịch cũ. Retry cùng lần thu giữ mã yêu cầu cũ. | BR-S3-04 |
-| AC-S3-01.6 | Kế toán gửi payload hợp lệ nhưng receivableId không tồn tại | Trả 404 theo contract dự thảo. Không tạo khoản hoặc giao dịch mồ côi. | BR-S3-02 |
+| AC-S3-01.6 | Kế toán gửi payload hợp lệ nhưng receivableId không tồn tại | Trả 404 theo hợp đồng API. Không tạo khoản hoặc giao dịch mồ côi. | BR-S3-02 |
 | AC-S3-01.7 | Hai yêu cầu đồng thời thu 300000 với hai mã khác nhau khi A101 chưa thu | Một 201, một 409. Đã thu 300000, còn nợ 190000, đúng một giao dịch và biên nhận. | BR-S3-04 |
 
 Nếu có lỗi trong quá trình ghi, rollback toàn bộ lần thu.
@@ -136,19 +135,17 @@ và hợp đồng API đọc tại PR #21.
 - Sau ghi thu thành công, tải lại số dư và lịch sử.
 - Không hiển thị lỗi tải như lịch sử rỗng hoặc đã thanh toán đủ.
 
-## 7. Các điểm còn chờ xác nhận
+## 7. Các điểm đã chốt
 
-- Q-S2-06: quyền nghiệp vụ chính thức.
-- Q-S2-07: định danh nghiệp vụ theo hộ/căn.
-- Q-S2-04: ghi thu đối với khoản thuộc kỳ đã đóng.
-- Q-S3-01: hủy, sửa hoặc hoàn thu.
-- Q-S3-02: contract ghi và mã lỗi chi tiết.
-- Q-S3-03: contract đọc, biên nhận và biểu diễn trường dữ liệu.
+| Mã | Nội dung | Kết luận |
+| --- | --- | --- |
+| Q-S2-06 | Quyền nghiệp vụ | [Kế toán ghi và hủy lần thu, cả hai vai trò xem](decision-log.md#q-s2-06) |
+| Q-S2-07 | Định danh nghiệp vụ | [Theo căn hộ, kỳ và phí](decision-log.md#q-s2-07) |
+| Q-S2-04 | Khoản thuộc kỳ đã đóng | [Vẫn ghi và hủy lần thu được](decision-log.md#q-s2-04) |
+| Q-S3-01 | Ghi nhầm lần thu | [Hủy kèm lý do, giữ bản ghi gốc](decision-log.md#q-s3-01) |
+| Q-S3-02, Q-S3-03 | Hợp đồng ghi, đọc và biên nhận | [API ghi](payment-api.md), [API đọc](payment-read-api.md) |
 
-Chưa mở rộng sang hủy/sửa/hoàn thu khi chưa được duyệt.
-
-Các AC và HTTP trên là tiêu chí mong đợi, không phải
-kết quả kiểm thử thực tế. Chưa chạy API/UI trong bước soạn này.
+Kết quả chạy các tiêu chí này ở [test-results](test-results.md).
 
 ## 8. Quản lý cư dân và chủ hộ · HT3.05
 
@@ -164,4 +161,4 @@ Nguồn: US-S3-09, BR-S3-10 và Decision Log
 Chi tiết API: [resident-api.md](resident-api.md).
 
 Các tiêu chí trên đã được chốt trong HT3.01.
-Kết quả kiểm thử HT3.05: chưa chạy.
+Kết quả kiểm thử HT3.05: đạt trên CI, xem [test-results](test-results.md#ht308-other).

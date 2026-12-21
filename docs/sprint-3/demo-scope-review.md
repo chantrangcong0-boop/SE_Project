@@ -10,4 +10,4 @@
 | Gửi lại | Mã yêu cầu đã ghi trả 409 và giữ nguyên giao dịch. Mỗi lần thu hợp lệ có một mã biên nhận. |
 | Biên nhận | Số ghi trên biên nhận giữ theo thời điểm giao dịch. Biên nhận đầu vẫn thể hiện còn 190.000 đồng sau khi thu đủ. |
 
-Quyền nghiệp vụ chính thức, khóa theo hộ/căn, chính sách kỳ đã đóng và hủy/sửa/hoàn thu tiếp tục theo [Question Log](question-log.md). Nội dung này không thay thế quyết định của người có thẩm quyền về dữ liệu thật.
+Quyền nghiệp vụ, khóa theo căn, kỳ đã đóng và hủy lần thu đã chốt ở [Decision Log](decision-log.md).

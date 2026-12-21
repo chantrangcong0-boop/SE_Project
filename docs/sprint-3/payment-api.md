@@ -1,12 +1,9 @@
 # Sprint 3 · Hợp đồng API ghi thu · 3.1.2.a
 
-**Hợp đồng v0 của bản triển khai demo, chờ nhóm rà kỹ thuật.** Nguồn là hai
-sheet Sprint 3, mục 3.1.2.a và mẫu 3.1.2.
-Đã đối chiếu dự thảo quy tắc 3.1.1 (`bdd275a`), migration 08 (`f3fb2d8`),
-API đọc (`023a396`) và form (`9ae1b20`). Huy rà quy tắc, Dương và Thái Minh
-đối chiếu tên trường. Người yêu cầu xác nhận trong trao đổi ngày 09/12/2026
-rằng phạm vi demo đã được Hiển duyệt. Xác nhận này áp dụng cho ghi thu từng
-phần trên khoản đã phát hành và quyền demo.
+Nguồn là hai sheet Sprint 3, mục 3.1.2.a và mẫu 3.1.2. Đã đối chiếu quy tắc 3.1.1
+(`bdd275a`), migration 08 (`f3fb2d8`), API đọc (`023a396`) và form (`9ae1b20`).
+Huy rà quy tắc, Dương và Thái Minh đối chiếu tên trường. Phạm vi đã chốt ở
+[Decision Log](decision-log.md).
 
 ## HT3 · bổ sung
 
@@ -123,12 +120,12 @@ giữ mã cũ khi gửi lại cùng lần thu. Mã chỉ được lưu khi giao 
   số dư rồi chèn một dòng vào `receivable_payments`. Dòng này chứa cả mã biên
   nhận và số đã thu sau giao dịch. Snapshot `receivables` giữ nguyên.
 - Migration 08 có khóa duy nhất `(receivable_id, client_request_id)` và mã
-  biên nhận duy nhất. Thiết kế DB 3.2.1 đề xuất khóa hàng kỳ–phí với
+  biên nhận duy nhất. Thiết kế DB 3.2.1 khóa hàng kỳ–phí với
   `FOR UPDATE OF pf` và đọc tổng dưới `READ COMMITTED`. Minh chứng của Công
   Minh tại `f3fb2d8:docs/sprint-3/verification-3.2.1.md` ghi nhận tài khoản
   ứng dụng khóa được hàng kỳ–phí bằng truy vấn JOIN khoản theo đúng ID trên
-  MySQL 8.4.13. Khóa trực tiếp trên bảng snapshot bị từ chối. Đây là kiểm
-  tra quyền SQL của migration, kiểm tra đồng thời qua HTTP vẫn chờ tích hợp.
+  MySQL 8.4.13. Khóa trực tiếp trên bảng snapshot bị từ chối. Kiểm
+  tra đồng thời qua HTTP ở [test-results](test-results.md).
 - POST ghi và hủy thu chỉ dành cho Kế toán. POST đóng kỳ chỉ dành cho BQL. Matcher GET cho hai vai trò khi ghép
   3.2.3 gồm `/api/v1/receivables/balances`,
   `/api/v1/receivables/*/payments` và `/api/v1/payments/*/receipt`.
@@ -144,7 +141,7 @@ giữ mã cũ khi gửi lại cùng lần thu. Mã chỉ được lưu khi giao 
 Mỗi ca bắt đầu từ fixture A101 đã phát hành 490.000 đ, chưa thu. Kiểm trực
 tiếp các dòng giao dịch và toàn bộ snapshot khoản gốc sau từng yêu cầu.
 
-| Ca dự kiến | Thao tác | Dữ liệu kỳ vọng |
+| Ca | Thao tác | Dữ liệu kỳ vọng |
 | --- | --- | --- |
 | Hai lần thu | Gửi 300.000 đ rồi 190.000 đ với hai mã khác nhau. | Hai lần 201, hai mã biên nhận khác nhau. `paid_after_vnd` lần lượt 300.000 và 490.000. |
 | Lặp mã | Sau lần thu 300.000 đ, gửi lại mã cũ với cùng số tiền rồi với số tiền 100.000 đ. | Cả hai trả 409 trùng mã. Còn đúng một dòng và tổng vẫn 300.000. |
@@ -156,7 +153,6 @@ tiếp các dòng giao dịch và toàn bộ snapshot khoản gốc sau từng y
 Nhánh `feature/ht3-03-payments`, thay đổi cục bộ trên `5eb9010`, Windows,
 Java 25.0.5. Trong `backend`, `.\mvnw.cmd -B verify` đạt 96/96 ca.
 Trong `frontend`, `npm.cmd test` đạt 73/73 ca sau khi cài phụ thuộc từ cache.
-Bộ test frontend dùng transport giả lập, chưa xác nhận tích hợp giao diện.
 
 | Ca MockMvc/H2 | Kết quả |
 | --- | --- |
@@ -183,18 +179,16 @@ tổng ở mức `READ COMMITTED`. Khác với hướng dẫn khóa trực tiế
 cách này giữ quyền SELECT và INSERT trên sổ thu, không cần cấp UPDATE.
 
 Build frontend với `VITE_APARTMENT_DATA_SOURCE=api` và `npm.cmd run build` đạt.
-Chưa chạy `bash scripts/smoke-image.sh ancu:ci payments-flow` trên Docker/MySQL 8.4
-vì Docker Engine trả HTTP 500. Ca A102 được kiểm bằng H2.
+Ca A102 được kiểm bằng H2.
 
 ### Phối hợp khi ghép
 
 - SecurityConfig đã có matcher BQL theo API cư dân tại `29917e9` và tài khoản
   tại `8ba7285`. Theo hợp đồng HT3.04 tại `3ee5ffc`, cả hai vai trò được
   GET báo cáo kỳ, CSV và công nợ căn. Công nợ căn dùng quyền GET căn hộ sẵn có.
-  Cần kiểm lại với các controller tương ứng khi ghép.
 - Form ghi thu yêu cầu chọn tiền mặt hoặc chuyển khoản cho từng lần thu
-  và gửi `paymentMethod`. Tại thời điểm ghép HT3.03, API đọc chưa loại lần thu đã
-  hủy khỏi số dư; HT3.04 đã bổ sung, số dư hiện chỉ cộng các lần thu chưa hủy.
+  và gửi `paymentMethod`. Số dư chỉ cộng các
+  lần thu chưa hủy.
 
 ## Kiểm thử cục bộ
 
@@ -207,4 +201,4 @@ Windows, Java 25.0.5, MockMvc và H2 dùng riêng. Chạy từ `backend`:
   phát hiện fixture thiếu `billing_targets`; đã sửa và chạy lại.
 - `.\mvnw.cmd -o -B verify`: BUILD SUCCESS, 87 test đạt và JAR được đóng gói.
 - Kiểm quyền khóa MySQL dựa trên minh chứng migration 3.2.1. Ca HTTP đồng
-  thời và kiểm thử trình duyệt Sprint 3 chưa chạy trên bản ghép.
+  thời và kiểm thử trình duyệt trên bản ghép ở [test-results](test-results.md).

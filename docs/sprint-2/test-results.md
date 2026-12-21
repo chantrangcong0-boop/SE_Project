@@ -27,16 +27,16 @@ TC-S2-03–10 có các ca trong [ReceivableApiTest](../../backend/src/test/java/
 
 ## Kiểm tra theo vai trò
 
-| Hành động | BQL mong đợi / thực tế | Kế toán mong đợi / thực tế | Minh chứng hoặc vướng mắc |
+| Hành động | BQL mong đợi / thực tế | Kế toán mong đợi / thực tế | Minh chứng |
 | --- | --- | --- | --- |
 | Đọc khoản phải thu theo kỳ | Cho phép / HTTP 200 | Cho phép / HTTP 200 | [TC-S2-03](#tc-s2-03) |
 | Xem trước và phát hành | Cho phép trong demo / HTTP 200, 201 trong các lần thử | Cho phép trong demo / HTTP 200, 201 trong các lần thử | [TC-S2-05](#tc-s2-05) · [TC-S2-06](#tc-s2-06) |
 | Ghi danh mục và đơn giá | Cho phép / UI lưu và đọc lại, API 201/200 | Từ chối / UI không hiện nút ghi, API 403 | [TC-S2-11/12/14](integration.md#kết-quả). Dữ liệu cấu hình giữ nguyên khi Kế toán gọi ghi. |
 | Tạo kỳ | Cho phép / UI tạo và đọc lại, API 201 | Từ chối / UI không hiện nút tạo, API 403 | [TC-S2-13/14](integration.md#kết-quả). |
 | Sửa phạm vi kỳ mở trước lần phát hành đầu tiên | Cho phép trong demo / API 200 | Từ chối / API 403 | [TC-S2-18](#tc-s2-18). |
-| Phê duyệt, đóng hoặc mở lại kỳ, hủy và phát hành lại | Pending / Blocked | Pending / Blocked | Chờ [Q-S2-04](question-log.md#q-s2-04) và [Q-S2-06](question-log.md#q-s2-06). |
+| Đóng kỳ (làm ở Sprint 3) | Cho phép / API 200 | Từ chối / API 403 | [Kết quả Sprint 3](../sprint-3/test-results.md#ht308-other) · [Q-S2-04](question-log.md#q-s2-04) |
 
-Các quyền ngoài phạm vi demo được ghi trong Question Log. [Bảng truy vết](traceability.md)
+[Bảng truy vết](traceability.md)
 
 ## Dữ liệu MySQL kiểm tra trực tiếp
 

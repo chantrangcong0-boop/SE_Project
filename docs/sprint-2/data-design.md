@@ -47,7 +47,7 @@ Mọi trường trong bảng từ điển bắt buộc, trừ dòng ghi tùy ch�
 | `billing_periods.id` | `BIGINT` tự tăng, PK |
 | `billing_periods.period_code` | `CHAR(7)` duy nhất. Contract tạo kỳ kiểm `YYYY-MM`. |
 | `billing_periods.starts_on` · `ends_before` | Hai `DATE`, đầu khoảng bao gồm và cuối khoảng loại trừ, bắt đầu nhỏ hơn kết thúc |
-| `billing_periods.status` | `VARCHAR(10)`, `OPEN` hoặc `CLOSED`. Quyền chuyển trạng thái còn Pending. |
+| `billing_periods.status` | `VARCHAR(10)`, `OPEN` hoặc `CLOSED`. Chỉ BQL được đóng kỳ, không mở lại. |
 | `billing_period_fees.billing_period_id` · `fee_type_id` | Hai `BIGINT`, PK kép và FK đến kỳ/loại phí, khóa dùng để tuần tự hóa lần phát hành cùng cặp |
 | `billing_targets.billing_period_id` · `fee_type_id` · `apartment_id` | Ba `BIGINT`, PK kép ba cột. Hai cột đầu FK đến cặp kỳ–phí và cột cuối FK đến căn hộ. |
 

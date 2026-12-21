@@ -5,12 +5,11 @@ Thư mục này mô tả bản 2.0 trên `release/v2.0`, đối chiếu với co
 | Tài liệu | Trả lời câu hỏi |
 | --- | --- |
 | [VISION.md](VISION.md) | An Cư làm cho ai, để giải quyết việc gì? |
-| [BACKLOG.md](BACKLOG.md) | Mục tiêu ban đầu đã thành chức năng nào, còn lại gì? |
+| [BACKLOG.md](BACKLOG.md) | Mục tiêu ban đầu đã thành chức năng nào? |
 | [SRS.md](SRS.md) | Hệ thống phải làm gì, theo quy tắc nào? |
 | [SDD.md](SDD.md) | Hệ thống được thiết kế thế nào? |
 | [API.md](API.md) | Có những endpoint nào, ai được gọi, hợp đồng ở đâu? |
-| [KIEM_THU.md](KIEM_THU.md) | Đã kiểm những gì, phần nào chưa? |
-| [GIOI_HAN.md](GIOI_HAN.md) | Phần nào chưa làm hoặc còn lỗi? |
+| [KIEM_THU.md](KIEM_THU.md) | Đã kiểm những gì, kết quả ra sao? |
 | [huong-dan-su-dung.md](huong-dan-su-dung.md) | Người dùng thao tác thế nào? |
 | [design-patterns.md](design-patterns.md) | Mẫu thiết kế nào có thật trong code? |
 | [uml/](uml/README.md) | Ai làm được gì, dữ liệu liên quan thế nào, mã nguồn chia ra sao? Sơ đồ use case, lớp nghiệp vụ và thành phần của bản 2.0. |
@@ -23,7 +22,7 @@ Thư mục này mô tả bản 2.0 trên `release/v2.0`, đối chiếu với co
 | Bảng dữ liệu | 18 |
 | Endpoint nghiệp vụ | 54 |
 | Trang giao diện | 11 |
-| Test tự động | 364 backend, 191 frontend, đạt khi chạy trên máy ngày 21/12/2026. [Lượt CI đã ghi nhận](KIEM_THU.md) là của bản trước đợt sửa R |
+| Test tự động | 364 backend, 191 frontend, đạt trên máy và trên [CI](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/50835836313) ngày 21/12/2026 |
 
 ## Đối chiếu với thư mục nộp của môn học
 

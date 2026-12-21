@@ -5,7 +5,7 @@
 - Người rà: Nguyễn Đức Huy
 - Ngày: 09/12/2026
 - Baseline: 4fde39d255ebb8559d3ca53ba94d984cb6b53f20
-- Trạng thái: Dự thảo, chờ xác nhận contract cuối.
+- Trạng thái: đã chốt theo [Q-S3-03](decision-log.md#q-s3-03).
 - Cập nhật 19/12/2026 (A-11): bổ sung phương thức thu và hủy lần thu theo code tại `cf37e28`
   và [Q-S3-03](decision-log.md#q-s3-03).
 
@@ -18,10 +18,7 @@
 - Tracker Sprint 3, mục 3.2.2 và 3.2.3.
 
 Tên trường và JSON mẫu bên dưới sử dụng theo
-hợp đồng API đọc v0 của Thái Minh.
-
-Contract ghi thu cuối của 3.1.2 và quyền demo
-vẫn cần được xác nhận theo Q-S3-02, Q-S3-03 và Q-S2-06.
+hợp đồng API đọc của Thái Minh. Hợp đồng ghi thu ở [payment-api](payment-api.md).
 
 ## 2. Phạm vi và quyền
 
@@ -38,7 +35,7 @@ vẫn cần được xác nhận theo Q-S3-02, Q-S3-03 và Q-S2-06.
 - Không sửa, xóa hoặc hoàn thu. Lần thu ghi nhầm được hủy bằng một bản ghi hủy riêng,
   giữ nguyên giao dịch gốc và mã biên nhận; xem [API hủy](payment-api.md#hủy-lần-thu).
 - Không thay đổi snapshot khoản phải thu Sprint 2.
-- Quyền trên là phạm vi demo đề xuất, chưa phải chính sách cuối.
+- Quyền trên theo [ma trận chính thức](business-rules.md#permission-matrix-final).
 
 ## 3. API liên quan
 
@@ -48,7 +45,7 @@ vẫn cần được xác nhận theo Q-S3-02, Q-S3-03 và Q-S2-06.
 | GET | /api/v1/receivables/{receivableId}/payments | 200, mảng lịch sử |
 | GET | /api/v1/payments/{paymentId}/receipt | 200, đối tượng biên nhận |
 
-Route ghi thu đề xuất của 3.1.2:
+Route ghi thu của 3.1.2:
 
 POST /api/v1/receivables/{receivableId}/payments
 
@@ -336,15 +333,10 @@ và lịch sử. Việc tích hợp trang ReceivablesPage.jsx thuộc Huấn.
 | Giữ số dư biên nhận cũ | AC-S3-04.1 |
 | Mở đúng giao dịch | AC-S3-04.2 |
 
-## 10. Giới hạn và điểm chờ
+## 10. Ghi chú
 
 - Hợp đồng đọc sử dụng PR #21, commit 023a396.
-- Tên trường ghi thu cuối chờ đối chiếu 3.1.2.
-- Quyền demo chờ xác nhận theo PR #18.
-- Matcher GET dùng chung chưa được tích hợp tại mốc nguồn.
 - JSON mẫu dùng cho wireframe và phát triển frontend độc lập.
-- Không bổ sung chức năng xuất PDF riêng cho biên nhận (dùng lệnh in của trình duyệt) hoặc hoàn thu.
-  Hủy lần thu đã có, theo cập nhật ở đầu tài liệu.
-- Chưa chạy API/UI trong bước soạn contract này.
+- In hoặc lưu PDF biên nhận bằng nút **In phiếu thu**. Hủy lần thu ở [API hủy](payment-api.md#hủy-lần-thu).
 
-Các ví dụ là dữ liệu mong đợi, không phải kết quả kiểm thử.
+Các ví dụ là dữ liệu mong đợi. Kết quả kiểm thử ở [test-results](test-results.md).

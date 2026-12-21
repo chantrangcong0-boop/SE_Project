@@ -122,7 +122,7 @@ Là BQL có quyền thêm, tôi muốn thêm cư dân vào căn hộ để bổ 
 
 BQL thêm được cư dân từ Sprint 3 (HT3.05). Lỗi họ tên chỉ gồm khoảng trắng không ngắt (AC-10.2) đã sửa ở E-22: kiểm lại ngày 21/12/2026 tại `345bba8`, API trả 400.
 
-[UC-S1-08](use-cases.md#uc-s1-08) · [AC-10](acceptance-criteria.md#us-10) · [Kết quả Sprint 3 và giới hạn v2](test-results.md#s1-us10-11) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)
+[UC-S1-08](use-cases.md#uc-s1-08) · [AC-10](acceptance-criteria.md#us-10) · [Kết quả Sprint 3 và v2](test-results.md#s1-us10-11) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)
 
 ## US-11 — Cập nhật thông tin cư dân
 
@@ -134,4 +134,4 @@ Là BQL có quyền sửa, tôi muốn cập nhật thông tin cư dân để s�
 
 BQL sửa được hồ sơ từ Sprint 3 (HT3.05). Hai lỗi của rà soát v2 đợt 2 đã sửa ở E-22 và E-06. Kiểm lại ngày 21/12/2026 tại `345bba8`: họ tên chỉ gồm khoảng trắng không ngắt trả 400 (AC-11.2); phiên cũ lưu sau nhận 409 `STALE_DATA`, không ghi đè.
 
-[UC-S1-08](use-cases.md#uc-s1-08) · [AC-11](acceptance-criteria.md#us-11) · [Kết quả Sprint 3 và giới hạn v2](test-results.md#s1-us10-11) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-03](question-log.md#q-03) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)
+[UC-S1-08](use-cases.md#uc-s1-08) · [AC-11](acceptance-criteria.md#us-11) · [Kết quả Sprint 3 và v2](test-results.md#s1-us10-11) · [Q-01](question-log.md#q-01) · [Q-02](question-log.md#q-02) · [Q-03](question-log.md#q-03) · [Q-04](question-log.md#q-04) · [Q-09](question-log.md#q-09)

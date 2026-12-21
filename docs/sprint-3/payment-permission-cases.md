@@ -21,7 +21,7 @@ Nguyễn Đức Huy · 12/12/2026 · Đối chiếu [ma trận đã chốt 11/12
 
 Mỗi dòng dưới có **ba ca**: `NONE`, `BQL`, `ACCOUNTANT`, gọi HTTP qua filter chain thật tại [PermissionMatrixTest](../../backend/src/test/java/com/example/backend/security/PermissionMatrixTest.java). Khi 401/403, so sánh mọi hàng của các bảng fixture trước/sau, gồm tài khoản, căn/cư dân, cấu hình, snapshot khoản và giao dịch; không chỉ so số dòng.
 
-### Route hiện có và route tài khoản trong PR HT3.06
+### Route có sẵn và route tài khoản
 
 | Mã route trong test | Method / route | Không phiên | BQL | Kế toán |
 | --- | --- | --- | --- | --- |
@@ -54,26 +54,22 @@ Mỗi dòng dưới có **ba ca**: `NONE`, `BQL`, `ACCOUNTANT`, gọi HTTP qua f
 | USER-UNLOCK | PATCH `/api/v1/users/2`, active=true | 401 | 200 | 403 |
 | USER-PASSWORD | POST `/api/v1/users/2/password` | 401 | 200 | 403 |
 
-**28 dòng × 3 trạng thái = 84 ca quyền có thể chạy** trên mốc nền + tính năng HT3.06. ID, mã kỳ và payload trong bảng là fixture tổng hợp, không phải dữ liệu môi trường dùng chung. Mã ca đầy đủ khi chạy là `MATRIX-{mã route}-{NONE|BQL|ACCOUNTANT}`; tên parameterized test hiển thị route và vai trò.
+**28 dòng × 3 trạng thái = 84 ca quyền** của phần nền và HT3.06. ID, mã kỳ và payload trong bảng là fixture tổng hợp, không phải dữ liệu môi trường dùng chung. Mã ca đầy đủ khi chạy là `MATRIX-{mã route}-{NONE|BQL|ACCOUNTANT}`; tên parameterized test hiển thị route và vai trò.
 
-### Route còn chờ thành viên khác
+### Route của HT3.03 đến HT3.05
 
-| Mã route | Route dự kiến từ hướng dẫn nhóm | Không phiên | BQL | Kế toán | PR/đầu mối đang chờ |
+| Mã route | Route | Không phiên | BQL | Kế toán | Việc và người phụ trách |
 | --- | --- | --- | --- | --- | --- |
-| PAYMENT-VOID | POST `/api/v1/payments/21/void` | 401 | 403 | 200 | PR **HT3.03 · Phương thức thanh toán, hủy lần thu, đóng kỳ, làm tròn** — Chấn |
-| PERIOD-CLOSE | POST `/api/v1/billing/periods/2/close` | 401 | 200 | 403 | PR HT3.03 — Chấn |
-| REPORT-PERIOD | GET `/api/v1/reports/periods/1` | 401 | 200 | 200 | PR **HT3.04 · Báo cáo kỳ, CSV và công nợ theo căn** — Thái Minh |
-| REPORT-CSV | GET `/api/v1/reports/periods/1/export.csv` | 401 | 200 | 200 | PR HT3.04 — Thái Minh |
-| APARTMENT-BALANCE | GET `/api/v1/apartments/101/receivables` | 401 | 200 | 200 | PR HT3.04 — Thái Minh |
-| RESIDENT-CREATE | POST `/api/v1/apartments/101/residents` | 401 | 201 | 403 | PR **HT3.05 · Quản lý cư dân và chủ hộ** — Dương |
-| RESIDENT-UPDATE | PATCH `/api/v1/residents/1001` | 401 | 200 | 403 | PR HT3.05 — Dương |
-| RESIDENT-MOVE-OUT | POST `/api/v1/residents/1001/move-out` | 401 | 200 | 403 | PR HT3.05 — Dương |
+| PAYMENT-VOID | POST `/api/v1/payments/21/void` | 401 | 403 | 200 | HT3.03 · Chấn |
+| PERIOD-CLOSE | POST `/api/v1/billing/periods/2/close` | 401 | 200 | 403 | HT3.03 · Chấn |
+| REPORT-PERIOD | GET `/api/v1/reports/periods/1` | 401 | 200 | 200 | HT3.04 · Thái Minh |
+| REPORT-CSV | GET `/api/v1/reports/periods/1/export.csv` | 401 | 200 | 200 | HT3.04 · Thái Minh |
+| APARTMENT-BALANCE | GET `/api/v1/apartments/101/receivables` | 401 | 200 | 200 | HT3.04 · Thái Minh |
+| RESIDENT-CREATE | POST `/api/v1/apartments/101/residents` | 401 | 201 | 403 | HT3.05 · Dương |
+| RESIDENT-UPDATE | PATCH `/api/v1/residents/1001` | 401 | 200 | 403 | HT3.05 · Dương |
+| RESIDENT-MOVE-OUT | POST `/api/v1/residents/1001/move-out` | 401 | 200 | 403 | HT3.05 · Dương |
 
-**8 dòng × 3 = 24 ca dự kiến chưa chạy.** Tại lúc đối chiếu mốc `5eb9010`, các PR triển khai HT3.03–05 chưa có số PR. Ba nhóm parameterized test dùng `@Disabled` có lý do và **tên PR** chờ trong annotation. Surefire có thể đếm mỗi nhóm bị tắt là một skipped test, không phải 24 PASS. Không tự đổi ma trận cho khớp phản hồi deny-all của route chưa triển khai.
-
-Khi PR tương ứng merge: cập nhật theo contract thực tế; thêm fixture migration 10/bảng hủy/cư dân; mở `@Disabled`, kiểm lại từng HTTP và dữ liệu sau từ chối. Snapshot cần gồm thêm bảng mới như `payment_voids` khi nhóm đó được mở. Ghi số PR/SHA thực tế và kết quả mới trong bàn giao, không sửa log cũ.
-
-Payload `PAYMENT-WRITE` đang bám API thật của mốc `5eb9010`, chưa có trường phương thức thanh toán. Khi HT3.03 merge phải thêm `paymentMethod: "CASH"` (hoặc giá trị hợp lệ theo contract mới) cho ca này; không sửa kỳ vọng quyền 403/201 để né validation mới.
+**8 dòng × 3 = 24 ca**, chạy trong cùng `PermissionMatrixTest`. Bản 2.0 có 159 ca quyền, gồm cả các API của phần mở rộng. [Kết quả hiện hành](../final/KIEM_THU.md)
 
 ### Ca nghiệp vụ tài khoản và biên dữ liệu
 
@@ -90,7 +86,7 @@ Các ca dưới chạy qua [UserAdminApiTest](../../backend/src/test/java/com/ex
 | JSON / trường / ID | Thiếu, null, sai kiểu, trường lạ/trùng, mật khẩu ngắn hoặc quá 72 byte UTF-8: 400; không đổi DB và không thu hồi session do request thất bại. ID không tồn tại 404. |
 | Route ngoài hợp đồng | DELETE tài khoản, GET chi tiết đơn, POST sửa role vẫn bị deny-all, không đổi dữ liệu. |
 
-### Lệnh và giới hạn
+### Lệnh chạy
 
 Tại `backend/`, dùng JDK 25:
 
@@ -99,4 +95,4 @@ Tại `backend/`, dùng JDK 25:
 .\mvnw.cmd -B verify
 ```
 
-Tại `frontend/`: `npm test`, `npm run lint -- --deny-warnings`, và build với `VITE_APARTMENT_DATA_SOURCE=api`. Test Node chứng minh client/validation, không thay kiểm trình duyệt. Test H2 dùng schema/fixture riêng, không chứng minh grant hoặc hành vi MySQL. Các lớp kiểm được báo kết quả riêng, không tính ca `@Disabled` là đạt.
+Tại `frontend/`: `npm test`, `npm run lint -- --deny-warnings`, và build với `VITE_APARTMENT_DATA_SOURCE=api`.

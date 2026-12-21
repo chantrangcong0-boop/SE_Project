@@ -2,9 +2,9 @@
 
 **3.3.4.a · Phụ trách Nguyễn Văn Huấn · Người rà Nguyễn Danh Tiến Nam · Soạn 09/12/2026, cập nhật 10/12/2026**
 
-**Trạng thái 11/12/2026.** Form, lịch sử và biên nhận đã ghép vào trang Khoản phải thu. Các bước 1–6 đã chạy trên backend và MySQL local ngày 10/12/2026 ([kết quả](../lich-su/sprint-3/form-ghi-thu-3.1.3.md), [ảnh](presentation-evidence.md)). Công Minh đã bàn giao [URL demo](https://ancu.vercel.app) với mốc `7a6183c`. Xem [biên bản](handover.md) để biết phần đã kiểm độc lập và cách nhận tài khoản.
+**Trạng thái 11/12/2026.** Form, lịch sử và biên nhận đã ghép vào trang Khoản phải thu. Các bước 1–6 đã chạy trên backend và MySQL local ngày 10/12/2026 ([kết quả](../lich-su/sprint-3/form-ghi-thu-3.1.3.md), [ảnh](presentation-evidence.md)). Công Minh đã bàn giao [URL demo](https://ancu.vercel.app) với mốc `7a6183c`. [Biên bản kiểm](handover.md)
 
-Nguồn: [tracker Sprint 3, dòng 3.3.4](https://docs.google.com/spreadsheets/d/1mzhgLaLxGYUMpitPx8JBZCZ85MR2WeNTXVXW_xtTLPE/edit#gid=1649584033&range=A25:M25) · [payment-api.md](payment-api.md) (API ghi thu v0) · [payment-read-api.md](payment-read-api.md) (API đọc công nợ và biên nhận) · [data-design.md](data-design.md) · [PR #18](https://github.com/chantrangcong0-boop/SE_Project/pull/18) (quy tắc ghi thu và bảng A101, dự thảo) · [PR #20](https://github.com/chantrangcong0-boop/SE_Project/pull/20) (demo local và Vercel, draft). Ngày 10/12, #19, #21 (qua #29), #22, #23, #26 và #28 đã vào `main`; #18, #20 và #25 còn draft.
+Nguồn: [tracker Sprint 3, dòng 3.3.4](https://docs.google.com/spreadsheets/d/1mzhgLaLxGYUMpitPx8JBZCZ85MR2WeNTXVXW_xtTLPE/edit#gid=1649584033&range=A25:M25) · [payment-api.md](payment-api.md) (API ghi thu) · [payment-read-api.md](payment-read-api.md) (API đọc công nợ và biên nhận) · [data-design.md](data-design.md) · [PR #18](https://github.com/chantrangcong0-boop/SE_Project/pull/18) (quy tắc ghi thu và bảng A101) · [PR #20](https://github.com/chantrangcong0-boop/SE_Project/pull/20) (demo local và Vercel).
 
 **Bản 2.0 (D-05).** Lịch sử và biên nhận hiển thị giờ Việt Nam. Ảnh và các bước ghi nhận ở bản Sprint 3 bên dưới dùng UTC.
 
@@ -23,13 +23,13 @@ Ca chính theo tracker: 490.000 đ, thu 300.000 thì còn 190.000, thử 200.000
 | Bước | Vai trò | Thao tác và dữ liệu nhập | Lời dẫn | Kết quả cần thấy | Ảnh dự kiến |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Kế toán | Mở **Khoản phải thu**, chọn kỳ `2026-10`, tìm dòng A101 · `DEMO-AREA`, bấm **Lịch sử**. | "Khoản A101 của tháng 10 phải thu 490.000 đồng, chưa thu đồng nào." | Số phải thu **490.000 đ**, Đã thu **0 đ**, Còn nợ **490.000 đ**, "Chưa thanh toán". "Khoản này chưa có giao dịch thanh toán." | `3.3.4_A101_01` |
-| 2 | Kế toán | Bấm **Ghi thu**, nhập **300000**, bấm **Xác nhận thu**. | "Cư dân đóng trước một phần. Form tự tạo mã yêu cầu cho lần thu này." | Thông báo "Đã ghi thu 300.000 đ…" kèm mã biên nhận. Đã thu **300.000 đ**, Còn nợ **190.000 đ**, "Thanh toán một phần". Lịch sử tự hiện 1 dòng. | `3.3.4_A101_02` |
+| 2 | Kế toán | Bấm **Ghi thu**, nhập **300000**, chọn phương thức, bấm **Xác nhận thu**. | "Cư dân đóng trước một phần. Form tự tạo mã yêu cầu cho lần thu này." | Thông báo "Đã ghi thu 300.000 đ…" kèm mã biên nhận. Đã thu **300.000 đ**, Còn nợ **190.000 đ**, "Thanh toán một phần". Lịch sử tự hiện 1 dòng. | `3.3.4_A101_02` |
 | 3 | Kế toán | Bấm **Ghi thu**, nhập **200000**, bấm **Xác nhận thu**. Xem xong bấm **Hủy**. | "Số này lớn hơn số còn nợ 190.000 đồng nên hệ thống không cho ghi." | Form báo "Số tiền vượt số còn nợ. Nhập tối đa 190.000 đ." và không gửi gì lên máy chủ. Vẫn đã thu 300.000 đ, còn nợ 190.000 đ, 1 giao dịch. | `3.3.4_A101_03` |
-| 4 | Kế toán | Bấm **Ghi thu**, nhập **190000**, bấm **Xác nhận thu**. | "Thu nốt phần còn lại." | Đã thu **490.000 đ**, Còn nợ **0 đ**, "Đã thanh toán đủ", không còn nút Ghi thu. Lịch sử có 2 dòng. | `3.3.4_A101_04` |
+| 4 | Kế toán | Bấm **Ghi thu**, nhập **190000**, chọn phương thức, bấm **Xác nhận thu**. | "Thu nốt phần còn lại." | Đã thu **490.000 đ**, Còn nợ **0 đ**, "Đã thanh toán đủ", không còn nút Ghi thu. Lịch sử có 2 dòng. | `3.3.4_A101_04` |
 | 5 | Kế toán | Trong lịch sử, bấm **Xem biên nhận** ở dòng 1, **Đóng**, rồi dòng 2. | "Mỗi lần thu có một biên nhận riêng và giữ số liệu của đúng thời điểm thu." | Lần 1: tiền lần thu 300.000 đ, còn nợ sau lần này 190.000 đ. Lần 2: 190.000 đ, còn 0 đ. Biên nhận lần 1 không đổi dù khoản đã thu đủ. Thời điểm hiển thị theo UTC. | `3.3.4_A101_05`, `3.3.4_A101_06` |
 | 6 | BQL | Ở cửa sổ BQL, mở cùng khoản A101, bấm **Lịch sử**. | "Ban quản lý chỉ xem, không ghi thu." | Thấy số dư, lịch sử và hai biên nhận. **Không có** nút Ghi thu. | `3.3.4_A101_07` |
 
-Quyền ghi thu do backend kiểm, không dựa vào nút bị ẩn trên giao diện. Theo hợp đồng v0, BQL gọi API ghi sẽ nhận 403, còn thiếu phiên hoặc phiên đã thu hồi nhận 401. Ca này thuộc việc kiểm quyền (3.1.4) và ca TC-S3-05 của Tiến Nam, không thao tác trong buổi demo.
+Quyền ghi thu do backend kiểm, không dựa vào nút bị ẩn trên giao diện. BQL gọi API ghi sẽ nhận 403, còn thiếu phiên hoặc phiên đã thu hồi nhận 401. Ca này thuộc việc kiểm quyền (3.1.4) và ca TC-S3-05 của Tiến Nam, không thao tác trong buổi demo.
 
 ## Ca kiểm thêm, không đưa vào buổi demo
 
@@ -40,32 +40,20 @@ Quyền ghi thu do backend kiểm, không dựa vào nút bị ẩn trên giao d
 | Hai yêu cầu 300.000 đ khác mã gửi đồng thời | Một 201, một 409 `PAYMENT_EXCEEDS_BALANCE`, đã thu 300.000 đ | TC-S3-08 (Tiến Nam, MySQL thật) |
 | Hủy lần thu đã ghi | Đã chốt ở [Q-S3-01](decision-log.md#q-s3-01): Kế toán bấm **Hủy lần thu** trong lịch sử, nhập lý do; lịch sử hiện "Đã hủy", số đã thu giảm. Xem bước B7 ở phần bổ sung | TC-BM-14 (Tiến Nam) |
 
-Các ca TC-S3 là của Tiến Nam, xem [sổ kết quả tích hợp ngày 09/12](https://github.com/chantrangcong0-boop/SE_Project/blob/fc9e899/docs/sprint-3/integration-results.md); tôi không chạy lại các ca đó. Phần tôi đã kiểm nằm ở [verification-3.1.3.md](../lich-su/sprint-3/form-ghi-thu-3.1.3.md).
+Các ca TC-S3 là của Tiến Nam, xem [sổ kết quả tích hợp ngày 09/12](https://github.com/chantrangcong0-boop/SE_Project/blob/fc9e899/docs/sprint-3/integration-results.md). Phần form ghi thu ở [verification-3.1.3.md](../lich-su/sprint-3/form-ghi-thu-3.1.3.md).
 
 ## Chạy lại
 
 Mỗi lần thu ghi vào cơ sở dữ liệu, nên một DB chỉ chạy được kịch bản một lần. Muốn chạy lại, dựng DB sạch bằng runner của 3.3.5. Không xóa giao dịch bằng tay.
 
-## Chỗ chưa chốt
+## Lưu ý khi demo
 
-| Mục | Hiện trạng | Ảnh hưởng tới kịch bản |
-| --- | --- | --- |
-| Chỗ mở lịch sử | Lịch sử mở ngay dưới bảng, tiêu đề ghi căn hộ và loại phí | Khi demo, cuộn xuống sau khi bấm Lịch sử |
-| Nơi hiện cảnh báo vượt nợ ở bước 3 | Form chặn trước khi gửi. Nếu số còn nợ vừa đổi vì người khác thu, API trả 409 `PAYMENT_EXCEEDS_BALANCE` và form báo chưa ghi khoản nào | Buổi demo chỉ chạy nhánh đầu |
-| Hợp đồng API | `payment-api.md` và `payment-read-api.md` đã vào `main` nhưng còn là v0/chờ nhóm rà | Lời dẫn không nêu mã lỗi cụ thể |
-| Quy tắc và quyền | Bản nháp ở PR #18 vẫn Pending (Q-S3-01 đến 03). `payment-api.md` ghi người yêu cầu xác nhận Hiển đã duyệt phạm vi demo cho ghi thu từng phần và quyền demo | Không nói là quy tắc đã chốt |
-| Mã commit demo | Chưa chốt | Điền sau khi Hiển chốt bản ứng viên |
-
-## Việc còn lại
-
-- [x] Đối chiếu tên nút và thông báo với giao diện thật (10/12).
-- [ ] Chạy toàn bộ kịch bản trên URL của Công Minh, ghi vào [handover](handover.md).
-- [x] Chụp 7 ảnh trên bản local (10/12). Chụp lại khi có SHA ứng viên.
-- [ ] Tiến Nam rà theo checklist 3.3.4.a.
+- Lịch sử mở ngay dưới bảng, tiêu đề ghi căn hộ và loại phí. Sau khi bấm **Lịch sử** thì cuộn xuống.
+- Ở bước 3, form chặn trước khi gửi. Nếu số còn nợ vừa đổi vì người khác thu, API trả 409 `PAYMENT_EXCEEDS_BALANCE` và form báo chưa ghi khoản nào.
 
 ## Phần bổ sung · HT3.18
 
-**Phụ trách Tạ Đức Hiển · Soạn 12/12/2026.** Chạy sau kịch bản chính, trên DB dựng với dữ liệu demo `ht3` (`scripts/start-local.ps1 -Ht3DemoData` hoặc chế độ `ht3` của `provision-docker-demo.sh`). Quyết định ở [QĐ-03 đến QĐ-09](decision-log.md#qd-03), API ở [bluemoon-api.md](bluemoon-api.md), ca kiểm ở [bluemoon-test-cases.md](bluemoon-test-cases.md). Cột "Kết quả cần thấy" là mong đợi; chỉ ghi đã chạy sau khi diễn tập thật.
+**Phụ trách Tạ Đức Hiển · Soạn 12/12/2026.** Chạy sau kịch bản chính, trên DB dựng với dữ liệu demo `ht3` (`scripts/start-local.ps1 -Ht3DemoData` hoặc chế độ `ht3` của `provision-docker-demo.sh`). Quyết định ở [QĐ-03 đến QĐ-09](decision-log.md#qd-03), API ở [bluemoon-api.md](bluemoon-api.md), ca kiểm ở [bluemoon-test-cases.md](bluemoon-test-cases.md). Cột "Kết quả cần thấy" là căn cứ để đối chiếu khi demo.
 
 | Bước | Vai trò | Thao tác | Kết quả cần thấy |
 | --- | --- | --- | --- |

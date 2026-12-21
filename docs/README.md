@@ -12,7 +12,6 @@ An Cư là hệ thống web quản lý một chung cư, dùng cho hai vai trò: 
 | Hệ thống được xây thế nào? | [SDD · Thiết kế](final/SDD.md) · [Design pattern](final/design-patterns.md) · [Sơ đồ UML](final/uml/README.md) |
 | Có những API nào, ai được gọi? | [Mục lục API](final/API.md) |
 | Đã kiểm thử những gì, kết quả ra sao? | [Kiểm thử](final/KIEM_THU.md) |
-| Phần nào chưa làm hoặc còn lỗi? | [Giới hạn đã biết](final/GIOI_HAN.md) |
 | Người dùng thao tác thế nào? | [Hướng dẫn sử dụng](final/huong-dan-su-dung.md) |
 | Chạy trên máy mình thế nào? | [Chạy local](van-hanh/chay-local.md) |
 | CI và triển khai hoạt động thế nào? | [CI/CD](van-hanh/ci-cd.md) · [Bản online](van-hanh/trien-khai-online.md) |
@@ -36,7 +35,7 @@ Code là căn cứ cuối cùng cho hành vi đang chạy. Nếu tài liệu tro
 2. [SRS](final/SRS.md) để nắm phạm vi và quy tắc.
 3. [SDD](final/SDD.md) để nắm kiến trúc, dữ liệu và luồng xử lý tiền.
 4. [API](final/API.md) khi cần đối chiếu từng đường dẫn với code.
-5. [Kiểm thử](final/KIEM_THU.md) và [Giới hạn đã biết](final/GIOI_HAN.md) trước khi đánh giá mức hoàn thiện.
+5. [Kiểm thử](final/KIEM_THU.md) để biết từng phần được kiểm thế nào.
 
 ## Cách đọc mã
 

@@ -25,16 +25,16 @@ BQL cần tìm một căn hộ và đối chiếu cư dân đang gắn với că
 | --- | --- | --- | --- |
 | <a id="auth-01"></a>AUTH-01 | Đăng nhập BQL/Kế toán | Sprint 1 | [US-01](user-stories.md#us-01) · [TC-S1-01](test-results.md#tc-s1-01) |
 | <a id="auth-02"></a>AUTH-02 | Kiểm quyền backend | Sprint 1 | [US-02](user-stories.md#us-02) · [TC-S1-02](test-results.md#tc-s1-02) |
-| <a id="auth-03"></a>AUTH-03 | Đăng xuất và quên mật khẩu | Chưa chốt | [US-03](user-stories.md#us-03) chỉ theo dõi đăng xuất. Bản hiện hành đã thu hồi phiên phía server. Khôi phục mật khẩu còn ở [Q-07](question-log.md#q-07). |
+| <a id="auth-03"></a>AUTH-03 | Đăng xuất và quên mật khẩu | Làm ở Sprint 1 và Sprint 3 | [US-03](user-stories.md#us-03): đăng xuất, thu hồi phiên phía server. BQL đặt lại mật khẩu cho người quên, theo [Q-07](question-log.md#q-07). |
 | <a id="apt-01"></a>APT-01 | Xem danh sách căn hộ | Sprint 1 | [US-04](user-stories.md#us-04) · [TC-S1-04](test-results.md#tc-s1-04) |
 | <a id="apt-02"></a>APT-02 | Tìm theo mã căn hộ | Sprint 1 | [US-05](user-stories.md#us-05) · [TC-S1-05](test-results.md#tc-s1-05) |
 | <a id="apt-03"></a>APT-03 | Xem chi tiết và diện tích | Sprint 1 | [US-06](user-stories.md#us-06) · [TC-S1-06](test-results.md#tc-s1-06) |
 | <a id="apt-04"></a>APT-04 | Tạo căn hộ | Dự kiến Sprint 1 theo WBS 1.7–1.9 | [US-07](user-stories.md#us-07) · [TC-S1-07](test-results.md#tc-s1-07) |
 | <a id="apt-05"></a>APT-05 | Cập nhật căn hộ | Dự kiến Sprint 1 theo WBS 1.7–1.8 | [US-08](user-stories.md#us-08) · [TC-S1-08](test-results.md#tc-s1-08) |
-| <a id="apt-06"></a>APT-06 | Xóa hoặc ngừng hồ sơ căn hộ | Chưa chốt | Bản hiện hành có xóa theo điều kiện. Chính sách ngừng hồ sơ theo [Q-03](question-log.md#q-03). [UC-S1-07](use-cases.md#uc-s1-07) |
+| <a id="apt-06"></a>APT-06 | Xóa hồ sơ căn hộ | Sprint 1 | Xóa theo điều kiện, theo [Q-03](question-log.md#q-03). [UC-S1-07](use-cases.md#uc-s1-07) |
 | <a id="res-01"></a>RES-01 | Xem cư dân thuộc căn hộ | Sprint 1 | [US-09](user-stories.md#us-09) · [TC-S1-09](test-results.md#tc-s1-09) |
 | <a id="res-02"></a>RES-02 | Thêm hoặc sửa cư dân | Làm ở Sprint 3 (HT3.05, PR #37) | [US-10](user-stories.md#us-10) · [US-11](user-stories.md#us-11) · [Q-02](question-log.md#q-02) |
-| <a id="res-03"></a>RES-03 | Xóa hoặc chuyển cư dân | Chưa chốt | [Q-03](question-log.md#q-03) |
+| <a id="res-03"></a>RES-03 | Cư dân chuyển đi | Làm ở Sprint 3 (HT3.05) | Chuyển đi giữ lịch sử, không xóa. [Q-03](question-log.md#q-03) |
 
 Kế hoạch tiếp theo gồm phí, kỳ thu và khoản phải thu ở [Sprint 2](../sprint-2/business-context.md), ghi nhận thanh toán, báo cáo công nợ và CSV ở Sprint 3. Cổng cư dân, thanh toán trực tuyến, ứng dụng di động và nhiều tòa nằm ngoài MVP theo phạm vi T1.
 

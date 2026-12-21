@@ -63,13 +63,12 @@ Chạy ngày 30/11/2026 trên Chromium, Spring Boot 4.0.9 và MySQL 8.4. Backend
 
 Cơ sở dữ liệu từ chối mục tiêu với mã căn không tồn tại (1452) và khoản trùng khóa (1062). Sau hai thử nghiệm lỗi, kỳ 2026-10 vẫn có đúng hai khoản diện tích. Ba căn mẫu Sprint 1 giữ nguyên mã và diện tích.
 
-## Lỗi đã sửa và câu hỏi còn mở
+## Lỗi đã sửa
 
 | Vấn đề | Tái hiện và bản sửa | Kiểm lại |
 | --- | --- | --- |
 | Giá đổi giữa xem trước và xác nhận | Mở bản tính, sửa giá từ một request BQL khác rồi xác nhận. UI mới gửi mã đối chiếu cùng yêu cầu; API chặn bản tính đã đổi. | TC-S2-15, kỳ rỗng cho đến khi xác nhận bản tính mới. |
 | Dữ liệu hai kỳ và phát hành lặp | Đổi kỳ hoặc phát hành từ hai phiên đã mở bản tính. UI hủy tải của kỳ cũ khi chuyển màn, bắt 409 và tải lại kỳ đang chọn. | TC-S2-16/17; hai kỳ tách biệt, request lỗi có thể thử lại. |
 | Khách HTTP kiểm thử dùng đường dẫn chưa có origin | Sau khi tạo kỳ, truy vấn trực tiếp với khách Playwright chưa có base URL. Bài kiểm thử dùng cùng origin với Vite. | Chạy lại đủ ca trên DB demo đã đặt lại. |
-| Chốt quyền và chính sách dữ liệu | Quyền trên dữ liệu thật, cách làm tròn và phạm vi áp dụng còn chờ Huy, Dương và Hiển. | Bản demo đã kiểm quyền ghi và sửa phạm vi của BQL, quyền đọc và phát hành của hai vai trò. Các quyết định chính thức ghi trong [Question Log](question-log.md). |
 
-[Kịch bản Sprint Review](demo-script.md) · [Biên bản và backlog đề xuất](sprint-review.md)
+[Kịch bản Sprint Review](demo-script.md) · [Biên bản Sprint Review 2](sprint-review.md)

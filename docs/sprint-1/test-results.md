@@ -38,24 +38,9 @@ Các kiểm tra bổ sung dùng DB demo tạm. Dùng [hợp đồng API](apartme
 - Họ tên chỉ gồm U+00A0 trả 400 khi thêm và khi sửa (AC-10.2, AC-11.2, đã sửa ở E-22).
 - Hai phiên cùng sửa một cư dân: phiên lưu sau nhận 409 `STALE_DATA`, hồ sơ giữ thay đổi của phiên trước (đã sửa ở E-06).
 
-Phần dưới là kết quả của mốc trước, giữ để đối chiếu.
+### Kết quả theo tiêu chí ở Sprint 3
 
-### Đối chiếu ngày 20/12/2026 trên `release/v2.0` tại `b5d104d` (E-32, CX-16-03)
-
-- **US-10 đạt một phần theo các AC đã kiểm.** BQL thêm được cư dân vào căn tồn tại. AC-10.2 còn lọt họ tên chỉ gồm dấu cách không ngắt. Đây là kết luận đối chiếu AC tại mốc trên.
-- **US-11 không đạt theo rà soát đợt 2.** Ngoài lỗi tương tự ở AC-11.2 (CX-1-04, E-22), thao tác sửa chưa kiểm tra phiên bản hồ sơ. Một phiên cũ có thể ghi đè thay đổi mới (CX-1-01, CX-7-04, E-06). Cần kiểm lại sau khi nhóm chốt QĐ-V2-07 và triển khai cơ chế xử lý.
-- **Kiểm tra lại trên H2.** Trong thư mục `backend`, chạy `.\mvnw.cmd -B "-Dtest=ResidentApiTest,ResidentRecordsApiTest" test`. Cả 28 ca đạt, gồm `unauthenticatedWritesReturn401` và `accountantCannotWriteResidents`. Bộ kiểm thử này chưa bắt được hai trường hợp khoảng trắng dưới đây.
-
-**Cách tái hiện CX-1-04** trên dữ liệu thử riêng của `ResidentApiTest`, dùng quyền BQL. Gửi `{"fullName":"\u00a0"}` cho từng yêu cầu. Kiểm tra cả mã phản hồi và họ tên trả về.
-
-| Tiêu chí | Yêu cầu | Mong đợi | Quan sát bằng MockMvc và H2 |
-| --- | --- | --- | --- |
-| AC-10.2 | `POST /api/v1/apartments/101/residents` | 400, không thêm | 201, trả về tên chỉ có U+00A0 |
-| AC-11.2 | `PATCH /api/v1/residents/1002` | 400, giữ tên cũ | 200, trả về tên chỉ có U+00A0 |
-
-### Bằng chứng lịch sử của Sprint 3
-
-US-10 và US-11 chờ quyết định Q-02 nên chưa làm trong Sprint 1. Chức năng được làm ở Sprint 3 qua HT3.05 ([PR #37](https://github.com/chantrangcong0-boop/SE_Project/pull/37)) và kiểm bằng [`ResidentApiTest`](../../backend/src/test/java/com/example/backend/apartment/ResidentApiTest.java). Các ca dưới đây đạt trên CI `main` tại `29df9fd` ([run 49246499697](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/49246499697)), trừ hai ca đánh dấu "mới" được thêm cùng bản cập nhật này và đạt khi chạy local ngày 14/12/2026 (14/14 ca của lớp).
+US-10 và US-11 được làm ở Sprint 3 qua HT3.05 ([PR #37](https://github.com/chantrangcong0-boop/SE_Project/pull/37)) và kiểm bằng [`ResidentApiTest`](../../backend/src/test/java/com/example/backend/apartment/ResidentApiTest.java). Các ca dưới đây đạt trên CI `main` tại `29df9fd` ([run 49246499697](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/49246499697)), trừ hai ca đánh dấu "mới" được thêm cùng bản cập nhật này và đạt khi chạy local ngày 14/12/2026 (14/14 ca của lớp).
 
 | AC | Ca kiểm | Kết quả |
 | --- | --- | --- |
@@ -70,8 +55,8 @@ US-10 và US-11 chờ quyết định Q-02 nên chưa làm trong Sprint 1. Chứ
 
 <a id="s1-gaps"></a>
 
-## Khoảng trống và bằng chứng lịch sử
+## Ghi chú và bằng chứng lịch sử
 
 - **AC-05.3/05.5** có bằng chứng tra cứu chính xác ở API. Tìm nhanh thực hiện khi có mã, còn bộ lọc dành cho bảng hỗ trợ mã một phần và dùng ô trống để xóa bộ lọc. [Q-08](question-log.md#q-08)
-- **AC-10.1–10.4 và AC-11.1–11.4** không có kết quả trong Sprint 1 vì chờ [Q-02](question-log.md#q-02). Kết quả sau khi làm ở Sprint 3 ở [mục trên](#s1-us10-11).
+- **AC-10.1–10.4 và AC-11.1–11.4** làm ở Sprint 3, kết quả ở [mục trên](#s1-us10-11).
 - Kết quả lịch sử 16–17/11/2026 vẫn dùng để đối chiếu bàn giao. [T6 test](../lich-su/sprint-1/kiem-thu-dang-nhap-t6.md) · [T6 HTTP](../lich-su/evidence/t6-http-2026-11-16.json) · [T8 local API](../lich-su/evidence/t8-local-real-api-2026-11-17.json)

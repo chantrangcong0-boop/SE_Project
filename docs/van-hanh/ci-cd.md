@@ -7,7 +7,7 @@ Workflow [CI/CD](../../.github/workflows/ci-cd.yml) chạy khi có pull request 
 | `Verify` | Maven Wrapper với JDK 25, `npm ci`, lint, test và Vite build ở chế độ API. Đóng gói frontend và API vào cùng image. Chạy lần lượt sáu bộ kiểm `api`, `browser`, `payments-flow`, `payments-race`, `payments-browser`, `residents-browser`, mỗi bộ có MySQL 8.4 tạm riêng. Ảnh chụp nằm trong artifact `sprint-2-demo`, `sprint-3-demo` và `ht305-residents`. |
 | `Publish image` | Chỉ chạy trên `main` sau khi `Verify` thành công. Đưa đúng image đã kiểm thử lên GHCR với tag `sha-<commit>` và ghi digest vào tóm tắt workflow. GitHub cấp token cho job phát hành. Nhánh `release/**` không phát hành image. |
 
-Nội dung từng bộ kiểm và phần CI chưa chạy: [Kiểm thử](../final/KIEM_THU.md).
+Nội dung từng bộ kiểm: [Kiểm thử](../final/KIEM_THU.md).
 
 Có thể đặt `Verify` thành status check bắt buộc trong ruleset của `main` để chặn merge khi CI lỗi.
 
@@ -22,7 +22,7 @@ docker build -t ancu:ci .
 bash scripts/smoke-image.sh ancu:ci
 ```
 
-Smoke test khởi tạo và dọn hai container riêng. Mật khẩu demo được tạo mới cho mỗi lần chạy. Với Playwright và Chromium đã cài, chạy `bash scripts/smoke-image.sh ancu:ci browser` để dùng cùng cơ chế cô lập cho bộ test trình duyệt. Thay `browser` bằng tên bộ khác khi cần. Hai bộ `payments-db` và `ht3-db` kiểm migration và chỉ chạy tay.
+Smoke test khởi tạo và dọn hai container riêng. Mật khẩu demo được tạo mới cho mỗi lần chạy. Với Playwright và Chromium đã cài, chạy `bash scripts/smoke-image.sh ancu:ci browser` để dùng cùng cơ chế cô lập cho bộ test trình duyệt. Thay `browser` bằng tên bộ khác khi cần. Hai bộ `payments-db` và `ht3-db` kiểm migration, chạy bằng lệnh này trên máy.
 
 ## Triển khai image đã phát hành
 

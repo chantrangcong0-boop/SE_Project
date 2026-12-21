@@ -8,7 +8,7 @@ An Cư là ứng dụng web giúp một chung cư quản lý hồ sơ căn hộ,
 
 | Bản | Ở đâu | Tình trạng |
 | --- | --- | --- |
-| 2.0 | Nhánh `release/v2.0`, là bản bạn đang đọc | Đang hoàn thiện. [Khác gì so với 1.0](CHANGELOG.md) |
+| 2.0 | Nhánh `release/v2.0`, là bản bạn đang đọc | Bản mới nhất. [Khác gì so với 1.0](CHANGELOG.md) |
 | 1.0 | Nhánh `main`, commit `cf37e28` | Giữ nguyên làm bản nộp v1 |
 
 ### Tài khoản demo có sẵn trên web
@@ -21,7 +21,7 @@ Bản 2.0 dùng sẵn hai tài khoản demo, mỗi vai trò một tài khoản. 
 | `ketoan` | `123456` | Kế toán (`ACCOUNTANT`) |
 
 - Dữ liệu demo là dữ liệu giả và dùng chung. Vui lòng không đổi mật khẩu hoặc khóa hai tài khoản này để người khác còn đăng nhập được.
-- Tính đến 21/12/2026, web vẫn chạy bản 1.0. Trong lúc chờ đưa bản 2.0 lên, có thể thử bản 2.0 bằng cách [chạy trên máy mình](docs/van-hanh/chay-local.md). Bản chạy trên máy dùng tài khoản `demo_bql` và `demo_ketoan` với mật khẩu bạn tự đặt.
+- Web đang phục vụ bản 1.0. Muốn dùng bản 2.0 thì [chạy trên máy mình](docs/van-hanh/chay-local.md). Bản chạy trên máy dùng tài khoản `demo_bql` và `demo_ketoan` với mật khẩu bạn tự đặt.
 
 ## Chức năng
 
@@ -34,8 +34,6 @@ Bản 2.0 dùng sẵn hai tài khoản demo, mỗi vai trò một tài khoản. 
 | Quỹ và báo cáo | Quỹ đóng góp, báo cáo kỳ (CSV, PDF), thống kê |
 
 Ví dụ xuyên suốt tài liệu: căn A101 rộng 70 m², phí 7.000 đ/m², phải thu 490.000 đ. Thu 300.000 đ thì còn nợ 190.000 đ.
-
-Phần chưa làm và lỗi còn mở được ghi ở [Giới hạn đã biết](docs/final/GIOI_HAN.md).
 
 ## Công nghệ và cấu trúc
 

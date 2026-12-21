@@ -4,8 +4,7 @@
 - Người rà: Trần Thái Minh
 - Baseline: 5eb9010
 - Nguồn: Decision Log, BR-S3-10, US-S3-09, migration 10.
-- Trạng thái tại baseline: Chờ review hợp đồng, chưa nghiệm thu API.
-- Cập nhật 21/12/2026: API đã triển khai và có `ResidentApiTest`, `ResidentRecordsApiTest` kiểm. Các trường và mã lỗi thêm sau ở [bluemoon-api](bluemoon-api.md#nhân-khẩu-ht313).
+- Trạng thái: API đã triển khai và có `ResidentApiTest`, `ResidentRecordsApiTest` kiểm. Các trường và mã lỗi thêm sau ở [bluemoon-api](bluemoon-api.md#nhân-khẩu-ht313).
 
 ## 1. Quyền truy cập
 

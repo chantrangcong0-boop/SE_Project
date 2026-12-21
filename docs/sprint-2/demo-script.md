@@ -18,7 +18,7 @@
 | 2:40–3:40 | Kế toán | Bấm **Phát hành khoản phải thu**, kiểm kỳ, phí, ngày áp giá và tổng trong hộp xác nhận, rồi xác nhận. “Hệ thống lưu toàn bộ các khoản của lần phát hành.” | Hai khoản được ghi. A101 có trạng thái **Chưa thanh toán**. Mở **Chi tiết A101** để xem giá 7.000 đ/m², diện tích 70 m² và thông tin người phát hành. |
 | 3:40–4:40 | BQL | Ở cửa sổ vẫn còn bản xem trước, xác nhận phát hành cùng kỳ và phí. “Khi hai người thao tác trên cùng kỳ và phí, hệ thống giữ đợt đã phát hành.” | Phiên BQL nhận thông báo đã phát hành. Sau khi tải lại vẫn có 2 khoản, tổng **927.500 đ**. [Ca trùng và đồng thời](test-results.md#tc-s2-05) |
 | 4:40–5:30 | Kế toán | Chuyển sang **2026-11**. “Mỗi kỳ có danh sách riêng, nên số tiền tháng trước không xuất hiện ở kỳ này.” | Hiện **Kỳ này chưa có khoản phải thu.** Có thể quay lại tháng 10 để kiểm hai khoản ban đầu. |
-| 5:30–6:00 | Người trình bày | “Bản demo hoàn tất từ cấu hình đến phát hành và tra cứu. Các quyết định áp dụng dữ liệu thật được theo dõi trong Question Log.” | Mở [biên bản và backlog đề xuất](sprint-review.md), sau đó mở [các câu hỏi chờ quyết định](question-log.md). |
+| 5:30–6:00 | Người trình bày | “Bản demo hoàn tất từ cấu hình đến phát hành và tra cứu. Các quyết định nghiệp vụ được ghi trong Question Log.” | Mở [biên bản](sprint-review.md), sau đó mở [các quyết định nghiệp vụ](question-log.md). |
 
 ## Chạy lại và minh chứng dự phòng
 

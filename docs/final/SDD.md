@@ -182,14 +182,14 @@ Use case bản 2.0: [UML mục 1](uml/README.md#1-use-case--ai-làm-được-gì
 | --- | --- |
 | Máy cá nhân | MySQL 8.4 + `scripts/start-local.ps1`, frontend `npm run dev`. Xem [hướng dẫn chạy local](../van-hanh/chay-local.md). |
 | CI | GitHub Actions trên PR và push vào `main`, `release/**`: build và test backend, lint/test/build frontend, build image Docker rồi chạy smoke `api`, `browser`, `payments-flow`, `payments-race`, `payments-browser`, `residents-browser` với MySQL thật. Chỉ `main` đẩy image lên GHCR. Xem [CI/CD](../van-hanh/ci-cd.md). |
-| Online | Frontend trên Vercel, backend Spring Boot và MySQL trên Railway; Vercel chuyển `/api/v1/*` sang Railway qua HTTPS. Bản ghi nhận gần nhất là v1. Xem [Triển khai online](../van-hanh/trien-khai-online.md). |
+| Online | Frontend trên Vercel, backend Spring Boot và MySQL trên Railway; Vercel chuyển `/api/v1/*` sang Railway qua HTTPS. Xem [Triển khai online](../van-hanh/trien-khai-online.md). |
 
 ## 8. Kiểm thử
 
-| Lớp | Công cụ | Kết quả chạy trên máy ngày 21/12/2026 |
+| Lớp | Công cụ | Kết quả ngày 21/12/2026 |
 | --- | --- | --- |
 | Backend | JUnit, MockMvc, H2 chế độ MySQL | 364/364 đạt |
 | Frontend | `node --test` | 191/191 đạt |
 | Tích hợp | Python và Node gọi API thật trên MySQL; Chromium cho luồng giao diện | Đạt |
 
-Chi tiết và phần chưa được kiểm: [Kiểm thử](KIEM_THU.md). Hồ sơ theo sprint: [test-plan S3](../sprint-3/test-plan.md), [test-results S3](../sprint-3/test-results.md), [regression-checklist](../lich-su/closeout-sprint-1-2/regression-checklist.md), [bluemoon-test-cases](../sprint-3/bluemoon-test-cases.md).
+Chi tiết: [Kiểm thử](KIEM_THU.md). Hồ sơ theo sprint: [test-plan S3](../sprint-3/test-plan.md), [test-results S3](../sprint-3/test-results.md), [regression-checklist](../lich-su/closeout-sprint-1-2/regression-checklist.md), [bluemoon-test-cases](../sprint-3/bluemoon-test-cases.md).

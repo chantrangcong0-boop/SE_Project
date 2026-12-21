@@ -65,11 +65,11 @@ Tác nhân thao tác là BQL và Kế toán. Dữ liệu minh họa dùng seed M
 - **Ngoại lệ** Hủy xác nhận giữ nguyên hồ sơ. Căn có cư dân hoặc gắn kỳ thu bị từ chối với mã lỗi tương ứng.
 - **Đối chiếu** [BR-S1-09](business-rules.md#br-s1-09) · [APT-06](business-context.md#s1-scope) · [TC-S1-10](test-results.md#tc-s1-10)
 
-## UC-S1-08 · Thêm và sửa cư dân theo đề xuất T2
+## UC-S1-08 · Thêm và sửa cư dân
 
 <a id="uc-s1-08"></a>
 
-- **Điều kiện đề xuất** Nhóm chốt phạm vi ghi hồ sơ cư dân, quyền và quy tắc dữ liệu.
-- **Luồng đề xuất** BQL thêm người có họ tên vào căn tồn tại hoặc cập nhật họ tên hồ sơ đã có. Việc chuyển căn và nhận diện trùng người cần quyết định riêng.
+- **Điều kiện** BQL đã đăng nhập, căn hộ tồn tại.
+- **Luồng** BQL thêm người có họ tên vào căn tồn tại hoặc cập nhật họ tên hồ sơ đã có.
 - **Đối chiếu** [BR-S1-10](business-rules.md#br-s1-10) · [US-10](user-stories.md#us-10) · [US-11](user-stories.md#us-11) · [Q-02](question-log.md#q-02) · [Q-09](question-log.md#q-09) · [Kết quả kiểm](test-results.md#s1-us10-11)
 - **Hiện trạng** Làm ở Sprint 3 qua HT3.05 ([PR #37](https://github.com/chantrangcong0-boop/SE_Project/pull/37)): thêm, sửa, gán chủ hộ, chuyển đi. Sửa thông tin không chuyển căn; trùng họ tên vẫn tạo hồ sơ riêng.
