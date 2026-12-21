@@ -77,6 +77,12 @@ không cho ghi tiếp và giữ nội dung đang nhập. Đợt đã đóng ẩn
 công, nhận `DUPLICATE_REQUEST`, chưa rõ kết quả hoặc nhận `CAMPAIGN_CLOSED`, giao diện
 tải lại chi tiết. Server vẫn kiểm tra trạng thái khi ghi vì đợt có thể đóng sau lần đọc.
 
+Khi chi tiết tải thành công, dòng đợt tương ứng trong danh sách dùng cùng tổng tiền,
+số khoản, số căn và trạng thái với chi tiết. Một lần tải danh sách riêng hoàn tất sau
+đó vẫn giữ dòng đang chọn theo dữ liệu chi tiết đang hiển thị. Chỉ cập nhật sau khi
+cả trạng thái đợt và các khoản đóng góp đều đọc thành công. Phản hồi của chi tiết đã
+bị hủy khi chuyển đợt được bỏ qua.
+
 Khi tạo đợt gặp lỗi mạng hoặc phản hồi 5xx, giao diện giữ nội dung nhập và thông báo
 chưa rõ đợt đã được tạo hay chưa, đồng thời tải lại danh sách để người dùng kiểm tra.
 Trong lúc tải lại, nút tạo và các ô nhập tạm khóa. Tải danh sách lỗi thì có thể thử lại
