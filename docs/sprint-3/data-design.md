@@ -91,7 +91,7 @@ Cách khóa đưa Chấn rà là dùng hàng `billing_period_fees` đã có quy�
 | Fixture giao Tiến Nam | Trên DB thử riêng có seed 02, 06 và tài khoản `demo_ketoan` đang hoạt động, chạy [seed 09](../../database/09_seed_sprint3_demo.sql). Script thêm khoản đã phát hành A101 kỳ `2026-10`, phí `DEMO-AREA`, diện tích 70 m² × 7.000 đ. Trên DB mới, đã thu 0 và còn nợ 490.000 đ. Chạy lại giữ snapshot và các giao dịch đã có. Dùng DB mới cho mỗi lượt E2E. |
 
 Từ gốc repo, dùng `bash scripts/smoke-image.sh <image> payments-db` để tái hiện nâng cấp và kiểm bằng tài khoản ứng dụng trên MySQL 8.4. Chế độ `api` và `browser` cấp schema mới cho DB sạch, vẫn để bộ hồi quy Sprint 1–2 tự phát hành khoản. Các lượt thử nghiệm dùng DB riêng và tự dọn.
-Xem [log kiểm nâng cấp và hồi quy 3.2.1](verification-3.2.1.md).
+Xem [log kiểm nâng cấp và hồi quy 3.2.1](../lich-su/sprint-3/migration-thanh-toan-3.2.1.md).
 
 Truy vấn đối soát chỉ đếm và cộng các lần thu chưa hủy. Khoản chưa có lần thu còn
 hiệu lực vẫn xuất hiện với số đã thu bằng 0.
@@ -129,7 +129,7 @@ Chế độ Docker `ht3` và PowerShell `-Ht3DemoData` nạp [seed 11](../../dat
 Chạy `bash tests/db/verify-ht3-resident-seeds.sh` để kiểm hồi quy hai seed trên
 container MySQL 8.4 mới, cô lập mạng và tự dọn khi kết thúc.
 
-Chạy `bash scripts/smoke-image.sh ancu:ci ht3-db` để kiểm DB sạch và chạy lại seed, hoặc dùng `payments-db` để kiểm nâng cấp DB đã có giao dịch và các ràng buộc mới. [Minh chứng HT3.02](verification-ht3-02.md)
+Chạy `bash scripts/smoke-image.sh ancu:ci ht3-db` để kiểm DB sạch và chạy lại seed, hoặc dùng `payments-db` để kiểm nâng cấp DB đã có giao dịch và các ràng buộc mới. [Minh chứng HT3.02](../lich-su/sprint-3/migration-10-va-du-lieu-demo-ht3-02.md)
 
 ## B-07 · Khóa kỹ thuật biển số
 

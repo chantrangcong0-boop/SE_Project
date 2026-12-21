@@ -28,7 +28,7 @@ try {
         # Local credentials generated for this checkout's isolated validation DB, outside Git.
         $statePath = Join-Path $toolRoot 'validation-private.json'
         if (-not (Test-Path -LiteralPath $statePath)) {
-            throw 'Prepared demo is unavailable on this machine. Follow docs/T6_BAN_GIAO.md for normal MySQL setup.'
+            throw 'Prepared demo is unavailable on this machine. Follow docs/van-hanh/chay-local.md for normal MySQL setup.'
         }
         $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         $env:DB_URL = $state.DB_URL

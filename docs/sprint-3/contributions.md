@@ -13,4 +13,4 @@ Mốc đối chiếu `5ebdd4d`, ngày 11/12/2026. Dùng `git log --no-merges --f
 | Nguyễn Danh Tiến Nam | 1 | Test Plan, truy vết, runner và minh chứng MySQL trong PR #31. |
 | Tạ Đức Hiển | 0 | Rà, tích hợp kiểm thử và chốt hồ sơ sau mốc đối chiếu. Đóng góp này theo PR chốt Sprint 3. |
 
-[Lịch sử Sprint 3](https://github.com/chantrangcong0-boop/SE_Project/compare/4fde39d...5ebdd4d) · [Mốc Sprint 1–2](../closeout/contributions.md)
+[Lịch sử Sprint 3](https://github.com/chantrangcong0-boop/SE_Project/compare/4fde39d...5ebdd4d) · [Mốc Sprint 1–2](../lich-su/closeout-sprint-1-2/contributions.md)

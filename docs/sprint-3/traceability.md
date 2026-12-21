@@ -21,11 +21,11 @@ Nguồn mã là [quy tắc BR-S3](https://github.com/chantrangcong0-boop/SE_Proj
 | 02, 05 | 04.2 | 09 | 3.2.1 Công Minh #19, 3.2.3 Thái Minh #21, 3.2.4 Dương | Hai vai mở đúng ID, căn/kỳ/phí, số tiền, người ghi, thời điểm; đọc lại giữ dữ liệu |
 | 01, 05 | 04.3 | 09–11 | 3.2.3 Thái Minh #21, quyền chung Chấn | Mở biên nhận theo ID từ lịch sử bằng cả hai vai. ID thiếu 404, thiếu/thu hồi phiên 401 |
 
-Các kết quả HTTP và MySQL trong cột actual lấy từ lượt flow/race của bản ghép #19 + #21 + #22 + #23. [Log theo TC/SHA](3.3.2_A101_Log.txt)
+Các kết quả HTTP và MySQL trong cột actual lấy từ lượt flow/race của bản ghép #19 + #21 + #22 + #23. [Log theo TC/SHA](../lich-su/sprint-3/tich-hop-a101-3.3.2-log.txt)
 
 **Nguồn PR** · [#23 ghi thu và matcher](https://github.com/chantrangcong0-boop/SE_Project/pull/23) · [#18 quy tắc](https://github.com/chantrangcong0-boop/SE_Project/pull/18) · [#19 migration](https://github.com/chantrangcong0-boop/SE_Project/pull/19) · [#21 API đọc](https://github.com/chantrangcong0-boop/SE_Project/pull/21) · [#22 form](https://github.com/chantrangcong0-boop/SE_Project/pull/22). Các việc thiếu số PR trong bảng đang chờ đầu ra công khai. PR của Nam sẽ được điền sau khi có hướng dẫn push.
 
-**Mỗi lần kiểm tiếp** · Bổ sung ngày, SHA, TC, lớp đã chạy, expected, actual và link log vào [sổ kết quả](integration-results.md). Hủy/sửa/hoàn tiền theo Q-S3-01 và điều kiện của kỳ đã đóng theo Q-S2-04 còn chờ quyết định phạm vi.
+**Mỗi lần kiểm tiếp** · Bổ sung ngày, SHA, TC, lớp đã chạy, expected, actual và link log vào [sổ kết quả](../lich-su/sprint-3/tich-hop-a101-3.3.2.md). Hủy/sửa/hoàn tiền theo Q-S3-01 và điều kiện của kỳ đã đóng theo Q-S2-04 còn chờ quyết định phạm vi.
 
 <a id="ht3-trace"></a>
 ## Bổ sung sau khi chốt · HT3.01 · 11/12/2026

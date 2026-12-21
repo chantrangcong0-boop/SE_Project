@@ -13,5 +13,5 @@
 
 ## Mốc đối chiếu
 
-- Tích hợp lịch sử ngày 17/11/2026 dùng bản T8 `0eb5281`. Xem bằng chứng nối API thật trong [T8 local API](../evidence/t8-local-real-api-2026-11-17.json) và [bàn giao frontend](../../frontend/T8_INTEGRATION.md).
+- Tích hợp lịch sử ngày 17/11/2026 dùng bản T8 `0eb5281`. Xem bằng chứng nối API thật trong [T8 local API](../lich-su/evidence/t8-local-real-api-2026-11-17.json) và [bàn giao frontend](../lich-su/sprint-1/tich-hop-frontend-t8.md).
 - Bản đã rà ngày 30/11/2026 là `64095b4`, chạy MySQL tạm và Chromium. Xem trạng thái đăng xuất phía server, tìm toàn mã, bộ lọc bảng và quyền xóa theo điều kiện trong [Kết quả kiểm thử](test-results.md).

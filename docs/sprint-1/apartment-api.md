@@ -1,6 +1,6 @@
 # Hợp đồng API Sprint 1 · Auth, căn hộ và cư dân
 
-Hợp đồng theo bản được [kiểm thử](test-results.md). Nguồn bàn giao gồm [T6 Auth](../T6_AUTH_API.md), [T7 căn hộ/cư dân](../../T7_HANDOVER.md) và [T8 frontend](../../frontend/T8_INTEGRATION.md).
+Hợp đồng theo bản được [kiểm thử](test-results.md). Nguồn bàn giao gồm [T6 Auth](../lich-su/sprint-1/api-dang-nhap-t6.md), [T7 căn hộ/cư dân](../lich-su/sprint-1/ban-giao-can-ho-cu-dan-t7.md) và [T8 frontend](../lich-su/sprint-1/tich-hop-frontend-t8.md).
 
 <a id="s1-api-auth"></a>
 

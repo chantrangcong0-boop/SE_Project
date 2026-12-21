@@ -8,7 +8,7 @@ Phạm vi nghiệm thu kỹ thuật là ghi nhận thanh toán từng phần tr�
 | --- | --- |
 | 3.1.1 | Quy tắc, story, use case và Question Log đã đưa vào repo. Các chính sách còn mở giữ nguyên trong [Question Log](question-log.md). |
 | 3.1.2 | Hợp đồng và API ghi đã merge PR #23; Strategy vào qua PR #24. [Hợp đồng](payment-api.md) |
-| 3.1.3 | Form và trang Khoản phải thu đã ghép qua PR #22/#28/#30. [Kiểm giao diện](verification-3.1.3.md) |
+| 3.1.3 | Form và trang Khoản phải thu đã ghép qua PR #22/#28/#30. [Kiểm giao diện](../lich-su/sprint-3/form-ghi-thu-3.1.3.md) |
 | 3.1.4 | Có ma trận và ca kiểm quyền, biên tiền, dữ liệu giữ nguyên sau lỗi. [Bảng ca](payment-permission-cases.md) |
 | 3.2.1 | ERD, migration 08 và fixture thử trong PR #19. [Thiết kế](data-design.md) |
 | 3.2.2 | AC, hợp đồng biên nhận, wireframe và UML vào qua PR #25. [Tiêu chí](acceptance.md) |
@@ -18,7 +18,7 @@ Phạm vi nghiệm thu kỹ thuật là ghi nhận thanh toán từng phần tr�
 | 3.3.2 | Đã chạy lại flow và đồng thời trên MySQL thử. [Kết quả cả ba lớp](test-results.md) |
 | 3.3.3 | Gói kỹ thuật dùng bản demo online `7a6183c` theo báo cáo Công Minh, có [CI bản demo](https://github.com/chantrangcong0-boop/SE_Project/actions/runs/48514361319). [Đóng góp](contributions.md) |
 | 3.3.4 | Có kịch bản, ảnh kiểm local và hồ sơ. Kiểm độc lập truy cập HTTPS đạt. Phần đăng nhập hai vai trò qua URL chờ nhận tài khoản riêng. [Biên bản](handover.md) |
-| 3.3.5 | Setup local và Vercel/Railway đã bàn giao, cấu hình vào PR #20. [Báo cáo môi trường](vercel-deployment.md) |
+| 3.3.5 | Setup local và Vercel/Railway đã bàn giao, cấu hình vào PR #20. [Báo cáo môi trường](../van-hanh/trien-khai-online.md) |
 
 ## Nghiệm thu A101 và phần còn mở
 

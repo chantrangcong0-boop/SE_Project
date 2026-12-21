@@ -29,7 +29,7 @@ Nguyễn Danh Tiến Nam phụ trách kiểm tích hợp. Hiển rà kế hoạc
 1. Đăng nhập Kế toán. Chọn kỳ 2026-10, phí DEMO-AREA và A101. Đối chiếu 490.000 đ với TC-S3-01.
 2. Ghi 300.000 đ. Chờ kết quả, tải lại và mở lịch sử. Đối chiếu một dòng với API và DB. Nhập 200.000 đ, ghi nhận lỗi form. Gửi yêu cầu vượt qua API để kiểm cả lớp máy chủ. Đọc lại vẫn còn 190.000 đ.
 3. Ghi 190.000 đ bằng thao tác mới. Sau khi tải lại, chọn từng dòng trong hai dòng lịch sử. Ghi mã biên nhận, tiền của lần thu, số còn nợ tại thời điểm đó. Chuyển sang phiên BQL, kiểm lại hai biên nhận và quyền chỉ đọc.
-4. Dùng DB mới cho ca lặp/đồng thời khi cần chạy lại. Nếu một lần gửi mất kết nối, tra lịch sử và mã yêu cầu trước khi thử tiếp. Ghi SHA, TC, expected, actual, owner và link chạy lại vào [báo cáo](integration-results.md). [Ma trận BR → AC → TC](traceability.md)
+4. Dùng DB mới cho ca lặp/đồng thời khi cần chạy lại. Nếu một lần gửi mất kết nối, tra lịch sử và mã yêu cầu trước khi thử tiếp. Ghi SHA, TC, expected, actual, owner và link chạy lại vào [báo cáo](../lich-su/sprint-3/tich-hop-a101-3.3.2.md). [Ma trận BR → AC → TC](traceability.md)
 
 <a id="ht3-cases"></a>
 ## Ca nghiệm thu bổ sung sau HT3.01

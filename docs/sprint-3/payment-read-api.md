@@ -196,4 +196,4 @@ Sau khi hủy lần thu 300.000đ của A101, số đã thu hiện tại trở v
 
 Các route đọc 3.2.3 dùng matcher cho hai vai trò BQL và Kế toán. Bộ [PaymentReadApiTest](../../backend/src/test/java/com/example/backend/billing/PaymentReadApiTest.java) kiểm hợp đồng, số dư sau hủy, biên nhận lịch sử và hồi quy snapshot Sprint 2.
 
-[Sequence Mermaid](uml/sequence.mmd) · [Sequence SVG](uml/sequence.svg) · [Class Mermaid](uml/class.mmd) · [Class SVG](uml/class.svg) · [Kết quả kiểm thử 3.2.3](verification-3.2.3.md)
+[Sequence Mermaid](uml/sequence.mmd) · [Sequence SVG](uml/sequence.svg) · [Class Mermaid](uml/class.mmd) · [Class SVG](uml/class.svg) · [Kết quả kiểm thử 3.2.3](../lich-su/sprint-3/api-doc-cong-no-3.2.3.md)

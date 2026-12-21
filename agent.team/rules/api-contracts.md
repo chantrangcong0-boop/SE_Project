@@ -3,7 +3,7 @@
 Inspect current controllers, DTOs, `SecurityConfig` and frontend callers first, then
 the [Sprint 1 API](../../docs/sprint-1/apartment-api.md),
 [billing API](../../docs/sprint-2/receivables-api.md) and
-[auth contract](../../docs/T6_AUTH_API.md). This is a map of current behavior, not a
+[auth contract](../../docs/lich-su/sprint-1/api-dang-nhap-t6.md). This is a map of current behavior, not a
 new contract.
 
 ## Current routes (all under `/api/v1`)

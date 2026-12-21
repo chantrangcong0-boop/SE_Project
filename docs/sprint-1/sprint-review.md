@@ -18,10 +18,10 @@ Hồ sơ tổng hợp theo đầu ra T1–T9. Mốc xác minh của bản hiện
 | T2 · Story và tiêu chí | [11 User Stories](user-stories.md) · [40 AC](acceptance-criteria.md) · [Question Log](question-log.md) | Giữ mã T2, ghi rõ các tiêu chí đã chạy và các quyết định còn mở. |
 | T3 · Trình bày | [Kịch bản demo](demo-script.md) · [Chuẩn bị trình bày](demo-readiness.md) | Kịch bản và nguồn minh chứng có trong repo. Slide chung theo kế hoạch cần đối chiếu với bộ môn học. |
 | T4 · Quyền, thiết kế và fixture | [Thiết kế dữ liệu](data-design.md) · [Quy tắc quyền](business-rules.md#br-s1-02) | Có ERD, seed đối chứng và kiểm thử quyền. |
-| T5 · Dựng môi trường | [Tích hợp](integration.md#s1-run) · [Chạy local T8](../LOCAL_RUN_T8.md) | Chạy được với MySQL demo tạm trong bài kiểm thử. |
-| T6 · Đăng nhập và phân quyền | [Hợp đồng T6](../T6_AUTH_API.md) · [Bàn giao T6](../T6_BAN_GIAO.md) · [Kết quả T6](../T6_TEST_RESULTS.md) | Bằng chứng lịch sử và ca chạy hiện hành cùng được dẫn. |
-| T7 · API hồ sơ | [Bàn giao T7](../../T7_HANDOVER.md) · [Hợp đồng API Sprint 1](apartment-api.md) | Có đường dẫn từ endpoint tới controller, service và ca kiểm thử. |
-| T8 · Tích hợp web | [Bàn giao T8](../../frontend/T8_INTEGRATION.md) · [Luồng thực thi](integration.md#s1-implementation) | API mode, vai trò, tìm kiếm, căn hộ và cư dân đã đối chiếu. |
+| T5 · Dựng môi trường | [Tích hợp](integration.md#s1-run) · [Chạy local T8](../lich-su/sprint-1/chay-local-t8.md) | Chạy được với MySQL demo tạm trong bài kiểm thử. |
+| T6 · Đăng nhập và phân quyền | [Hợp đồng T6](../lich-su/sprint-1/api-dang-nhap-t6.md) · [Bàn giao T6](../lich-su/sprint-1/ban-giao-dang-nhap-t6.md) · [Kết quả T6](../lich-su/sprint-1/kiem-thu-dang-nhap-t6.md) | Bằng chứng lịch sử và ca chạy hiện hành cùng được dẫn. |
+| T7 · API hồ sơ | [Bàn giao T7](../lich-su/sprint-1/ban-giao-can-ho-cu-dan-t7.md) · [Hợp đồng API Sprint 1](apartment-api.md) | Có đường dẫn từ endpoint tới controller, service và ca kiểm thử. |
+| T8 · Tích hợp web | [Bàn giao T8](../lich-su/sprint-1/tich-hop-frontend-t8.md) · [Luồng thực thi](integration.md#s1-implementation) | API mode, vai trò, tìm kiếm, căn hộ và cư dân đã đối chiếu. |
 | T9 · Kiểm thử và demo | [Smoke HTTP](../../tests/api/test_sprint1.py) · [Kết quả theo TC](test-results.md) · [Kịch bản demo](demo-script.md) | Đã chạy kiểm thử trên DB tạm. Buổi trình bày cần tập dượt trên máy dùng để demo. |
 
 ## Điểm còn mở và bàn giao

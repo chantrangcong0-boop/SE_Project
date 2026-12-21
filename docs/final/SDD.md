@@ -1,6 +1,6 @@
 # Tài liệu thiết kế phần mềm (SDD) · An Cư
 
-Bản tổng hợp cuối kỳ, đối chiếu với `main` tại `8128fbf` ngày 14/12/2026. Yêu cầu tương ứng ở [SRS](SRS.md).
+Thiết kế của An Cư 2.0, đối chiếu với `release/v2.0` tại `b7e809b` ngày 21/12/2026. Yêu cầu tương ứng ở [SRS](SRS.md).
 
 ## 1. Kiến trúc tổng thể
 
@@ -18,7 +18,7 @@ flowchart LR
 | Dịch vụ | Spring Boot 4, Spring Security, JdbcTemplate | Xác thực, phân quyền, quy tắc nghiệp vụ, giao dịch. |
 | Dữ liệu | MySQL 8.4 (H2 chế độ MySQL khi test) | Lưu trữ, khóa duy nhất, khóa ngoại, ràng buộc CHECK. |
 
-Sơ đồ chi tiết: [Component](../closeout/uml/component.mmd), [Deployment](../closeout/uml/deployment.mmd).
+Sơ đồ chi tiết: [Component](uml/component.mmd), [Deployment](uml/deployment.mmd).
 
 ## 2. Thiết kế backend
 
@@ -41,6 +41,7 @@ Mỗi gói theo chiều nghiệp vụ, bên trong chia Controller → Service �
 - Mật khẩu băm BCrypt trong `app_users.password_hash`.
 - Đăng nhập thành công cấp token ngẫu nhiên (`SecureRandom`). `TokenStore` chỉ giữ SHA-256 của token trong bộ nhớ, kèm hạn dùng (mặc định 1.800 giây) và phiên bản tài khoản.
 - Đổi mật khẩu, đặt lại mật khẩu hoặc khóa tài khoản cập nhật `session_changed_at`; mọi token cũ của tài khoản đó bị từ chối.
+- Khóa tài khoản kiểm số BQL còn hoạt động trong cùng giao dịch, nên không thể khóa mất BQL cuối cùng (`409 LAST_ACTIVE_BQL`).
 - Phiên nằm trong bộ nhớ nên khởi động lại máy chủ thì mọi người phải đăng nhập lại.
 
 ### 2.3. Tính phí
@@ -62,7 +63,7 @@ Căn có số lượng 0 được bỏ qua và hiện trong mục "không phát 
 2. Phát hành (`POST /receivables/issue`): trong một giao dịch, khóa kỳ, loại phí và cặp kỳ–phí bằng `SELECT … FOR UPDATE`, rồi tính lại và kiểm điều kiện phát hành. Giao diện gửi `previewKey` từ bản xem trước để API đối chiếu. API vẫn hỗ trợ client cũ chỉ gửi hai ID. Ghi toàn bộ khoản với snapshot đơn giá, diện tích hoặc số lượng. Lỗi ở bất kỳ căn nào thì không ghi khoản nào.
 3. Khóa duy nhất `receivables(billing_period_id, fee_type_id, apartment_id)` chặn phát hành trùng, kể cả khi hai yêu cầu đến cùng lúc; bên thua nhận `409`.
 
-Sơ đồ: [Sequence](../sprint-3/uml/sequence.svg), [Activity](../closeout/uml/activity.mmd), [Class](../sprint-3/uml/class.svg).
+Sơ đồ: [Sequence](../sprint-3/uml/sequence.svg), [Activity](uml/activity.mmd), [Class](../sprint-3/uml/class.svg).
 
 ### 2.5. Ghi thu và hủy lần thu
 
@@ -71,17 +72,30 @@ Sơ đồ: [Sequence](../sprint-3/uml/sequence.svg), [Activity](../closeout/uml/
 3. Từ chối nếu số tiền ≤ 0, vượt số còn nợ hoặc khoản không tồn tại. Nếu `clientRequestId` đã dùng cho khoản này thì trả `409 DUPLICATE_PAYMENT_REQUEST`.
 4. Ghi `receivable_payments` với mã biên nhận và `paid_after_vnd`. Trạng thái công nợ `UNPAID`, `PARTIALLY_PAID` hoặc `PAID` được tính từ các lần thu chưa hủy. Snapshot `receivables.status` giữ nguyên `UNPAID`.
 5. Hủy (`POST /payments/{id}/void`): ghi `payment_voids` với lý do, người và thời điểm hủy; không sửa dòng gốc; trạng thái khoản tính lại.
+6. Nếu mất phản hồi, giao diện giữ `clientRequestId` theo người dùng, kể cả khi phải đăng nhập lại. Gửi lại cùng mã không ghi lần hai.
 
 Hợp đồng chi tiết: [payment-api](../sprint-3/payment-api.md), [payment-read-api](../sprint-3/payment-read-api.md), [receipt-contract](../sprint-3/receipt-contract.md).
 
-### 2.6. Mẫu thiết kế
+### 2.6. Hai người cùng sửa
+
+Bốn bảng `apartments`, `residents`, `fee_types`, `billing_periods` có cột `version`. Client gửi lại phiên bản đã đọc. Service khóa dòng, so phiên bản bằng `RowVersion.check`, rồi mới ghi. Nếu lệch thì trả `409 STALE_DATA` và không ghi gì. Đơn giá dùng phiên bản của loại phí.
+
+Các luồng khác có cách kiểm riêng:
+
+| Luồng | Cách kiểm | Mã lỗi |
+| --- | --- | --- |
+| Phát hành khoản | `previewKey` của bản xem trước | `PREVIEW_CHANGED` |
+| Đóng kỳ | Danh sách phí chưa phát hành mà người dùng đã xem | `PERIOD_CLOSE_PREVIEW_CHANGED` |
+| Bỏ căn đã có chỉ số khỏi kỳ | Số chỉ số sẽ xóa mà người dùng đã xác nhận | `READING_REMOVAL_CONFIRMATION_REQUIRED` |
+
+### 2.7. Mẫu thiết kế
 
 | Mẫu | Vị trí |
 | --- | --- |
 | Layered Architecture | Controller → Service → Repository/`JdbcTemplate` ở 5 miền backend; React dựng phần hiển thị. |
 | Repository | `ApartmentRepository`, `ResidentRepository`, `AppUserRepository` bọc truy vấn JPA. |
-| DTO | 61 Java `record` cho request/response, gồm khuôn lỗi `ErrorResponse`. |
-| Dependency Injection | 22 lớp nhận phụ thuộc qua constructor do Spring tiêm. |
+| DTO | 66 Java `record` cho request/response, gồm khuôn lỗi `ErrorResponse`. |
+| Dependency Injection | 29 lớp nhận phụ thuộc qua constructor do Spring tiêm. |
 | Singleton | Bean Spring; `TokenStore`, `LoginAttemptLimiter` giữ trạng thái chung. |
 | Strategy | `FeeCalculation.STRATEGIES` cho `fixed` và `per_m2`. |
 | Chain of Responsibility | Spring Security filter chain có `BearerTokenFilter`. |
@@ -90,7 +104,7 @@ Hợp đồng chi tiết: [payment-api](../sprint-3/payment-api.md), [payment-re
 | Facade | `authSession.request` che việc gắn token, gọi `fetch`, đổi lỗi cho 10 tệp frontend. |
 | Observer | `frontend/src/auth/authSession.js`: `App.jsx` đăng ký nghe thay đổi phiên. |
 
-Bằng chứng từng mẫu: [design-patterns](../closeout/design-patterns.md).
+Bằng chứng từng mẫu: [design-patterns](design-patterns.md).
 
 ## 3. Thiết kế frontend
 
@@ -105,7 +119,7 @@ Menu chia nhóm: Không gian làm việc (Tổng quan), Hồ sơ (Căn hộ), Th
 
 ## 4. Thiết kế dữ liệu
 
-18 bảng, tạo bằng migration `database/01`–`14` (các file `seed` chỉ nạp dữ liệu demo).
+18 bảng, tạo bằng migration 01, 05, 07, 08, 10, 12, 13, 15, 16, 17 trong [database](../../database). Các file 02, 06, 09, 11, 14 chỉ nạp dữ liệu demo. Migration 15–17 thuộc bản 2.0: nới cột chi tiết biến động, thêm khóa biển số chuẩn hóa và thêm cột `version`.
 
 ```mermaid
 erDiagram
@@ -133,8 +147,8 @@ erDiagram
 | Nhóm | Bảng | Ràng buộc chính |
 | --- | --- | --- |
 | Tài khoản | `roles`, `app_users` | `username` duy nhất; `active`, `session_changed_at` cho khóa và thu hồi phiên. |
-| Hồ sơ | `apartments`, `residents`, `resident_registrations`, `resident_events`, `vehicles` | Mã căn duy nhất; CCCD duy nhất trong cư dân đang ở; tối đa một chủ hộ đang ở mỗi căn; biển số duy nhất trong xe đang gửi; `resident_events` chỉ thêm. |
-| Cấu hình thu | `fee_types`, `fee_rates`, `billing_periods`, `billing_period_fees`, `billing_targets`, `utility_readings` | Một đơn giá mỗi loại phí cho mỗi ngày hiệu lực; kỳ có `status` và người, thời điểm đóng. |
+| Hồ sơ | `apartments`, `residents`, `resident_registrations`, `resident_events`, `vehicles` | Mã căn duy nhất; CCCD duy nhất trong cư dân đang ở; tối đa một chủ hộ đang ở mỗi căn; biển số duy nhất trong xe đang gửi theo khóa chuẩn hóa `active_plate_key`; `resident_events` chỉ thêm; `apartments` và `residents` có `version`. |
+| Cấu hình thu | `fee_types`, `fee_rates`, `billing_periods`, `billing_period_fees`, `billing_targets`, `utility_readings` | Một đơn giá mỗi loại phí cho mỗi ngày hiệu lực; kỳ có `status` và người, thời điểm đóng; `fee_types` và `billing_periods` có `version`. |
 | Phải thu và thanh toán | `receivables`, `receivable_payments`, `payment_voids` | Khóa duy nhất căn–kỳ–phí; `receipt_code` duy nhất; `(receivable_id, client_request_id)` duy nhất; snapshot đơn giá, diện tích, số lượng. |
 | Quỹ | `donation_campaigns`, `donations` | `(campaign_id, client_request_id)` duy nhất. |
 
@@ -144,52 +158,35 @@ Tài khoản MySQL của ứng dụng chỉ có `SELECT` và các quyền ghi c�
 
 ## 5. Thiết kế API
 
-53 endpoint nghiệp vụ dưới `/api/v1`. Cột Quyền: **K** = khách, **B** = BQL, **T** = Kế toán.
+53 endpoint nghiệp vụ dưới `/api/v1`. Danh sách từng endpoint kèm quyền ở [mục lục API](API.md).
 
-| Nhóm | Phương thức và đường dẫn | Quyền |
-| --- | --- | --- |
-| Xác thực | `POST /auth/login` | K |
-| | `POST /auth/logout`, `POST /auth/password` | B, T |
-| Tài khoản | `GET /users`, `POST /users`, `PATCH /users/{id}`, `POST /users/{id}/password` | B |
-| Căn hộ | `GET /apartments`, `GET /apartments/{id}`, `GET /apartments/{id}/residents` | B, T |
-| | `POST /apartments`, `PATCH /apartments/{id}`, `DELETE /apartments/{id}` | B |
-| Cư dân | `POST /apartments/{id}/residents`, `PATCH /residents/{id}`, `POST /residents/{id}/move-out` | B |
-| | `GET /apartments/{id}/registrations`, `GET /apartments/{id}/resident-events` | B, T |
-| | `POST /residents/{id}/registrations`, `POST /registrations/{id}/end` | B |
-| Phương tiện | `GET /apartments/{id}/vehicles` | B, T |
-| | `POST /apartments/{id}/vehicles`, `POST /vehicles/{id}/remove` | B |
-| Cấu hình phí | `GET /billing/fees`, `GET /billing/fees/{id}/rates`, `GET /billing/periods`, `GET /billing/periods/{id}` | B, T |
-| | `POST /billing/fees`, `PATCH /billing/fees/{id}`, `POST /billing/fees/{id}/rates`, `PATCH /billing/fees/{id}/rates/{rateId}`, `POST /billing/periods`, `PATCH /billing/periods/{id}/scope`, `POST /billing/periods/{id}/close` | B |
-| Chỉ số | `GET`, `POST /billing/periods/{id}/fees/{feeId}/readings` | B, T |
-| Phải thu | `POST /receivables/preview`, `POST /receivables/issue`, `GET /receivables` | B, T |
-| Thanh toán | `POST /receivables/{id}/payments`, `POST /payments/{id}/void` | T |
-| | `GET /receivables/balances`, `GET /receivables/{id}/payments`, `GET /payments/{id}/receipt` | B, T |
-| Báo cáo | `GET /reports/periods/{id}`, `GET /reports/periods/{id}/export.csv`, `GET /apartments/{id}/receivables` | B, T |
-| Quỹ | `GET /donations/campaigns`, `GET /donations/campaigns/{id}/donations` | B, T |
-| | `POST /donations/campaigns`, `POST /donations/campaigns/{id}/close` | B |
-| | `POST /donations/campaigns/{id}/donations` | T |
-| Thống kê | `GET /statistics/overview` | B, T |
+Quy ước thiết kế:
 
-Endpoint không có trong bảng bị `denyAll`. Hai endpoint `/api/test/apartments` chỉ bật ở profile `test` và không tính vào số trên. Hợp đồng chi tiết theo nhóm: [apartment-api](../sprint-1/apartment-api.md), [receivables-api](../sprint-2/receivables-api.md), [payment-api](../sprint-3/payment-api.md), [payment-read-api](../sprint-3/payment-read-api.md), [report-api](../sprint-3/report-api.md), [resident-api](../sprint-3/resident-api.md), [account-api](../sprint-3/account-api.md), [bluemoon-api](../sprint-3/bluemoon-api.md).
+- Quyền khai báo tập trung trong `SecurityConfig`. Đường dẫn không khai báo bị `denyAll`.
+- Tiền truyền bằng chuỗi số nguyên (`…VndExact`) để JavaScript không làm tròn.
+- Mọi lỗi dùng chung khuôn `{ code, message, field }`.
+- Trường lạ hoặc sai kiểu bị từ chối với `400`.
+
+Hợp đồng chi tiết theo nhóm: [apartment-api](../sprint-1/apartment-api.md), [receivables-api](../sprint-2/receivables-api.md), [payment-api](../sprint-3/payment-api.md), [payment-read-api](../sprint-3/payment-read-api.md), [report-api](../sprint-3/report-api.md), [resident-api](../sprint-3/resident-api.md), [account-api](../sprint-3/account-api.md), [bluemoon-api](../sprint-3/bluemoon-api.md).
 
 ## 6. Giao diện người dùng
 
-Wireframe và Use Case: [wireframe-index](../closeout/wireframe-index.md), [wireframe Sprint 3](../sprint-3/wireframe/wireframe.drawio), [use-case Sprint 3](../sprint-3/uml/use-case.mmd). Ảnh giao diện thật: [presentation-evidence](../closeout/presentation-evidence.md), `docs/sprint-3/evidence`.
+Wireframe và Use Case: [wireframe-index](../lich-su/closeout-sprint-1-2/wireframe-index.md), [wireframe Sprint 3](../sprint-3/wireframe/wireframe.drawio), [use-case Sprint 3](../sprint-3/uml/use-case.mmd). Ảnh giao diện thật: [presentation-evidence](../lich-su/closeout-sprint-1-2/presentation-evidence.md), `docs/sprint-3/evidence`.
 
 ## 7. Triển khai
 
 | Môi trường | Cách dựng |
 | --- | --- |
-| Máy cá nhân | MySQL 8.4 + `scripts/start-local.ps1`, frontend `npm run dev`. Xem [README](../../README.md). |
-| CI | GitHub Actions: build và test backend, lint/test/build frontend, build image Docker rồi chạy smoke `api`, `browser`, `payments-flow`, `payments-race`, `payments-browser`, `residents-browser` với MySQL thật. Nhánh `main` đẩy image lên GHCR. |
-| Online | Frontend trên Vercel, backend Spring Boot và MySQL trên Railway; Vercel chuyển `/api/v1/*` sang Railway qua HTTPS. Xem [vercel-deployment](../sprint-3/vercel-deployment.md), [demo-runbook](../closeout/demo-runbook.md). |
+| Máy cá nhân | MySQL 8.4 + `scripts/start-local.ps1`, frontend `npm run dev`. Xem [hướng dẫn chạy local](../van-hanh/chay-local.md). |
+| CI | GitHub Actions trên PR và push vào `main`, `release/**`: build và test backend, lint/test/build frontend, build image Docker rồi chạy smoke `api`, `browser`, `payments-flow`, `payments-race`, `payments-browser`, `residents-browser` với MySQL thật. Chỉ `main` đẩy image lên GHCR. Xem [CI/CD](../van-hanh/ci-cd.md). |
+| Online | Frontend trên Vercel, backend Spring Boot và MySQL trên Railway; Vercel chuyển `/api/v1/*` sang Railway qua HTTPS. Bản ghi nhận gần nhất là v1. Xem [Triển khai online](../van-hanh/trien-khai-online.md). |
 
 ## 8. Kiểm thử
 
-| Lớp | Công cụ | Số ca trên `main` `8128fbf` |
+| Lớp | Công cụ | Kết quả CI trên `b7e809b` |
 | --- | --- | --- |
-| Backend | JUnit, MockMvc, H2 chế độ MySQL | 307 test, CI đạt |
-| Frontend | `node --test` | 112 test, CI đạt |
-| Tích hợp | Python và Node gọi API thật trên MySQL; Chromium cho luồng giao diện | Chạy trong smoke CI |
+| Backend | JUnit, MockMvc, H2 chế độ MySQL | 348/348 đạt |
+| Frontend | `node --test` | 167/167 đạt |
+| Tích hợp | Python và Node gọi API thật trên MySQL; Chromium cho luồng giao diện | Đạt trong CI |
 
-Kế hoạch và kết quả: [test-plan S3](../sprint-3/test-plan.md), [test-results S3](../sprint-3/test-results.md), [regression-checklist](../closeout/regression-checklist.md), [bluemoon-test-cases](../sprint-3/bluemoon-test-cases.md).
+Chi tiết và phần chưa được kiểm: [Kiểm thử](KIEM_THU.md). Hồ sơ theo sprint: [test-plan S3](../sprint-3/test-plan.md), [test-results S3](../sprint-3/test-results.md), [regression-checklist](../lich-su/closeout-sprint-1-2/regression-checklist.md), [bluemoon-test-cases](../sprint-3/bluemoon-test-cases.md).

@@ -67,4 +67,4 @@ US-10 và US-11 chờ quyết định Q-02 nên chưa làm trong Sprint 1. Chứ
 
 - **AC-05.3/05.5** có bằng chứng tra cứu chính xác ở API. Tìm nhanh thực hiện khi có mã, còn bộ lọc dành cho bảng hỗ trợ mã một phần và dùng ô trống để xóa bộ lọc. [Q-08](question-log.md#q-08)
 - **AC-10.1–10.4 và AC-11.1–11.4** không có kết quả trong Sprint 1 vì chờ [Q-02](question-log.md#q-02). Kết quả sau khi làm ở Sprint 3 ở [mục trên](#s1-us10-11).
-- Kết quả lịch sử 16–17/11/2026 vẫn dùng để đối chiếu bàn giao. [T6 test](../T6_TEST_RESULTS.md) · [T6 HTTP](../evidence/t6-http-2026-11-16.json) · [T8 local API](../evidence/t8-local-real-api-2026-11-17.json)
+- Kết quả lịch sử 16–17/11/2026 vẫn dùng để đối chiếu bàn giao. [T6 test](../lich-su/sprint-1/kiem-thu-dang-nhap-t6.md) · [T6 HTTP](../lich-su/evidence/t6-http-2026-11-16.json) · [T8 local API](../lich-su/evidence/t8-local-real-api-2026-11-17.json)

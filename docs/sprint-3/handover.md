@@ -2,7 +2,7 @@
 
 **3.3.4.c · Nguyễn Văn Huấn · Người rà Nguyễn Danh Tiến Nam · Cập nhật 11/12/2026**
 
-**Trạng thái: đã kiểm URL, đạt.** URL: <https://ancu.vercel.app> (Đoàn Công Minh, [PR #20](https://github.com/chantrangcong0-boop/SE_Project/pull/20)). Theo [báo cáo triển khai](vercel-deployment.md), bản đang chạy là `7a6183c`. Phần ghi thu không chạy trên URL này mà trên DB thử.
+**Trạng thái: đã kiểm URL, đạt.** URL: <https://ancu.vercel.app> (Đoàn Công Minh, [PR #20](https://github.com/chantrangcong0-boop/SE_Project/pull/20)). Theo [báo cáo triển khai](../van-hanh/trien-khai-online.md), bản đang chạy là `7a6183c`. Phần ghi thu không chạy trên URL này mà trên DB thử.
 
 ## Hồ sơ đã có
 
@@ -10,20 +10,20 @@
 | --- | --- |
 | [demo-script.md](demo-script.md) | Kịch bản nói và thao tác A101 |
 | [presentation-evidence.md](presentation-evidence.md) | Danh mục 7 ảnh, mốc mã và môi trường chụp |
-| [verification-3.1.3.md](verification-3.1.3.md) | Kết quả kiểm giao diện thu tiền trên backend và MySQL local |
+| [verification-3.1.3.md](../lich-su/sprint-3/form-ghi-thu-3.1.3.md) | Kết quả kiểm giao diện thu tiền trên backend và MySQL local |
 
 Kiểm trên máy local không thay cho việc kiểm URL độc lập.
 
 ## Cần nhận trước khi kiểm
 
 - [x] URL demo (Công Minh).
-- [x] Mã commit URL đang chạy: `7a6183c`, ghi trong [báo cáo triển khai](vercel-deployment.md). Từ bên ngoài không đọc được mã này.
+- [x] Mã commit URL đang chạy: `7a6183c`, ghi trong [báo cáo triển khai](../van-hanh/trien-khai-online.md). Từ bên ngoài không đọc được mã này.
 - [x] Mật khẩu `demo_bql` và `demo_ketoan`, giữ trong tệp `.env` không đưa vào Git. Không ghi vào repo, sheet, ảnh hay log.
 - [x] Dữ liệu còn sạch: A101 kỳ `2026-10`, phí `DEMO-AREA`, 490.000 đ, chưa thu (thấy ở bước 2 và 6).
 
 ## Các bước kiểm
 
-Dùng phiên trình duyệt mới trên máy khác với máy dựng demo. **Trên URL bàn giao chỉ đọc, không ghi thu:** A101 phải còn 490.000 đ và lịch sử trống cho người chấm ([runbook 3.3.5, mục 6](../closeout/demo-runbook.md#6-sprint-3--môi-trường-demo-335)). Bước 3–5 chạy trên DB thử.
+Dùng phiên trình duyệt mới trên máy khác với máy dựng demo. **Trên URL bàn giao chỉ đọc, không ghi thu:** A101 phải còn 490.000 đ và lịch sử trống cho người chấm ([runbook 3.3.5, mục 6](../lich-su/closeout-sprint-1-2/demo-runbook.md#6-sprint-3--môi-trường-demo-335)). Bước 3–5 chạy trên DB thử.
 
 | # | Nơi chạy | Vai trò | Thao tác | Kết quả cần thấy | Kết quả thực tế |
 | --- | --- | --- | --- | --- | --- |

@@ -76,7 +76,7 @@ tra khoản. `receivableId` là ID dương của khoản đã phát hành.
 | `note` | Tùy chọn, nhận chuỗi hoặc null. Tối đa 1.000 ký tự Unicode. |
 
 Form 3.1.3 đã đồng bộ giới hạn 18 chữ số với API và kiểm số dư bằng chuỗi
-tiền nguyên. Xem [kết quả ghép form](verification-3.1.3.md) và [phạm vi demo đã rà](demo-scope-review.md).
+tiền nguyên. Xem [kết quả ghép form](../lich-su/sprint-3/form-ghi-thu-3.1.3.md) và [phạm vi demo đã rà](demo-scope-review.md).
 
 Ví dụ HTTP `201 Created` cho A101, kỳ `2026-10`, phí `DEMO-AREA`.
 ID và mã biên nhận do server sinh, mã biên nhận được coi là chuỗi định danh.

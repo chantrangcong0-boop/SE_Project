@@ -24,4 +24,4 @@
 
 - Nếu đã dùng kỳ mẫu, BQL tạo một tháng khác còn trống, chọn `DEMO-AREA` và đúng A101, A102 để diễn tập lại. Chọn thêm một kỳ chưa phát hành để trình bày danh sách rỗng.
 - Bộ kiểm thử Chromium tự dựng MySQL mới và tạo ảnh cho các bước chính. Chạy `bash scripts/smoke-image.sh ancu:ci browser` sau khi [build và cài Chromium](integration.md#tái-chạy). Có thể lấy ảnh từ artifact `sprint-2-demo` trên [GitHub Actions](https://github.com/chantrangcong0-boop/SE_Project/actions/workflows/ci-cd.yml).
-- Ảnh chụp sẵn trong repo gồm [cấu hình](../evidence/sprint2-config.png), [bản tính trước](../evidence/sprint2-preview.png), [A101 đã phát hành](../evidence/sprint2-issued.png) và [phản hồi khi phát hành lặp](../evidence/sprint2-duplicate.png).
+- Ảnh chụp sẵn trong repo gồm [cấu hình](../lich-su/evidence/sprint2-config.png), [bản tính trước](../lich-su/evidence/sprint2-preview.png), [A101 đã phát hành](../lich-su/evidence/sprint2-issued.png) và [phản hồi khi phát hành lặp](../lich-su/evidence/sprint2-duplicate.png).

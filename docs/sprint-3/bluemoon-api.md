@@ -62,6 +62,8 @@ nguyên chỉ số đã lưu.
 Giao diện yêu cầu lưu hoặc hoàn tác thay đổi chỉ số trước khi phát hành. Bản xem trước
 dùng chỉ số đã lưu. Xóa trống ô đã có số không xóa chỉ số đã lưu.
 
+**Quỹ đóng góp**
+
 | Phương thức, đường dẫn | Vai trò | Ghi chú |
 | --- | --- | --- |
 | `GET /api/v1/donations/campaigns` | Cả hai | `id, code, name, description, startsOn, endsOn, status, donationCount, apartmentCount, totalVndExact`. |
