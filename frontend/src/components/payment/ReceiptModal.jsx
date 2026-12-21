@@ -17,6 +17,9 @@ export function ReceiptModal({
   const [result, setResult] = useState(null)
   const [printState, setPrintState] = useState(null)
   const printing = useRef(null)
+  const ownPrint = useRef(false)
+  const printButton = useRef(null)
+  const [nativePrint, setNativePrint] = useState(false)
 
   const request = useMemo(
     () => ({ paymentId, open, revision, loadReceipt }),
@@ -63,6 +66,34 @@ export function ReceiptModal({
     printing.current = null
   }, [request])
 
+  // A print started by the browser would put the receipt as loaded earlier on paper, void stamp or not.
+  useEffect(() => {
+    if (!open || !paymentId) return
+
+    function shortcut(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') {
+        event.preventDefault()
+        printButton.current?.click()
+      }
+    }
+    // The browser menu cannot wait for a read, so it gets a hint instead of the receipt.
+    function beforePrint() {
+      if (!ownPrint.current) flushSync(() => setNativePrint(true))
+    }
+    function afterPrint() {
+      setNativePrint(false)
+    }
+    window.addEventListener('keydown', shortcut)
+    window.addEventListener('beforeprint', beforePrint)
+    window.addEventListener('afterprint', afterPrint)
+    return () => {
+      window.removeEventListener('keydown', shortcut)
+      window.removeEventListener('beforeprint', beforePrint)
+      window.removeEventListener('afterprint', afterPrint)
+      setNativePrint(false)
+    }
+  }, [open, paymentId])
+
   async function print() {
     if (printing.current) return
     const controller = new AbortController()
@@ -77,7 +108,14 @@ export function ReceiptModal({
           setResult({ request, data, error: null })
           setPrintState(null)
         }),
-        print: () => window.print(),
+        print: () => {
+          ownPrint.current = true
+          try {
+            window.print()
+          } finally {
+            ownPrint.current = false
+          }
+        },
       })
     } catch (error) {
       if (!controller.signal.aborted) setPrintState({ request, error })
@@ -125,7 +163,9 @@ export function ReceiptModal({
         </>
       )}
 
-      {receipt?.voided && (
+      {nativePrint && <p>Hãy dùng nút In phiếu thu để in trạng thái mới nhất.</p>}
+
+      {!nativePrint && receipt?.voided && (
         <div className="billing-voided-stamp">
           <strong>ĐÃ HỦY</strong>
           <span>Tài khoản #{receipt.voidedBy} hủy lúc {vietnamTime(receipt.voidedAt)} (giờ Việt Nam).</span>
@@ -134,7 +174,7 @@ export function ReceiptModal({
         </div>
       )}
 
-      {receipt && (
+      {!nativePrint && receipt && (
         <dl className="billing-detail">
           <dt>Mã biên nhận</dt>
           <dd>{receipt.receiptCode}</dd>
@@ -186,7 +226,8 @@ export function ReceiptModal({
 
       <div className="billing-actions receipt-actions">
         {receipt && (
-          <button type="button" className="button button--primary" disabled={printCheck?.pending} onClick={print}>
+          <button type="button" ref={printButton} className="button button--primary" disabled={printCheck?.pending}
+            onClick={print}>
             {printCheck?.pending ? 'Đang kiểm tra…' : 'In phiếu thu'}
           </button>
         )}
