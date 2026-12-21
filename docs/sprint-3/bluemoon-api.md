@@ -88,6 +88,12 @@ số khoản, số căn và trạng thái với chi tiết. Một lần tải da
 cả trạng thái đợt và các khoản đóng góp đều đọc thành công. Phản hồi của chi tiết đã
 bị hủy khi chuyển đợt được bỏ qua.
 
+Khi Kế toán chuyển từ đợt A sang B trong lúc ghi đóng góp ở A, yêu cầu ghi vẫn tiếp
+tục. Nếu quay lại A trước khi nhận phản hồi, giao diện chờ yêu cầu đó hoàn tất rồi
+đọc lại trạng thái và các khoản đóng góp của A trước khi cho nhập tiếp. Nếu đọc lỗi,
+**Thử lại** chỉ gửi yêu cầu đọc. Nếu vẫn ở B, phản hồi của A không đổi đợt đang xem
+hay xóa nội dung đang nhập ở B.
+
 Khi tạo đợt gặp lỗi mạng hoặc phản hồi 5xx, giao diện giữ nội dung nhập và thông báo
 chưa rõ đợt đã được tạo hay chưa, đồng thời tải lại danh sách để người dùng kiểm tra.
 Trong lúc tải lại, nút tạo và các ô nhập tạm khóa. Tải danh sách lỗi thì có thể thử lại

@@ -23,9 +23,9 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXE
 let passed = 0
 try {
   for (const theme of ['light', 'dark']) {
-    async function setup({ role = 'ACCOUNTANT', current = campaign, rows = [donation] } = {}) {
+    async function setup({ role = 'ACCOUNTANT', current = campaign, rows = [donation], switching = false } = {}) {
       const page = await browser.newPage({ serviceWorkers: 'block',
-        viewport: theme === 'light' ? { width: 1280, height: 900 } : { width: 390, height: 844 } })
+        viewport: theme === 'light' ? { width: 1280, height: 900 } : { width: switching ? 375 : 390, height: 844 } })
       await page.addInitScript(value => localStorage.setItem('an-cu-theme', value), theme)
       page.setDefaultTimeout(5000)
       const state = { current, rows, campaignReads: 0, donationReads: 0, writes: 0,
@@ -43,13 +43,17 @@ try {
         if (path === root) {
           const initial = ++state.campaignReads === 1
           const response = initial ? [campaign] : state.current ? [state.current] : []
+          if (switching) response.push({ ...campaign, id: 6, code: 'KHAC', name: 'Khác',
+            donationCount: 0, apartmentCount: 0, totalVndExact: '0' })
           if (!initial) await state.campaignGate?.promise
           return route.fulfill(!initial && state.failCampaigns
             ? { status: 503, json: { code: 'UNAVAILABLE' } } : { json: response })
         }
+        if (path === `${root}/6/donations`) return route.fulfill({ json: [] })
         if (path === `${root}/5/donations`) {
           if (route.request().method() === 'POST') {
             state.writes++
+            await state.writeGate?.promise
             if (state.writeCode === 'LOST_RESPONSE') {
               const saved = { ...donation, ...route.request().postDataJSON(), id: 20 }
               state.rows = [...state.rows, saved]
@@ -81,10 +85,12 @@ try {
       await page.getByLabel('Mật khẩu', { exact: true }).fill(randomBytes(18).toString('hex'))
       await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
       assert.equal(await page.locator('html').getAttribute('data-theme'), theme)
-      await page.getByRole('button', { name: 'Xem chi tiết' }).click()
+      const row = code => page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: code, exact: true }) })
+      const select = code => row(code).getByRole('button', { name: 'Xem chi tiết' }).click()
+      await select('QUY')
       const detail = page.getByRole('region', { name: 'QUY · Quỹ' })
       const form = detail.getByRole('form', { name: 'Ghi nhận đóng góp' })
-      return { page, state, detail, form }
+      return { page, state, detail, form, select, row }
     }
 
     async function check(name, run) {
@@ -193,6 +199,80 @@ try {
         assert.equal(state.writes, 2)
         assert.equal(state.rows.length, 2)
       } finally { await page.close() }
+    })
+
+    async function leaveDuringWrite({ page, state, form, select }) {
+      state.writeGate = deferred()
+      await form.getByLabel('Số tiền (đồng)').fill('200000')
+      const sent = page.waitForRequest(request => request.method() === 'POST' && request.url() === origin + root + '/5/donations')
+      await form.getByRole('button', { name: 'Ghi nhận', exact: true }).click()
+      await sent
+      await select('KHAC')
+      const other = page.getByRole('region', { name: 'KHAC · Khác' })
+      await other.getByLabel('Số tiền (đồng)').fill('123456')
+      return other
+    }
+
+    for (const outcome of ['201', 'LOST_RESPONSE', 'READ_ERROR']) {
+      await check(`Returning to a campaign during a write waits for fresh donations (${outcome})`, async () => {
+        const context = await setup({ switching: true })
+        const { page, state, detail, form, select, row } = context
+        try {
+          await leaveDuringWrite(context)
+          await select('QUY')
+          await detail.waitFor()
+          // Wait for the returning view to show either the pending write or the stale editable form.
+          const amount = form.getByLabel('Số tiền (đồng)')
+          await detail.getByText(/Đang ghi nhận đóng góp/).or(amount).first().waitFor()
+          const canResubmit = await amount.isVisible() && await amount.isEnabled()
+          if (outcome === 'LOST_RESPONSE') state.writeCode = outcome
+          state.failDonations = outcome === 'READ_ERROR'
+          state.current = { ...campaign, donationCount: 2, totalVndExact: '700000' }
+          state.writeGate.resolve()
+          if (state.failDonations) {
+            const retry = detail.getByRole('button', { name: 'Thử lại' })
+            await retry.waitFor()
+            assert.ok(!await amount.isVisible() || await amount.isDisabled())
+            state.failDonations = false
+            await retry.click()
+          }
+          await detail.getByText(/2 khoản · 1 căn · 700\.000 đ/).waitFor()
+          await row('QUY').getByRole('cell', { name: money('700000'), exact: true }).waitFor()
+          assert.equal(canResubmit, false, 'Cannot re-enter the same payment while the first write is pending')
+          await amount.waitFor()
+          assert.equal(await amount.isEnabled(), true)
+          assert.equal(await detail.getByRole('cell', { name: money('200000'), exact: true }).count(), 1)
+          assert.equal(state.writes, 1)
+          assert.equal(state.rows.length, 2)
+          if (outcome === 'LOST_RESPONSE') {
+            const notice = detail.getByText(/Chưa rõ đã ghi được chưa/)
+            await notice.waitFor()
+            state.writeCode = 'DUPLICATE_REQUEST'
+            await amount.fill('200000')
+            await form.getByRole('button', { name: 'Ghi nhận', exact: true }).click()
+            await form.getByText(/Khoản này đã được ghi nhận ở lần gửi trước/).waitFor()
+            await detail.getByText(/2 khoản · 1 căn · 700\.000 đ/).waitFor()
+            assert.equal(await notice.count(), 0)
+            assert.equal(state.writes, 2)
+            assert.equal(state.rows.length, 2)
+          }
+        } finally { state.writeGate?.resolve(); await page.close() }
+      })
+    }
+
+    await check('A late donation updates its own row without replacing another campaign or draft', async () => {
+      const context = await setup({ switching: true })
+      const { state, page, row, detail } = context
+      try {
+        const other = await leaveDuringWrite(context)
+        state.current = { ...campaign, donationCount: 2, totalVndExact: '700000' }
+        state.writeGate.resolve()
+        await row('QUY').getByRole('cell', { name: money('700000'), exact: true }).waitFor()
+        assert.equal(await detail.count(), 0)
+        assert.equal(await other.getByLabel('Số tiền (đồng)').inputValue(), '123456')
+        assert.match(await other.innerText(), /0 khoản · 0 căn · 0 đ/)
+        assert.equal(state.writes, 1)
+      } finally { state.writeGate?.resolve(); await page.close() }
     })
 
     await check('Missing fresh campaign fails closed and can be retried', async () => {
