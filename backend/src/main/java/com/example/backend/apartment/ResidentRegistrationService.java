@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
@@ -26,6 +27,7 @@ import tools.jackson.databind.JsonNode;
 public class ResidentRegistrationService {
 
     private static final Set<String> KINDS = Set.of("TEMP_RESIDENCE", "TEMP_ABSENCE");
+    private static final DateTimeFormatter VN_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String SELECT = """
             SELECT g.id, g.resident_id, r.full_name, r.apartment_id, g.kind, g.starts_on,
                    g.ends_on, g.address, g.reason, g.created_at_utc
@@ -72,8 +74,9 @@ public class ResidentRegistrationService {
         LocalDate startsOn = ResidentService.readDate(body.get("startsOn"), "startsOn", "Ngày bắt đầu");
         LocalDate endsOn = body.has("endsOn") && !body.get("endsOn").isNull()
                 ? ResidentService.readDate(body.get("endsOn"), "endsOn", "Ngày kết thúc") : null;
-        if (endsOn != null && endsOn.isBefore(startsOn)) {
-            throw ApiException.validation("endsOn", "Ngày kết thúc không được trước ngày bắt đầu.");
+        if (endsOn != null && !endsOn.isAfter(startsOn)) {
+            throw ApiException.validation("endsOn",
+                    "Ngày kết thúc phải sau ngày bắt đầu. Nếu chỉ một ngày, hãy chọn ngày hôm sau.");
         }
         String address = optionalText(body.get("address"), "address", 255, "Địa chỉ tối đa 255 ký tự.");
         String reason = optionalText(body.get("reason"), "reason", ResidentEventLog.MAX_DETAIL_LENGTH,
@@ -182,7 +185,8 @@ public class ResidentRegistrationService {
                         rs.getObject("starts_on", LocalDate.class), rs.getObject("ends_on", LocalDate.class)),
                 resident.getId(), movedOutOn);
         for (LockedRegistration registration : open) {
-            LocalDate closedOn = movedOutOn.isBefore(registration.startsOn())
+            boolean cancelledBeforeStart = movedOutOn.isBefore(registration.startsOn());
+            LocalDate closedOn = cancelledBeforeStart
                     ? registration.startsOn()
                     : movedOutOn;
             if (registration.endsOn() != null && !registration.endsOn().isAfter(closedOn)) {
@@ -190,9 +194,11 @@ public class ResidentRegistrationService {
             }
             jdbc.update("UPDATE resident_registrations SET ends_on = ? WHERE id = ?",
                     closedOn, registration.id());
-            events.record(resident, "REGISTRATION_ENDED", movedOutOn,
-                    "TEMP_RESIDENCE".equals(registration.kind()) ? "Kết thúc tạm trú" : "Kết thúc tạm vắng",
-                    actorId);
+            String kindLabel = "TEMP_RESIDENCE".equals(registration.kind()) ? "tạm trú" : "tạm vắng";
+            String detail = cancelledBeforeStart
+                    ? "Hủy " + kindLabel + " dự kiến từ " + VN_DATE.format(registration.startsOn())
+                    : "Kết thúc " + kindLabel;
+            events.record(resident, "REGISTRATION_ENDED", movedOutOn, detail, actorId);
         }
     }
 

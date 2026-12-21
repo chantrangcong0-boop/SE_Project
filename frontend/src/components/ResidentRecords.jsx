@@ -7,6 +7,7 @@ import {
   buildResidentLabels,
   canEndRegistrationToday,
   endRegistrationToday,
+  registrationPeriodLabel,
   registrationStatusLabel,
   todayInVietnam,
 } from './registrationStatus.js'
@@ -119,7 +120,7 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
               <tr key={row.id}>
                 <th scope="row">{residentLabels.get(row.residentId) ?? row.residentName}</th>
                 <td data-label="Loại">{registrationKinds[row.kind]}</td>
-                <td data-label="Thời gian">{dateLabel(row.startsOn)} → {row.endsOn ? dateLabel(row.endsOn) : 'chưa rõ'}</td>
+                <td data-label="Thời gian">{registrationPeriodLabel(row, dateLabel)}</td>
                 <td data-label="Nơi đến / lý do">{[row.address, row.reason].filter(Boolean).join(' · ')}</td>
                 <td data-label="Trạng thái">{registrationStatusLabel(row, current)}
                   {canManage && canEndRegistrationToday(row, current) && <button className="button button--secondary" type="button"

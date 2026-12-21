@@ -327,9 +327,96 @@ class ResidentRecordsApiTest {
         assertEquals(3, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001 AND event_type = 'REGISTRATION_ENDED'",
                 Integer.class));
+        assertEquals(java.util.List.of(
+                "Hủy tạm trú dự kiến từ 10/01/2027",
+                "Kết thúc tạm trú",
+                "Kết thúc tạm vắng"),
+                jdbc.queryForList(
+                        "SELECT detail FROM resident_events WHERE resident_id = 1001 AND event_type = 'REGISTRATION_ENDED' ORDER BY detail",
+                        String.class));
         assertEquals(1, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM resident_events WHERE resident_id = 1001 AND event_type = 'MOVED_OUT'",
                 Integer.class));
+    }
+
+    @Test
+    void moveOutBeforeStartDateCancelsUpcomingAbsenceAndResidenceWithClearEventDetail() throws Exception {
+        // CX-1-03 · QĐ-V2-08: cư dân chuyển đi ngày 14/12 trước khai báo bắt đầu 28/12 và 29/12.
+        long upcomingAbsence = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-28\",\"reason\":\"Công tác cuối năm\"}", 1)
+                .andExpect(status().isCreated()));
+        long upcomingResidence = idOf(write(post("/api/v1/residents/1001/registrations"),
+                "{\"kind\":\"TEMP_RESIDENCE\",\"startsOn\":\"2026-12-29\",\"reason\":\"Ở nhờ dự kiến\"}", 1)
+                .andExpect(status().isCreated()));
+
+        write(post("/api/v1/residents/1001/move-out"), "{\"movedOutOn\":\"2026-12-14\",\"version\":0}", 1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("MOVED_OUT"));
+
+        assertEquals(java.time.LocalDate.of(2026, 12, 28), jdbc.queryForObject(
+                "SELECT ends_on FROM resident_registrations WHERE id = ?", java.time.LocalDate.class, upcomingAbsence));
+        assertEquals(java.time.LocalDate.of(2026, 12, 29), jdbc.queryForObject(
+                "SELECT ends_on FROM resident_registrations WHERE id = ?", java.time.LocalDate.class, upcomingResidence));
+
+        assertEquals(java.util.List.of(
+                "Hủy tạm trú dự kiến từ 29/12/2026",
+                "Hủy tạm vắng dự kiến từ 28/12/2026"),
+                jdbc.queryForList(
+                        "SELECT detail FROM resident_events WHERE resident_id = 1001 AND event_type = 'REGISTRATION_ENDED' ORDER BY detail",
+                        String.class));
+        assertEquals(java.util.List.of(java.time.LocalDate.of(2026, 12, 14), java.time.LocalDate.of(2026, 12, 14)),
+                jdbc.queryForList(
+                        "SELECT occurred_on FROM resident_events WHERE resident_id = 1001 AND event_type = 'REGISTRATION_ENDED'",
+                        java.time.LocalDate.class));
+    }
+
+    @Test
+    void rejectsSameDayRegistrationRegardlessOfOrderAndAllowsOneDayAsNextDayEnd() throws Exception {
+        // CX-22-01 · QĐ-V2-08: ngày kết thúc phải sau ngày bắt đầu cho cả hai loại và cả hai thứ tự nhập.
+        String expectedMessage = "Ngày kết thúc phải sau ngày bắt đầu. Nếu chỉ một ngày, hãy chọn ngày hôm sau.";
+        long resident2 = idOf(write(post("/api/v1/apartments/102/residents"),
+                "{\"fullName\":\"Cư dân F03\",\"movedInOn\":\"2026-12-01\"}", 1)
+                .andExpect(status().isCreated()));
+
+        for (String kind : java.util.List.of("TEMP_ABSENCE", "TEMP_RESIDENCE")) {
+            // Thứ tự 1: thử 10/12–10/12 trước, sau đó tạo 06/12–13/12.
+            write(post("/api/v1/residents/1001/registrations"),
+                    "{\"kind\":\"" + kind + "\",\"startsOn\":\"2026-12-10\",\"endsOn\":\"2026-12-10\",\"reason\":\"Cùng ngày\"}", 1)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.field").value("endsOn"))
+                    .andExpect(jsonPath("$.message").value(expectedMessage));
+            write(post("/api/v1/residents/1001/registrations"),
+                    "{\"kind\":\"" + kind + "\",\"startsOn\":\"2026-12-06\",\"endsOn\":\"2026-12-13\",\"reason\":\"Đợt dài\"}", 1)
+                    .andExpect(status().isCreated());
+
+            // Thứ tự 2: tạo 06/12–13/12 trước, sau đó thử 10/12–10/12 -> vẫn trả 400 tại endsOn (không phụ thuộc thứ tự).
+            write(post("/api/v1/residents/" + resident2 + "/registrations"),
+                    "{\"kind\":\"" + kind + "\",\"startsOn\":\"2026-12-06\",\"endsOn\":\"2026-12-13\",\"reason\":\"Đợt dài\"}", 1)
+                    .andExpect(status().isCreated());
+            write(post("/api/v1/residents/" + resident2 + "/registrations"),
+                    "{\"kind\":\"" + kind + "\",\"startsOn\":\"2026-12-10\",\"endsOn\":\"2026-12-10\",\"reason\":\"Cùng ngày\"}", 1)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.field").value("endsOn"))
+                    .andExpect(jsonPath("$.message").value(expectedMessage));
+
+            // Ngày kết thúc trước ngày bắt đầu cũng bị từ chối với cùng lỗi tại endsOn.
+            write(post("/api/v1/residents/1001/registrations"),
+                    "{\"kind\":\"" + kind + "\",\"startsOn\":\"2026-12-15\",\"endsOn\":\"2026-12-14\",\"reason\":\"Ngược ngày\"}", 1)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.field").value("endsOn"))
+                    .andExpect(jsonPath("$.message").value(expectedMessage));
+
+            // Khai báo một ngày chọn ngày kết thúc là hôm sau (15/12 -> 16/12) thì hợp lệ.
+            long oneDayId = idOf(write(post("/api/v1/residents/1001/registrations"),
+                    "{\"kind\":\"" + kind + "\",\"startsOn\":\"2026-12-15\",\"endsOn\":\"2026-12-16\",\"reason\":\"Một ngày\"}", 1)
+                    .andExpect(status().isCreated()));
+
+            // Kết thúc hôm nay đúng ngày bắt đầu vẫn hoạt động bình thường.
+            write(post("/api/v1/registrations/" + oneDayId + "/end"),
+                    "{\"endedOn\":\"2026-12-15\"}", 1)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.endsOn").value("2026-12-15"));
+        }
     }
 
     @Test

@@ -53,6 +53,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | QĐ-V2-05 | Chốt mức lỗi: V3-01 là P1, V7-01 (trùng V4-huan-02) là P1 | C-02, A-02 |
 | QĐ-V2-06 | Khi cư dân chuyển đi, các khai báo còn mở tự kết thúc tại ngày chuyển đi, mỗi khai báo có sự kiện kết thúc, trong cùng giao dịch | B-11, E-20 |
 | QĐ-V2-07 | Hai người cùng sửa một bản ghi: căn hộ, cư dân (sửa, chuyển đi), loại phí và đơn giá, phạm vi kỳ có số phiên bản. Thao tác sửa gửi kèm phiên bản đã đọc; lệch thì server trả 409 `STALE_DATA`, giao diện giữ nội dung đang nhập và mời tải lại. Chốt ngày 20/12/2026 | E-05 (căn hộ, loại phí, đơn giá, phạm vi kỳ) [#150](https://github.com/chantrangcong0-boop/SE_Project/pull/150); E-06 (cư dân, chuyển đi) [#154](https://github.com/chantrangcong0-boop/SE_Project/pull/154) |
+| QĐ-V2-08 | Không cho tạo khai báo tạm trú/tạm vắng có ngày kết thúc bằng hoặc trước ngày bắt đầu (trả 400 tại `endsOn`; chỉ một ngày thì chọn ngày kết thúc là hôm sau). Khai báo chưa tới ngày bắt đầu bị hủy khi chuyển đi vẫn lưu `ends_on = starts_on`, ghi sự kiện `"Hủy tạm trú/tạm vắng dự kiến từ DD/MM/YYYY"` và giao diện hiện "Đã hủy, chưa có hiệu lực" / "Dự kiến từ …". Chốt ngày 21/12/2026 | F-03 PR_F03 |
 
 ## 4. Thay đổi cần biết khi nâng cấp từ v1
 
@@ -76,7 +77,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 - Thống kê khai báo không còn đếm khai báo có ngày kết thúc là hôm nay (D-01).
 - `PATCH` hoặc `POST` cư dân với `idNumber` là chuỗi rỗng hoặc chỉ khoảng trắng trả 400; chỉ `null` mới xóa CCCD (E-09).
 - Ngày chuyển đến trước ngày sinh, khai báo bắt đầu trước ngày chuyển đến, họ tên hoặc lý do chỉ gồm khoảng trắng Unicode trả 400 (E-22).
-- Chuyển đi trước ngày đặt làm chủ hộ trả 400 (E-21). Khai báo mới được bắt đầu đúng ngày khai báo cũ kết thúc (E-20).
+- Chuyển đi trước ngày đặt làm chủ hộ trả 400 (E-21). Khai báo mới được bắt đầu đúng ngày khai báo cũ kết thúc (E-20). Khi tạo khai báo, `endsOn` nếu có phải sau `startsOn`, bằng hoặc trước trả 400 tại `endsOn` (F-03, QĐ-V2-08).
 - Khóa tài khoản làm mất BQL hoạt động cuối cùng trả 409 `LAST_ACTIVE_BQL` (A-06).
 - Tạo loại phí thiếu `calculationMethod` trả 400 thay vì 500 (C-14).
 - Ngày mở đợt đóng góp phải theo dạng `YYYY-MM-DD`, năm từ 1000 đến 9999, sai trả 400 thay vì 500 (E-27).
@@ -144,6 +145,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-21 | P2 | Ghi sự kiện `HEAD_ASSIGNED` khi tạo mới theo `movedInOn` và chặn chuyển đi trước ngày đặt chủ hộ; nút "Kết thúc hôm nay" lấy ngày Việt Nam tại thời điểm bấm | Tạo chủ hộ với ngày chuyển đến lùi về quá khứ hoặc chuyển đi lùi có thể khiến sự kiện đặt chủ hộ nằm sau ngày chuyển đi; tab mở qua nửa đêm gửi ngày hôm qua khi bấm kết thúc (CX-14-01, CX-7-02) | [#125](https://github.com/chantrangcong0-boop/SE_Project/pull/125) | Thái Minh |
 | E-22 | P2 | Chặn ngày chuyển đến trước ngày sinh (và sửa ngày sinh sau ngày chuyển đến), chặn khai báo tạm trú/tạm vắng bắt đầu trước ngày chuyển đến; từ chối họ tên và lý do chỉ gồm khoảng trắng Unicode (`U+00A0`, `U+3000`, `U+FEFF`) | Cho phép tạo mốc thời gian cư trú nghịch lý và lưu tên/lý do trống bằng khoảng trắng Unicode (CX-1-06, CX-1-04) | [#143](https://github.com/chantrangcong0-boop/SE_Project/pull/143) | Thái Minh |
 | E-23 | P2 | Khi căn hộ có hai cư dân trùng tên, hiển thị thêm ngày sinh, 4 số cuối CCCD (hoặc `#id` nếu vẫn trùng) trong danh sách chọn khai báo, bảng tạm trú/tạm vắng và lịch sử biến động | Hai cư dân cùng họ tên không phân biệt được khi khai báo hoặc bấm kết thúc (CX-7-01) | [#144](https://github.com/chantrangcong0-boop/SE_Project/pull/144) | Thái Minh |
+| F-03 | P2 | Áp QĐ-V2-08: từ chối tạo khai báo có `endsOn <= startsOn` (400 tại `endsOn`), giữ nguyên nút "Kết thúc hôm nay"; khai báo chưa tới ngày bắt đầu bị hủy khi chuyển đi ghi sự kiện `"Hủy tạm trú/tạm vắng dự kiến từ DD/MM/YYYY"`, bảng hiện `"Dự kiến từ …"` và `"Đã hủy, chưa có hiệu lực"` | Chuyển đi trước ngày khai báo bắt đầu làm lịch sử và bảng lệch ngày kết thúc; khai báo cùng ngày được nhận hay bị 409 tùy thứ tự nhập (CX-1-03, CX-22-01) | PR_F03 | Thái Minh |
 
 ### 5.3. Phương tiện
 
@@ -266,7 +268,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | Mã | Mức | Nội dung | Lỗi gốc | Người làm |
 |---|---|---|---|---|
 | F-01 | P1 | Ô CCCD giữ nguyên chuỗi dán, báo lỗi khi quá 12 số; các ô cư dân kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 (cư dân) | Thái Minh |
-| F-03 | P2 | Khai báo bị hủy trước ngày bắt đầu hiện đúng; từ chối tạo khai báo có ngày kết thúc bằng ngày bắt đầu theo QĐ-V2-08 | CX-1-03, CX-22-01 | Thái Minh |
 | F-06 | P2 | Phản hồi tạo căn về muộn không tự chuyển khỏi căn đang xem hoặc làm mất số đang nhập | CX-21-01 | Tiến Nam |
 | F-07 | P2 | Kết thúc khai báo của cư dân này giữ nguyên bản nháp và lỗi riêng của form khai báo người khác | CX-22-02 | Tiến Nam |
 | F-08 | P2 | Script và hướng dẫn cài đặt cũ dẫn tới README hiện tại, đủ migration và tài khoản | CX-20-01 | Chấn |
