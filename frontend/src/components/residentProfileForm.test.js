@@ -5,6 +5,8 @@ import {
   editIdNumberHint,
   maskedIdNumber,
   residentEditPatch,
+  residentFormAfterReload,
+  residentFormValues,
   residentProfilePayload,
   residentReloadSummary,
   validateResidentDates,
@@ -161,6 +163,21 @@ test('F-14: tải lại khi đang đặt hoặc bỏ chủ hộ thì chặn nế
   assert.equal(residentReloadSummary({ ...active, isHead: true }, false).available, true)
   assert.equal(residentReloadSummary({ ...active, isHead: false }, true).available, true)
   assert.match(residentReloadSummary({ ...active, status: 'MOVED_OUT' }, false).message, /đã chuyển đi/)
+})
+
+test('F-15: sau khi tải lại, ô chưa sửa lấy giá trị mới, ô đã sửa giữ nguyên', () => {
+  const opened = { ...baseResident, isHead: true, phone: null }
+  const fresh = { ...baseResident, isHead: false, phone: '0911111111', relationship: 'Bố' }
+  const form = { ...residentFormValues(opened), fullName: 'Nguyễn Văn An', relationship: 'Vợ', idNumber: '001090000002' }
+
+  const next = residentFormAfterReload(form, opened, fresh)
+
+  assert.deepEqual(next, {
+    ...residentFormValues(fresh), fullName: 'Nguyễn Văn An', relationship: 'Vợ', idNumber: '001090000002',
+  })
+  assert.deepEqual(residentEditPatch(next, fresh), {
+    fullName: 'Nguyễn Văn An', relationship: 'Vợ', idNumber: '001090000002',
+  })
 })
 
 test('F-01: từ chối CCCD 13 số, chấp nhận 12 số có khoảng trắng hai đầu và giữ nguyên khi trống', () => {

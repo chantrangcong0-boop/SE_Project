@@ -24,6 +24,29 @@ export function residentProfilePayload(form, mode = 'create') {
   return payload
 }
 
+export function residentFormValues(resident) {
+  return {
+    fullName: resident?.fullName ?? '',
+    phone: resident?.phone ?? '',
+    isHead: resident?.isHead ?? false,
+    movedOutOn: '',
+    gender: resident?.gender ?? '',
+    dateOfBirth: resident?.dateOfBirth ?? '',
+    idNumber: '',
+    relationship: resident?.relationship ?? '',
+    movedInOn: '',
+  }
+}
+
+// F-15: sau khi tải lại, ô người dùng chưa sửa lấy giá trị mới để không gửi đè thay đổi của người khác.
+export function residentFormAfterReload(form, opened, fresh) {
+  const before = residentFormValues(opened)
+  const after = residentFormValues(fresh)
+  return Object.fromEntries(Object.entries(form).map(
+    ([field, value]) => [field, value === before[field] ? after[field] : value],
+  ))
+}
+
 // B-09: chỉ gửi trường thực sự đổi so với bản ghi lúc mở form; xóa giá trị gửi null.
 export function residentEditPatch(form, resident) {
   const patch = {}

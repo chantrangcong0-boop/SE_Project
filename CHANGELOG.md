@@ -150,6 +150,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | F-03 | P2 | Áp QĐ-V2-08: từ chối tạo khai báo có `endsOn <= startsOn` (400 tại `endsOn`), giữ nguyên nút "Kết thúc hôm nay"; khai báo chưa tới ngày bắt đầu bị hủy khi chuyển đi ghi sự kiện `"Hủy tạm trú/tạm vắng dự kiến từ DD/MM/YYYY"`, bảng hiện `"Dự kiến từ …"` và `"Đã hủy, chưa có hiệu lực"` | Chuyển đi trước ngày khai báo bắt đầu làm lịch sử và bảng lệch ngày kết thúc; khai báo cùng ngày được nhận hay bị 409 tùy thứ tự nhập (CX-1-03, CX-22-01) | [#174](https://github.com/chantrangcong0-boop/SE_Project/pull/174) | Thái Minh |
 | F-07 | P2 | Giữ bản nháp và lỗi riêng của biểu mẫu khi kết thúc khai báo khác | Thao tác kết thúc đóng biểu mẫu đang nhập hoặc hiện lỗi trong biểu mẫu đó (CX-22-02) | [#171](https://github.com/chantrangcong0-boop/SE_Project/pull/171) | Tiến Nam |
 | F-14 | P2 | Nút Bỏ/Đặt chủ hộ đổi đúng theo tên nút, form hiện tên và mã cư dân thay cho ô chọn; tải lại sau 409 thì báo khi không còn gì để đổi | Bấm Bỏ chủ hộ rồi Xác nhận thì không đổi gì; sau khi tải lại còn đặt lại người vừa bị bỏ làm chủ hộ (phần còn lại của CX-7-04) | [#184](https://github.com/chantrangcong0-boop/SE_Project/pull/184) | Hiển |
+| F-15 | P2 | Form Sửa cư dân tải lại sau 409 thì ô chưa sửa lấy giá trị mới, chỉ gửi ô người dùng đã sửa | Ô chưa sửa vẫn giữ giá trị cũ và bị gửi đi, xóa số điện thoại hoặc đặt lại chủ hộ mà người khác vừa đổi (phát hiện khi làm F-14) | [#185](https://github.com/chantrangcong0-boop/SE_Project/pull/185) | Hiển |
 
 ### 5.3. Phương tiện
 

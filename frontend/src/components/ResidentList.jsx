@@ -8,6 +8,8 @@ import {
   editIdNumberHint,
   maskedIdNumber,
   residentEditPatch,
+  residentFormAfterReload,
+  residentFormValues,
   residentProfilePayload,
   residentReloadSummary,
   validateResidentDates,
@@ -16,17 +18,7 @@ import {
 
 const todayVn = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
 
-const emptyForm = {
-  fullName: '',
-  phone: '',
-  isHead: false,
-  movedOutOn: '',
-  gender: '',
-  dateOfBirth: '',
-  idNumber: '',
-  relationship: '',
-  movedInOn: '',
-}
+const emptyForm = residentFormValues(null)
 
 // HT3.13: hồ sơ nhân khẩu.
 const genderLabels = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' }
@@ -68,6 +60,9 @@ export function ResidentList({
       const summary = residentReloadSummary(fresh, current.mode === 'head' ? form.isHead : undefined)
       if (fresh) {
         setVersion(fresh.version)
+        if (current.mode === 'edit') {
+          setForm((active) => residentFormAfterReload(active, current.resident, fresh))
+        }
         setEditor((active) => (active?.resident?.id === fresh.id
           ? { ...active, resident: fresh }
           : active))
@@ -100,16 +95,9 @@ export function ResidentList({
     setResidentUnavailable(false)
     setVersion(resident?.version)
     setForm({
-      fullName: resident?.fullName ?? '',
-      phone: resident?.phone ?? '',
+      ...residentFormValues(resident),
       // F-14: nút Đặt/Bỏ chủ hộ mở form với trạng thái muốn đổi thành, không phải trạng thái hiện tại.
-      isHead: mode === 'head' ? !resident.isHead : resident?.isHead ?? false,
-      movedOutOn: '',
-      gender: resident?.gender ?? '',
-      dateOfBirth: resident?.dateOfBirth ?? '',
-      idNumber: '',
-      relationship: resident?.relationship ?? '',
-      movedInOn: '',
+      ...(mode === 'head' && { isHead: !resident.isHead }),
     })
     setEditor({ mode, resident })
   }
