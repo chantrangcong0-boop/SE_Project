@@ -3,6 +3,7 @@ import { billingRequest, billingRoutes, closePeriod, loadBilling, useBillingData
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
 import { StaleDataNotice } from '../components/StaleDataNotice.jsx'
 import { isStaleData, useStaleReload } from '../components/staleData.js'
+import { mergeScope, scopeChangesLabel, scopeOf } from '../components/billingFormReload.js'
 import { dateLabel, errorMessage } from '../components/billingPresentation.js'
 import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 
@@ -55,20 +56,27 @@ function PeriodForm({ period, onSaved, onCancel, onReload, onReloaded }) {
   const apartments = useBillingData(billingRoutes.apartments)
   const { save, saving, error, clearError } = useBillingSave()
   const [month, setMonth] = useState(period?.periodCode ?? '')
-  const [assignments, setAssignments] = useState(() =>
-    new Map(period?.fees.map((fee) => [fee.id, fee.targets.map(({ id }) => id)])))
+  const [assignments, setAssignments] = useState(() => scopeOf(period))
   const firstField = useRef(null)
   useEffect(() => { firstField.current?.focus() }, [])
-  // QĐ-V2-07: versions read when the form opened; they change only when the user reloads after STALE_DATA.
-  const [versions, setVersions] = useState({ version: period?.version, scopeVersion: period?.scopeVersion })
+  // QĐ-V2-07: the period read when the form opened; it changes only when the user reloads after STALE_DATA.
+  const [opened, setOpened] = useState(period)
   const [reloadedNote, setReloadedNote] = useState('')
   const stale = isStaleData(error)
   const staleReload = useStaleReload((signal) => loadBilling(`${billingRoutes.periods}/${period.id}`, signal), (fresh) => {
-    setVersions({ version: fresh.version, scopeVersion: fresh.scopeVersion })
+    setAssignments((current) => mergeScope(current, scopeOf(opened), scopeOf(fresh)))
+    setOpened(fresh)
+    // The other user may have used a fee or an apartment created after this form opened.
+    if (fresh.fees.some(({ id }) => !fees.data?.some((fee) => fee.id === id))) fees.reload()
+    if (fresh.fees.some(({ targets }) => targets.some(({ id }) => !apartments.data?.some((row) => row.id === id)))) {
+      apartments.reload()
+    }
     clearError()
+    const changes = scopeChangesLabel(opened, fresh)
     setReloadedNote('Đã tải dữ liệu mới: phạm vi trên máy chủ gồm '
       + (fresh.fees.map((fee) => `${fee.code} (${fee.targets.length} căn)`).join(', ') || 'không loại phí nào')
-      + '. Lựa chọn của bạn vẫn giữ nguyên; kiểm tra lại rồi lưu.')
+      + (changes && `. Người khác vừa đổi: ${changes}`)
+      + '. Phần bạn đã thêm hoặc bỏ vẫn giữ nguyên; kiểm tra lại rồi lưu.')
     onReloaded?.()
   })
   const scopeErrorId = useId()
@@ -97,7 +105,7 @@ function PeriodForm({ period, onSaved, onCancel, onReload, onReloaded }) {
     const fees = [...assignments].map(([feeTypeId, apartmentIds]) => ({ feeTypeId, apartmentIds }))
     if (period) {
       save((signal) => billingRequest(`${billingRoutes.periods}/${period.id}/scope`, 'PATCH',
-        { scopeVersion: versions.scopeVersion, version: versions.version, fees, confirmedReadingRemovalCount },
+        { scopeVersion: opened.scopeVersion, version: opened.version, fees, confirmedReadingRemovalCount },
         signal), onSaved)
     } else {
       save((signal) => billingRequest(billingRoutes.periods, 'POST',

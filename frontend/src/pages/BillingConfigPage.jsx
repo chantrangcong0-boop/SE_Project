@@ -4,6 +4,7 @@ import { billingRequest, billingRoutes, loadBilling, useBillingData, useBillingS
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
 import { StaleDataNotice } from '../components/StaleDataNotice.jsx'
 import { isStaleData, useStaleReload } from '../components/staleData.js'
+import { feeFormAfterReload, feeFormValues } from '../components/billingFormReload.js'
 import { amountLabel, dateLabel, methodLabel, methodOptions, unit } from '../components/billingPresentation.js'
 
 function useEditorFocus(editor, loading) {
@@ -31,27 +32,28 @@ async function currentFee(feeId, signal) {
 function FeeForm({ fee, onSaved, onCancel, onReloaded }) {
   const { save, saving, error, clearError } = useBillingSave()
   const firstField = useRef(null)
-  // The version read when the form opened; it changes only when the user reloads after STALE_DATA.
-  const [version, setVersion] = useState(fee?.version)
+  // The fee read when the form opened; it changes only when the user reloads after STALE_DATA.
+  const [opened, setOpened] = useState(fee)
+  const [form, setForm] = useState(() => feeFormValues(fee))
   const [reloadedNote, setReloadedNote] = useState('')
   const stale = isStaleData(error)
   const staleReload = useStaleReload((signal) => currentFee(fee.id, signal), (fresh) => {
-    setVersion(fresh.version)
+    setForm((current) => feeFormAfterReload(current, opened, fresh))
+    setOpened(fresh)
     clearError()
     setReloadedNote(`Đã tải dữ liệu mới: ${fresh.name} · ${methodLabel(fresh.calculationMethod)} · `
-      + `${fresh.active ? 'Đang áp dụng' : 'Ngừng áp dụng'}. Kiểm tra lại thông tin bạn nhập rồi lưu.`)
+      + `${fresh.active ? 'Đang áp dụng' : 'Ngừng áp dụng'}. Ô bạn chưa sửa đã lấy giá trị mới; kiểm tra lại rồi lưu.`)
     onReloaded()
   })
   useEffect(() => { firstField.current?.focus() }, [])
+  const change = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
   function submit(event) {
     event.preventDefault()
-    const values = new FormData(event.currentTarget)
-    const code = fee?.code ?? values.get('code')
+    const code = fee?.code ?? new FormData(event.currentTarget).get('code')
     const payload = {
-      code, name: values.get('name'), calculationMethod: values.get('calculationMethod'),
-      active: values.get('active') === 'true',
+      code, name: form.name, calculationMethod: form.calculationMethod, active: form.active === 'true',
     }
-    if (fee) payload.version = version
+    if (fee) payload.version = opened.version
     setReloadedNote('')
     save((signal) => billingRequest(fee ? `${billingRoutes.fees}/${fee.id}` : billingRoutes.fees,
       fee ? 'PATCH' : 'POST', payload, signal), onSaved)
@@ -63,13 +65,14 @@ function FeeForm({ fee, onSaved, onCancel, onReloaded }) {
         <Field label="Mã phí" name="code" error={error}>{(props) =>
           <input {...props} ref={fee ? undefined : firstField} defaultValue={fee?.code} readOnly={!!fee} required />}</Field>
         <Field label="Tên loại phí" name="name" error={error}>{(props) =>
-          <input {...props} ref={fee ? firstField : undefined} defaultValue={fee?.name} maxLength={120} required />}</Field>
+          <input {...props} ref={fee ? firstField : undefined} value={form.name} onChange={change}
+            maxLength={120} required />}</Field>
         <Field label="Cách tính" name="calculationMethod" error={error}>{(props) =>
-          <select {...props} defaultValue={fee?.calculationMethod || 'fixed'}>
+          <select {...props} value={form.calculationMethod} onChange={change}>
             {methodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>}</Field>
         <Field label="Trạng thái loại phí" name="active" error={error}>{(props) =>
-          <select {...props} defaultValue={String(fee?.active ?? true)}>
+          <select {...props} value={form.active} onChange={change}>
             <option value="true">Đang áp dụng</option><option value="false">Ngừng áp dụng</option>
           </select>}</Field>
       </fieldset>

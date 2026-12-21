@@ -196,9 +196,12 @@ try {
   await capture(staleBql, 'ht-03-scope-conflict.png')
   await reloadScope.click()
   await staleBql.getByText(/Đã tải dữ liệu mới: phạm vi trên máy chủ gồm S2-UI \(1 căn\)/).waitFor()
-  // The search still filters to A101: it stays unticked and the other ticked apartment (A102) is kept.
+  await staleBql.getByText(/Người khác vừa đổi: S2-UI bỏ A102\./).waitFor()
+  // F-17: the other user removed A102 and this user unticked A101, so nothing is left to save.
   assert.equal(await stalePicker.getByRole('checkbox', { name: /A101/ }).isChecked(), false)
-  await stalePicker.getByText('Đã chọn 1 căn · 1 kết quả').waitFor()
+  await stalePicker.getByText('Đã chọn 0 căn · 1 kết quả').waitFor()
+  assert.equal(await button(staleBql, 'Lưu phạm vi').isDisabled(), true)
+  await stalePicker.getByRole('checkbox', { name: /A101/ }).check()
   assert.equal(await button(staleBql, 'Lưu phạm vi').isDisabled(), false)
   await stalePeriod.getByText('S2-UI · A101', { exact: true }).waitFor()
   await button(staleBql, 'Hủy').click()
@@ -209,7 +212,7 @@ try {
   assert.equal(await stalePicker.getByRole('checkbox', { name: /A102/ }).isChecked(), false)
   await capture(staleBql, 'ht-03-scope-reloaded.png')
   await staleBql.close()
-  console.log('HT.03.2 · E-05: stale scope returned 409 STALE_DATA, reload kept the typed choice, cancel kept A101')
+  console.log('HT.03.2 · E-05: stale scope returned 409 STALE_DATA, reload merged both changes, cancel kept A101')
 
   await button(accountant, feeMenu).click()
   const demoFee = row(accountant, selectedFee)
