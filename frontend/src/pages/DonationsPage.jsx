@@ -30,23 +30,30 @@ function useLoad(load, key) {
   } }
 }
 
-function CampaignForm({ api, onSaved, onCancel }) {
+function CampaignForm({ api, onSaved, onCancel, onOutcomeUnknown, refreshing }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [notice, setNotice] = useState('')
   return (
     <form className="billing-form" aria-label="Tạo đợt đóng góp" onSubmit={async (event) => {
       event.preventDefault()
+      if (busy || refreshing) return
       setBusy(true)
       setError(null)
+      setNotice('')
       try {
         onSaved(await api.createCampaign(Object.fromEntries(new FormData(event.currentTarget))))
       } catch (failure) {
         setError(failure)
+        if (isDonationOutcomeUnknown(failure)) {
+          setNotice('Chưa rõ đợt đã được tạo hay chưa. Hãy kiểm tra danh sách bên dưới trước khi gửi lại.')
+          onOutcomeUnknown()
+        }
       } finally {
         setBusy(false)
       }
     }}>
-      <fieldset className="billing-grid" disabled={busy}>
+      <fieldset className="billing-grid" disabled={busy || refreshing}>
         <Field label="Mã đợt" name="code" error={error}>{(props) => <input {...props} required maxLength={32} />}</Field>
         <Field label="Tên đợt" name="name" error={error}>{(props) => <input {...props} required maxLength={120} />}</Field>
         <Field label="Bắt đầu" name="startsOn" error={error}>{(props) =>
@@ -55,8 +62,9 @@ function CampaignForm({ api, onSaved, onCancel }) {
         <Field label="Mô tả" name="description" error={error}>{(props) => <input {...props} maxLength={1000} />}</Field>
       </fieldset>
       {error && <BillingNotice error={error} />}
+      {notice && <BillingNotice>{notice}</BillingNotice>}
       <div className="billing-actions">
-        <button className="button button--primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Tạo đợt'}</button>
+        <button className="button button--primary" disabled={busy || refreshing}>{busy ? 'Đang lưu…' : 'Tạo đợt'}</button>
         <button className="button button--secondary" type="button" disabled={busy} onClick={onCancel}>Hủy</button>
       </div>
     </form>
@@ -207,7 +215,8 @@ export function DonationsPage({ role, api = donationApi }) {
         <div className="card-header"><h2>Danh sách đợt</h2>
           {role === 'BQL' && !creating && <button className="button button--primary" type="button"
             onClick={() => setCreating(true)}>Tạo đợt</button>}</div>
-        {creating && <CampaignForm api={api} onCancel={() => setCreating(false)} onSaved={(row) => {
+        {creating && <CampaignForm api={api} refreshing={campaigns.loading} onOutcomeUnknown={campaigns.reload}
+          onCancel={() => setCreating(false)} onSaved={(row) => {
           setCreating(false)
           setSelectedId(row.id)
           campaigns.reload()

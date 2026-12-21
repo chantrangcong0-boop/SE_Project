@@ -77,6 +77,12 @@ không cho ghi tiếp và giữ nội dung đang nhập. Đợt đã đóng ẩn
 công, nhận `DUPLICATE_REQUEST`, chưa rõ kết quả hoặc nhận `CAMPAIGN_CLOSED`, giao diện
 tải lại chi tiết. Server vẫn kiểm tra trạng thái khi ghi vì đợt có thể đóng sau lần đọc.
 
+Khi tạo đợt gặp lỗi mạng hoặc phản hồi 5xx, giao diện giữ nội dung nhập và thông báo
+chưa rõ đợt đã được tạo hay chưa, đồng thời tải lại danh sách để người dùng kiểm tra.
+Trong lúc tải lại, nút tạo và các ô nhập tạm khóa. Tải danh sách lỗi thì có thể thử lại
+lần đọc. Giao diện không tự gửi lại yêu cầu tạo và không coi lần đọc danh sách là xác
+nhận tạo thành công. Lỗi 4xx vẫn hiển thị theo phản hồi của API.
+
 ## Thống kê (HT3.15)
 
 `GET /api/v1/statistics/overview`, cả hai vai trò. Trả `asOf, apartmentCount, occupiedApartmentCount, residentCount`, các bảng đếm `residentsByGender` (`MALE, FEMALE, OTHER, UNKNOWN`), `residentsByAge` (`UNDER_18, FROM_18_TO_59, FROM_60, UNKNOWN`), `activeRegistrations` (chỉ cư dân `ACTIVE`, `startsOn <= asOf` và `endsOn` trống hoặc sau `asOf`, theo giờ Việt Nam), `activeVehicles`, danh sách `collection[]` (`periodId, periodCode, status, receivableCount, dueVndExact, paidVndExact`, không tính phiếu đã hủy) và `donations[]` (`campaignId, code, name, status, donationCount, totalVndExact`).
