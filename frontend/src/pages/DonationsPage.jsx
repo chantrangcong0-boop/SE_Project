@@ -76,11 +76,9 @@ function CampaignForm({ api, onSaved, onCancel, onOutcomeUnknown, refreshing }) 
   )
 }
 
-function DonationForm({ api, campaignId, onSaved, disabled }) {
+function DonationForm({ onRecord, busy, failure, disabled }) {
   const apartments = useBillingData(billingRoutes.apartments)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
-  const [notice, setNotice] = useState('')
+  const error = isDonationRecorded(failure) ? null : failure
   if (apartments.loading) return <BillingNotice>Đang tải danh sách căn hộ…</BillingNotice>
   if (apartments.error) {
     return (
@@ -91,34 +89,9 @@ function DonationForm({ api, campaignId, onSaved, disabled }) {
   }
   if (!apartments.data?.length) return <BillingNotice>Chưa có căn hộ để ghi nhận đóng góp.</BillingNotice>
   return (
-    <form className="billing-form" aria-label="Ghi nhận đóng góp" onSubmit={async (event) => {
+    <form className="billing-form" aria-label="Ghi nhận đóng góp" onSubmit={(event) => {
       event.preventDefault()
-      const form = event.currentTarget
-      const values = Object.fromEntries(new FormData(form))
-      setBusy(true)
-      setError(null)
-      setNotice('')
-      try {
-        await api.record(campaignId, values)
-        form.reset()
-        onSaved()
-      } catch (failure) {
-        if (isDonationRecorded(failure)) {
-          form.reset()
-          setNotice('Khoản này đã được ghi nhận ở lần gửi trước, không ghi thêm.')
-          onSaved()
-        } else {
-          setError(failure)
-          if (isDonationOutcomeUnknown(failure)) {
-            setNotice('Chưa rõ đã ghi được chưa. Xem danh sách bên dưới; bấm lại với đúng nội dung này sẽ không bị ghi trùng.')
-            onSaved()
-          } else if (failure?.code === 'CAMPAIGN_CLOSED') {
-            onSaved()
-          }
-        }
-      } finally {
-        setBusy(false)
-      }
+      onRecord(event.currentTarget)
     }}>
       <fieldset className="billing-grid" disabled={busy || disabled}>
         <Field label="Căn hộ" name="apartmentId" error={error}>{(props) => <select {...props} required>
@@ -132,7 +105,9 @@ function DonationForm({ api, campaignId, onSaved, disabled }) {
         <Field label="Ghi chú" name="note" error={error}>{(props) => <input {...props} maxLength={1000} />}</Field>
       </fieldset>
       {error && <BillingNotice error={error} />}
-      {notice && <BillingNotice>{notice}</BillingNotice>}
+      {isDonationRecorded(failure) && <BillingNotice>Khoản này đã được ghi nhận ở lần gửi trước, không ghi thêm.</BillingNotice>}
+      {error && isDonationOutcomeUnknown(error) &&
+        <BillingNotice>Chưa rõ đã ghi được chưa. Xem danh sách bên dưới. Nếu gửi lại, hãy giữ nguyên nội dung để tránh ghi trùng.</BillingNotice>}
       <div className="billing-actions">
         <button className="button button--primary" disabled={busy || disabled}>{busy ? 'Đang lưu…' : 'Ghi nhận'}</button>
       </div>
@@ -140,8 +115,22 @@ function DonationForm({ api, campaignId, onSaved, disabled }) {
   )
 }
 
-function CampaignDetail({ api, campaign, role, onChanged, onLoaded }) {
+function CampaignDetail({ api, campaign, role, pendingRecords, onChanged, onLoaded }) {
+  const [recording, setRecording] = useState(false)
+  const [recordFailure, setRecordFailure] = useState(null)
   const detail = useLoad(async (signal) => {
+    // A previous detail may still be saving. Read both snapshots only after that write settles.
+    const pending = pendingRecords.current.get(campaign.id)
+    if (pending) {
+      setRecording(true)
+      try {
+        await pending
+      } catch (failure) {
+        if (!signal.aborted) setRecordFailure(failure)
+      }
+      signal.throwIfAborted()
+      setRecording(false)
+    }
     const [campaigns, donations] = await Promise.all([api.campaigns(signal), api.donations(campaign.id, signal)])
     const current = campaigns.find((row) => row.id === campaign.id)
     if (!current) throw new ApiError(404, { code: 'CAMPAIGN_NOT_FOUND', message: 'Không tìm thấy đợt đóng góp.' })
@@ -162,6 +151,25 @@ function CampaignDetail({ api, campaign, role, onChanged, onLoaded }) {
     detail.reload()
     onChanged()
   }
+  async function record(form) {
+    if (!ready || recording || pendingRecords.current.has(campaign.id)) return
+    setRecording(true)
+    setRecordFailure(null)
+    try {
+      const request = api.record(campaign.id, Object.fromEntries(new FormData(form)))
+      pendingRecords.current.set(campaign.id, request)
+      await request
+      form.reset()
+      refresh()
+    } catch (failure) {
+      setRecordFailure(failure)
+      if (isDonationRecorded(failure)) form.reset()
+      if (isDonationRecorded(failure) || isDonationOutcomeUnknown(failure) || failure?.code === 'CAMPAIGN_CLOSED') refresh()
+    } finally {
+      pendingRecords.current.delete(campaign.id)
+      setRecording(false)
+    }
+  }
   return (
     <section className="content-card" aria-labelledby="campaign-detail-title">
       <div className="card-header"><div>
@@ -170,7 +178,7 @@ function CampaignDetail({ api, campaign, role, onChanged, onLoaded }) {
           {' '}{current.donationCount} khoản · {current.apartmentCount} căn · {money(current.totalVndExact)}</p>}
       </div>
       <div className="billing-actions">
-      <button className="button button--secondary" type="button" disabled={detail.loading || closing}
+      <button className="button button--secondary" type="button" disabled={detail.loading || closing || recording}
         onClick={refresh}>Tải lại</button>
       {role === 'BQL' && ready && current.status === 'OPEN' && <button className="button button--secondary" type="button"
         disabled={closing}
@@ -198,8 +206,9 @@ function CampaignDetail({ api, campaign, role, onChanged, onLoaded }) {
       {ready && current.status === 'CLOSED' &&
         <BillingNotice>Đợt đóng góp đã kết thúc, không thể ghi nhận thêm.</BillingNotice>}
       {role === 'ACCOUNTANT' && current?.status === 'OPEN' &&
-        <DonationForm api={api} campaignId={campaign.id} disabled={!ready} onSaved={refresh} />}
+        <DonationForm onRecord={record} busy={recording} failure={recordFailure} disabled={!ready} />}
       {detail.error ? <BillingNotice error={detail.error} onRetry={refresh} />
+        : detail.loading && recording ? <BillingNotice>Đang ghi nhận đóng góp…</BillingNotice>
         : detail.loading ? <BillingNotice>Đang tải chi tiết đợt đóng góp…</BillingNotice>
         : rows.length === 0 ? <BillingNotice>Chưa có khoản đóng góp.</BillingNotice>
         : <div className="table-scroll"><table className="data-table billing-table">
@@ -217,6 +226,7 @@ function CampaignDetail({ api, campaign, role, onChanged, onLoaded }) {
 // HT3.16: đợt đóng góp tự nguyện. BQL mở và kết thúc đợt, kế toán ghi nhận khoản đóng góp.
 export function DonationsPage({ role, api = donationApi }) {
   const campaigns = useLoad((signal) => api.campaigns(signal), api)
+  const pendingRecords = useRef(new Map())
   const [creating, setCreating] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
   const [selectedSummary, setSelectedSummary] = useState(null)
@@ -252,7 +262,7 @@ export function DonationsPage({ role, api = donationApi }) {
                 onClick={() => setSelectedId(row.id)}>Xem chi tiết</button></td></tr>)}</tbody>
           </table></div>}
       </section>
-      {selected && <CampaignDetail key={selected.id} api={api} campaign={selected} role={role}
+      {selected && <CampaignDetail key={selected.id} api={api} campaign={selected} role={role} pendingRecords={pendingRecords}
         onLoaded={(summary) => {
           setSelectedSummary(summary)
           campaigns.updateData((rows) => rows?.map((row) => row.id === summary.id ? summary : row))
