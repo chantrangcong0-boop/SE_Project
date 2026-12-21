@@ -267,7 +267,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 |---|---|---|---|---|
 | F-01 | P1 | Ô CCCD giữ nguyên chuỗi dán, báo lỗi khi quá 12 số; các ô cư dân kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 (cư dân) | Thái Minh |
 | F-03 | P2 | Khai báo bị hủy trước ngày bắt đầu hiện đúng; từ chối tạo khai báo có ngày kết thúc bằng ngày bắt đầu theo QĐ-V2-08 | CX-1-03, CX-22-01 | Thái Minh |
-| F-04 | P2 | Tải lại kỳ thu cập nhật bảng chỉ số, giữ ô đang nhập dở và không báo đủ khi đang tải hoặc đọc lỗi | CX-17-01 | Công Minh |
 | F-06 | P2 | Phản hồi tạo căn về muộn không tự chuyển khỏi căn đang xem hoặc làm mất số đang nhập | CX-21-01 | Tiến Nam |
 | F-07 | P2 | Kết thúc khai báo của cư dân này giữ nguyên bản nháp và lỗi riêng của form khai báo người khác | CX-22-02 | Tiến Nam |
 | F-08 | P2 | Script và hướng dẫn cài đặt cũ dẫn tới README hiện tại, đủ migration và tài khoản | CX-20-01 | Chấn |

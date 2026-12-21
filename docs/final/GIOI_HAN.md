@@ -1,6 +1,6 @@
 # Giới hạn đã biết · An Cư 2.0
 
-Trang này gom những gì chưa làm, còn lỗi hoặc chưa được kiểm, tính đến `b7e809b` ngày 21/12/2026. Bản 2.0 đang hoàn thiện và chưa chốt.
+Trang này gom những gì chưa làm, còn lỗi hoặc chưa được kiểm, tính đến `183a2eb` ngày 21/12/2026. Bản 2.0 đang hoàn thiện và chưa chốt.
 
 ## Ngoài phạm vi
 
@@ -14,8 +14,6 @@ Mã `E` là việc đã phân công. Mã `CX` là phát hiện của đợt ki�
 | --- | --- | --- | --- |
 | E-18 | P2 | Tạo, tìm nhanh và lọc mã căn chuẩn hóa Unicode khác nhau | Mã có ký tự đặc biệt như `ß` tạo được qua API nhưng tìm lại không ra. Tìm nhanh `A10¹` lại mở A101. Mã thông thường không bị. |
 | E-19 | P2 | Form xe lấy ngày lúc vẽ màn hình, dùng chung lỗi và trạng thái giữa hai form | Mở form qua nửa đêm thì ngày mới bị chặn. Thôi gửi một xe làm mất bản nháp đăng ký xe khác. Tải lỗi vẫn hiện "0 đang gửi". |
-| CX-17-01 | P1 | **Tải lại** ở trang Khoản phải thu không đọc lại bảng chỉ số | Bảng hiện chỉ số cũ cạnh bản xem trước mới. Khoản phát hành vẫn tính theo số mới. |
-| CX-18-01 | P2 | Phiếu thu in khổ dọc cắt tên đăng nhập người ghi quá dài | Hai tên dài gần giống nhau có thể in ra như nhau. |
 | CX-21-01 | P2 | Phản hồi tạo căn đến muộn tự mở căn vừa tạo | Nếu đang sửa căn khác thì mất số đang nhập. Dữ liệu đã lưu không đổi. |
 | CX-22-01 | P2 | Khai báo tạm trú/tạm vắng có ngày bắt đầu trùng ngày kết thúc | Được nhận hay bị từ chối tùy thứ tự nhập. |
 | CX-22-02 | P2 | Kết thúc khai báo của một người đóng luôn form khai báo đang nhập | Mất bản nháp của người khác trong cùng căn. |
