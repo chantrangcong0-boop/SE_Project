@@ -61,6 +61,8 @@ class ApartmentApiTest {
                 .andExpect(jsonPath("$[1]").doesNotExist());
             mvc.perform(get("/api/v1/apartments").param("code", "A10").header("Authorization", bearer(user)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+            mvc.perform(get("/api/v1/apartments").param("code", "A10¹").header("Authorization", bearer(user)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
             mvc.perform(get("/api/v1/apartments").param("code", "Z999").header("Authorization", bearer(user)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
             mvc.perform(get("/api/v1/apartments/101").header("Authorization", bearer(user)))
@@ -101,6 +103,20 @@ class ApartmentApiTest {
                             "code", nonBreakingSpace + "a104" + nonBreakingSpace,
                             "areaM2", 70))))
             .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value("A104"));
+    }
+
+    @Test
+    void createAndSearchUseTheSameUnicodeUppercaseRule() throws Exception {
+        String authorization = bearer("bql");
+
+        mvc.perform(post("/api/v1/apartments").header("Authorization", authorization)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(mapper.writeValueAsString(Map.of("code", "QT-ß5", "areaM2", 70))))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value("QT-SS5"));
+        mvc.perform(get("/api/v1/apartments").param("code", "QT-ß5")
+                    .header("Authorization", authorization))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].code").value("QT-SS5"))
+            .andExpect(jsonPath("$[1]").doesNotExist());
     }
 
     @Test

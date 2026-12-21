@@ -4,13 +4,14 @@ import { ApartmentSearch } from '../components/ApartmentSearch.jsx'
 import { ApartmentTable } from '../components/ApartmentTable.jsx'
 import { EmptyState, ErrorState, TableSkeleton } from '../components/AsyncState.jsx'
 import { Icon } from '../components/Icon.jsx'
-import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
+import { apartmentCodeValidationMessage, normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 
 const byCode = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' })
 
 export function ApartmentListPage({ dataSource, onOpenApartment, onCreated, canManage, revision, quickSearch }) {
   const [inputValue, setInputValue] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
+  const [searchError, setSearchError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [creating, setCreating] = useState(false)
   const [order, setOrder] = useState('code')
@@ -29,6 +30,7 @@ export function ApartmentListPage({ dataSource, onOpenApartment, onCreated, canM
   const clearSearch = () => {
     setInputValue('')
     setAppliedQuery('')
+    setSearchError('')
   }
 
   const revealSearchResult = useEffectEvent((apartments) => {
@@ -65,6 +67,9 @@ export function ApartmentListPage({ dataSource, onOpenApartment, onCreated, canM
 
   const submitSearch = (event) => {
     event.preventDefault()
+    const validationMessage = apartmentCodeValidationMessage(inputValue)
+    setSearchError(validationMessage)
+    if (validationMessage) return
     const normalizedQuery = normalizeApartmentCode(inputValue)
     setInputValue(normalizedQuery)
     setAppliedQuery(normalizedQuery)
@@ -123,10 +128,14 @@ export function ApartmentListPage({ dataSource, onOpenApartment, onCreated, canM
         )}
         <ApartmentSearch
           value={inputValue}
-          onChange={setInputValue}
+          onChange={(value) => {
+            setInputValue(value)
+            setSearchError('')
+          }}
           onSubmit={submitSearch}
           onClear={clearSearch}
           isLoading={state.status === 'loading'}
+          error={searchError}
         />
 
         <div className="results-toolbar">

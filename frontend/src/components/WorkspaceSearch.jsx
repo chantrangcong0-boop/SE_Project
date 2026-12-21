@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
+import { apartmentCodeValidationMessage, normalizeApartmentCode } from '../data/normalizeApartmentCode.js'
 import { Icon } from './Icon.jsx'
 
 export function WorkspaceSearch({ items, onNavigate, onOpenApartment, dataSource }) {
@@ -52,6 +52,12 @@ export function WorkspaceSearch({ items, onNavigate, onOpenApartment, dataSource
   async function searchApartment() {
     const code = normalizeApartmentCode(query)
     if (!code || loading) return
+    const validationMessage = apartmentCodeValidationMessage(query)
+    if (validationMessage) {
+      setMessage(validationMessage)
+      input.current?.focus()
+      return
+    }
     const controller = new AbortController()
     request.current = controller
     setLoading(true)
@@ -102,7 +108,7 @@ export function WorkspaceSearch({ items, onNavigate, onOpenApartment, dataSource
         <form onSubmit={submit}>
           <label className="sr-only" htmlFor="workspace-search-input">Tên trang hoặc mã căn hộ</label>
           <Icon name="search" size={19} />
-          <input id="workspace-search-input" ref={input} value={query} maxLength={32} enterKeyHint="search"
+          <input id="workspace-search-input" ref={input} value={query} enterKeyHint="search"
             role="combobox" aria-autocomplete="list" aria-expanded={!!optionCount} aria-controls="workspace-search-options"
             aria-activedescendant={active >= 0 && active < optionCount ? optionId(active) : undefined} onKeyDown={handleArrow}
             placeholder="Ví dụ A101 hoặc Kỳ thu" onChange={(event) => {

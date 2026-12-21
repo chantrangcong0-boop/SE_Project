@@ -26,11 +26,14 @@ public class ApartmentService {
         if (code == null) {
             return apartments.findAllByOrderByCodeAscIdAsc().stream().map(ApartmentDto::from).toList();
         }
-        return apartments.findByCodeIgnoreCase(normalizeCode(code)).stream().map(ApartmentDto::from).toList();
+        String normalized = normalizeCode(code);
+        return apartments.findByCodeIgnoreCase(normalized).stream()
+                .filter(apartment -> normalizeCode(apartment.getCode()).equals(normalized))
+                .map(ApartmentDto::from).toList();
     }
 
-    private String normalizeCode(String code) {
-        String normalized = stripCodeWhitespace(code == null ? "" : code);
+        private String normalizeCode(String code) {
+        String normalized = stripCodeWhitespace(code == null ? "" : code).toUpperCase(Locale.ROOT);
         if (normalized.isEmpty()) {
             throw ApiException.validation("code", "Vui lòng nhập mã căn hộ.");
         }
@@ -75,7 +78,7 @@ public class ApartmentService {
 
     @Transactional
     public ApartmentDto create(String code, BigDecimal areaM2) {
-        String normalized = normalizeCode(code == null ? null : code.toUpperCase(Locale.ROOT));
+        String normalized = normalizeCode(code);
         BigDecimal area = validateArea(areaM2);
         if (apartments.findByCodeIgnoreCase(normalized).isPresent()) {
             throw duplicateCode();

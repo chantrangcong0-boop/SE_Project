@@ -235,6 +235,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-14 | P2 | Làm mới công nợ và danh sách khi tìm nhanh căn hộ | Tìm lại cùng căn vẫn thấy số nợ cũ, quay về danh sách có thể thiếu căn vừa tìm (CX-4-01, CX-4-04) | [#126](https://github.com/chantrangcong0-boop/SE_Project/pull/126) | Tiến Nam |
 | F-06 | P2 | Giữ nguyên căn đang xem và báo mã căn vừa tạo khi phản hồi về muộn | Tự mở căn vừa tạo làm mất diện tích đang nhập ở căn khác (CX-21-01) | [#172](https://github.com/chantrangcong0-boop/SE_Project/pull/172) | Tiến Nam |
 | E-17 | P2 | Bỏ giới hạn cắt chuỗi ở ba ô: mã căn, tên đăng nhập và mã phí; server kiểm độ dài sau khi bỏ khoảng trắng. Phần còn lại tách sang F-01 (cư dân), E-18 (ô tìm căn), E-19 (biển xe) và F-10 (mã đợt, đã merge #165) | Giới hạn trên ô nhập cắt chuỗi trước khi chuẩn hóa, có thể lưu sai giá trị hợp lệ sau khi bỏ khoảng trắng; #153 chỉ sửa ba ô, chưa xử lý toàn bộ CX-4-02 | [#153](https://github.com/chantrangcong0-boop/SE_Project/pull/153) | Dương |
+| E-18 | P2 | Tạo và tìm mã căn cùng uppercase Unicode, kiểm exact sau truy vấn DB; tìm nhanh và bộ lọc không đổi chữ số mũ, ô tìm kiểm độ dài sau chuẩn hóa | `ß` được uppercase khác nhau giữa tạo và tìm; collation có thể coi `A10¹` như `A101`; `maxLength` cắt chuỗi dán trước khi bỏ khoảng trắng (CX-4-05, CX-10-03, CX-4-02 phần ô tìm) | — | Dương |
 
 ### 5.8. CSDL, script, CI và tài liệu
 
@@ -268,7 +269,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 
 | Mã | Mức | Nội dung | Lỗi gốc | Người làm |
 |---|---|---|---|---|
-| E-18 | P2 | Tạo và tìm mã căn dùng cùng cách chuẩn hóa Unicode; ô tìm giữ nguyên chuỗi dán để kiểm sau chuẩn hóa | CX-4-05, CX-10-03, CX-4-02 (ô tìm) | Dương |
 | E-19 | P2 | Form xe lấy ngày lúc bấm, giữ bản nháp, tách lỗi hai form, không báo "0 xe" khi tải lỗi và không cắt biển số | CX-16-01, CX-16-02, CX-7-05, CX-4-02 (biển số) | Dương |
 
 **Kiểm lại F-11 (Hiển):** cần bằng chứng chạy đúng ca gốc cho 20 lỗi đã có bản sửa; lần 2 kiểm lại các lỗi còn lại sau khi các việc F và E đã merge. Việc đối chiếu CHANGELOG này không thay thế kết quả kiểm thử đó.

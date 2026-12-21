@@ -67,6 +67,11 @@ test('empty query requests all apartments; no search prefix or substring behavio
   assert.equal(url, '/api/v1/apartments?code=A10')
 })
 
+test('exact search never accepts a database collation false positive', async () => {
+  const adapter = createApartmentApiAdapter(async () => [apartment])
+  assert.deepEqual(await adapter.searchApartments('A10¹'), [])
+})
+
 test('only apartment-specific 404 maps to null; A102 residents remain an empty array', async () => {
   const adapter = createApartmentApiAdapter(async (path) => {
     if (path.includes('/999')) throw new ApiError(404, { code: 'APARTMENT_NOT_FOUND' })

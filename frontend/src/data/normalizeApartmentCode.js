@@ -19,3 +19,9 @@ export function normalizeApartmentCode(value) {
   }
   return source.slice(start, end).toUpperCase()
 }
+
+export function apartmentCodeValidationMessage(value) {
+  return normalizeApartmentCode(value).length > 32
+    ? 'Mã căn hộ tối đa 32 ký tự sau khi bỏ khoảng trắng đầu/cuối.'
+    : ''
+}
