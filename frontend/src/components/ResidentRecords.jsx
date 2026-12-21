@@ -27,7 +27,7 @@ function useRecords(apartmentId, revision, api) {
   return { ...state, reload: () => setReloadKey((value) => value + 1) }
 }
 
-function RegistrationForm({ residents, residentLabels, busy, error, onSave, onCancel }) {
+function RegistrationForm({ residents, residentLabels, busy, saving, error, onSave, onCancel }) {
   const first = useRef(null)
   useEffect(() => { first.current?.focus() }, [])
   function submit(event) {
@@ -62,7 +62,7 @@ function RegistrationForm({ residents, residentLabels, busy, error, onSave, onCa
       </fieldset>
       {error && <BillingNotice error={error} />}
       <div className="billing-actions">
-        <button className="button button--primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu khai báo'}</button>
+        <button className="button button--primary" disabled={busy}>{saving ? 'Đang lưu…' : 'Lưu khai báo'}</button>
         <button className="button button--secondary" type="button" disabled={busy} onClick={onCancel}>Hủy</button>
       </div>
     </form>
@@ -72,26 +72,31 @@ function RegistrationForm({ residents, residentLabels, busy, error, onSave, onCa
 export function ResidentRecords({ apartmentId, residents, canManage, revision = 0, api = residentRecordsApi }) {
   const records = useRecords(apartmentId, revision, api)
   const [editing, setEditing] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+  const [pending, setPending] = useState(null)
+  const busy = pending !== null
+  const [formError, setFormError] = useState(null)
+  const [endError, setEndError] = useState(null)
   const [notice, setNotice] = useState('')
   const active = residents.filter((resident) => resident.status === 'ACTIVE')
   const residentLabels = buildResidentLabels(residents)
   const current = todayInVietnam()
 
-  async function run(operation, message) {
+  async function run(action, operation) {
     if (busy) return
-    setBusy(true)
+    const registering = action === 'register'
+    const setError = registering ? setFormError : setEndError
+    setPending(action)
     setError(null)
+    setNotice('')
     try {
       await operation()
-      setEditing(false)
-      setNotice(message)
+      if (registering) setEditing(false)
+      setNotice(registering ? 'Đã lưu khai báo.' : 'Đã kết thúc khai báo.')
       records.reload()
     } catch (failure) {
       setError(failure)
     } finally {
-      setBusy(false)
+      setPending(null)
     }
   }
 
@@ -102,13 +107,14 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
           <span className="section-icon"><Icon name="calendar" size={19} /></span>
           <h2 id="registrations-title">Tạm trú, tạm vắng</h2>
           {canManage && active.length > 0 && !editing && <button className="button button--secondary" type="button"
-            onClick={() => { setNotice(''); setError(null); setEditing(true) }}>Khai báo mới</button>}
+            onClick={() => { setNotice(''); setFormError(null); setEditing(true) }}>Khai báo mới</button>}
         </div>
         {notice && <BillingNotice>{notice}</BillingNotice>}
-        {editing && <RegistrationForm residents={active} residentLabels={residentLabels} busy={busy} error={error}
-          onCancel={() => { setEditing(false); setError(null) }}
-          onSave={({ residentId, ...values }) => run(() => api.register(residentId, values), 'Đã lưu khai báo.')} />}
-        {!editing && error && <BillingNotice error={error} />}
+        {editing && <RegistrationForm residents={active} residentLabels={residentLabels}
+          busy={busy} saving={pending === 'register'} error={formError}
+          onCancel={() => { setEditing(false); setFormError(null) }}
+          onSave={({ residentId, ...values }) => run('register', () => api.register(residentId, values))} />}
+        {endError && <BillingNotice error={endError} />}
         {records.error ? <BillingNotice error={records.error} onRetry={records.reload} />
           : records.loading ? <BillingNotice>Đang tải…</BillingNotice>
           : records.registrations.length === 0 ? <p className="card-empty">Chưa có khai báo tạm trú hoặc tạm vắng.</p>
@@ -123,7 +129,7 @@ export function ResidentRecords({ apartmentId, residents, canManage, revision = 
                 <td data-label="Nơi đến / lý do">{[row.address, row.reason].filter(Boolean).join(' · ')}</td>
                 <td data-label="Trạng thái">{registrationStatusLabel(row, current)}
                   {canManage && canEndRegistrationToday(row, current) && <button className="button button--secondary" type="button"
-                    disabled={busy} onClick={() => run(() => endRegistrationToday(api, row.id), 'Đã kết thúc khai báo.')}>
+                    disabled={busy} onClick={() => run('end', () => endRegistrationToday(api, row.id))}>
                     Kết thúc hôm nay</button>}</td>
               </tr>
             ))}</tbody>
