@@ -53,6 +53,11 @@ public class ResidentRecordController {
         return registrations.end(ResidentController.parseId(registrationId, "registrationId"), body, actor.id());
     }
 
+    @PostMapping("/registrations/{registrationId}/cancel")
+    public Registration cancel(@PathVariable String registrationId, @AuthenticationPrincipal UserDto actor) {
+        return registrations.cancel(ResidentController.parseId(registrationId, "registrationId"), actor.id());
+    }
+
     @GetMapping("/apartments/{apartmentId}/resident-events")
     public List<ResidentEvent> history(@PathVariable String apartmentId) {
         long id = ResidentController.parseId(apartmentId, "apartmentId");

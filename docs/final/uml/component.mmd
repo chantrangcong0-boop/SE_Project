@@ -1,50 +1,54 @@
 ---
-title: An Cư Sprint 1–2 · Component Diagram · Bản Mermaid
+title: An Cư 2.0 · Sơ đồ thành phần
 config:
   theme: neutral
   flowchart:
-    wrappingWidth: 290
-    nodeSpacing: 28
-    rankSpacing: 30
+    wrappingWidth: 260
+    nodeSpacing: 24
+    rankSpacing: 46
 ---
-%% HT.04 · An Cư Sprint 1–2 · Baseline 1c86dc742b59d8e68eb8170fad620cb0d744a0bb
 %% Nguồn: frontend/src/App.jsx, frontend/src/api/, backend/src/main/java/com/example/backend/, database/.
-%% Bản ký pháp UML: component.puml. Bảng đối chiếu nguồn: ../demo-runbook.md.
+%% Bản ký pháp UML: component.puml.
 flowchart TB
-    STAFF["Ban quản lý · Kế toán"]
-    PAGES["«component» React SPA<br/>Đăng nhập · Căn hộ và cư dân<br/>Phí, kỳ thu và khoản phải thu"]
+    BQL["Ban quản lý"]
+    KT["Kế toán"]
 
-    subgraph BACKEND["Backend Java 25 · Spring Boot"]
-        direction TB
-        REST["«interface» REST API<br/>/api/v1 · HTTP / JSON"]
-        SECURITY["security<br/>Kiểm tra token Bearer và vai trò"]
-        AUTH["«component» auth<br/>Đăng nhập và đăng xuất"]
-        APARTMENT["«component» apartment<br/>Căn hộ và tra cứu cư dân"]
-        BILLING["«component» billing<br/>Cấu hình phí và kỳ thu<br/>Xem trước · Phát hành · Tra cứu"]
-        SESSION["TokenStore<br/>Phiên lưu trong bộ nhớ"]
-
-        REST --> SECURITY
-        SECURITY -->|"/auth"| AUTH
-        SECURITY -->|"/apartments"| APARTMENT
-        SECURITY -->|"/billing và /receivables"| BILLING
-        AUTH -.->|"Cấp và thu hồi phiên"| SESSION
-        SECURITY -.->|"Tra phiên"| SESSION
+    subgraph FE["«component» Giao diện React"]
+        direction LR
+        PAGES["pages, components<br/>11 trang theo vai trò"]
+        SESSION_UI["authSession<br/>Giữ phiên, gắn token"]
+        CLIENT["api<br/>Gọi REST, kiểm phản hồi"]
+        PAGES --> CLIENT --> SESSION_UI
     end
 
-    DB[("MySQL<br/>Tài khoản · Căn hộ và cư dân<br/>Phí, kỳ thu và khoản phải thu")]
+    subgraph BE["«component» Backend Spring Boot · REST /api/v1"]
+        direction TB
+        SECURITY["security<br/>Kiểm token và vai trò từng đường dẫn"]
+        subgraph DOMAIN["Các thành phần nghiệp vụ"]
+            direction LR
+            AUTH["auth<br/>Đăng nhập, mật khẩu, tài khoản"]
+            APARTMENT["apartment<br/>Căn hộ, cư dân, tạm trú, tạm vắng, xe"]
+            BILLING["billing<br/>Phí, kỳ thu, chỉ số, phát hành, thu tiền, công nợ, báo cáo"]
+            DONATION["donation<br/>Đợt và khoản đóng góp"]
+            STATISTICS["statistics<br/>Số liệu tổng hợp"]
+        end
+        COMMON["common<br/>Lỗi chung, kiểm phiên bản"]
+        SECURITY --> DOMAIN
+        DOMAIN -.-> COMMON
+    end
 
-    STAFF --> PAGES
-    PAGES -.->|"Sử dụng API"| REST
-    AUTH -.->|"Spring Data JPA"| DB
-    SECURITY -.->|"Spring Data JPA · đối chiếu tài khoản"| DB
-    APARTMENT -.->|"Spring Data JPA"| DB
-    BILLING -.->|"JdbcTemplate"| DB
+    DB[("MySQL 8.4<br/>18 bảng")]
+
+    BQL --> PAGES
+    KT --> PAGES
+    SESSION_UI -->|"HTTPS · JSON · Bearer"| SECURITY
+    DOMAIN -->|"JPA, JdbcTemplate"| DB
 
     classDef person fill:#ede9fe,stroke:#6d28d9,color:#24114c
     classDef ui fill:#e0f2fe,stroke:#0369a1,color:#0c354f
     classDef service fill:#ecfdf5,stroke:#047857,color:#064e3b
     classDef storage fill:#fff7ed,stroke:#c2410c,color:#7c2d12
-    class STAFF person
-    class PAGES,REST ui
-    class SECURITY,AUTH,APARTMENT,BILLING service
-    class SESSION,DB storage
+    class BQL,KT person
+    class PAGES,SESSION_UI,CLIENT ui
+    class SECURITY,AUTH,APARTMENT,BILLING,DONATION,STATISTICS,COMMON service
+    class DB storage

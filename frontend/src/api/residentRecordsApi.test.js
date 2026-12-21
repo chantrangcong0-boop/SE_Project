@@ -45,3 +45,14 @@ test('HT3.13: từ chối phản hồi sai kiểu', async () => {
   const api = createResidentRecordsApi(async () => [{ ...event, eventType: 'DELETED' }])
   await assert.rejects(api.history(101), { code: 'INVALID_RESPONSE' })
 })
+
+test('QĐ-V2-09: hủy khai báo gọi đúng đường dẫn và kiểm phản hồi', async () => {
+  const row = { id: 31, residentId: 1001, residentName: 'A', apartmentId: 101, kind: 'TEMP_ABSENCE',
+    startsOn: '2026-12-31', endsOn: '2026-12-31', address: null, reason: 'Nhầm', createdAt: '2026-12-21T01:00:00Z' }
+  const calls = []
+  const api = createResidentRecordsApi(async (path, options) => { calls.push([path, options.method]); return row })
+  assert.equal(await api.cancel(31), row)
+  assert.deepEqual(calls, [['/api/v1/registrations/31/cancel', 'POST']])
+  const wrong = createResidentRecordsApi(async () => ({ ...row, endsOn: null }))
+  await assert.rejects(wrong.cancel(31), { code: 'INVALID_RESPONSE' })
+})

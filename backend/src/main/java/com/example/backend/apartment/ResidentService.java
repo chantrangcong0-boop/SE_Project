@@ -1,6 +1,7 @@
 package com.example.backend.apartment;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.sql.SQLException;
 import java.util.Objects;
 import java.util.Set;
@@ -20,6 +21,7 @@ public class ResidentService {
 
     private static final Set<String> PROFILE_FIELDS = Set.of(
             "gender", "dateOfBirth", "idNumber", "relationship");
+    private static final DateTimeFormatter VN_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Set<String> GENDERS = Set.of(
             "MALE", "FEMALE", "OTHER");
 
@@ -49,7 +51,7 @@ public class ResidentService {
         lockApartment(apartmentId);
 
         String fullName = readName(body.get("fullName"));
-        String phone = readPhone(body.get("phone"));
+        String phone = readPhone(body.get("phone"), null);
 
         boolean head = body.has("isHead")
                 && readBoolean(body.get("isHead"));
@@ -65,15 +67,7 @@ public class ResidentService {
                 ? readDate(body.get("movedInOn"), "movedInOn",
                         "Ngày chuyển đến")
                 : today;
-        if (movedInOn.isAfter(today)) {
-            throw ApiException.validation("movedInOn",
-                    "Ngày chuyển đến không được sau hôm nay.");
-        }
-        if (profile.dateOfBirth() != null
-                && movedInOn.isBefore(profile.dateOfBirth())) {
-            throw ApiException.validation("movedInOn",
-                    "Ngày chuyển đến không được trước ngày sinh.");
-        }
+        checkMovedInOn(movedInOn, today, profile.dateOfBirth());
         requireUniqueIdNumber(profile.idNumber(), null);
 
         Resident resident = new Resident(
@@ -96,7 +90,7 @@ public class ResidentService {
                               long actorId) {
         validateBody(body, Set.of("fullName", "phone", "isHead",
                 "gender", "dateOfBirth", "idNumber", "relationship",
-                "version"));
+                "movedInOn", "version"));
 
         int expectedVersion = RowVersion.required(body.get("version"));
         if (body.size() <= 1) {
@@ -122,7 +116,7 @@ public class ResidentService {
                 : resident.getFullName();
 
         String phone = body.has("phone")
-                ? readPhone(body.get("phone"))
+                ? readPhone(body.get("phone"), resident.getPhone())
                 : resident.getPhone();
 
         boolean head = body.has("isHead")
@@ -136,20 +130,39 @@ public class ResidentService {
         }
 
         Profile profile = readProfile(body, resident);
-        if (profile.dateOfBirth() != null && resident.getMovedInOn() != null
-                && resident.getMovedInOn().isBefore(profile.dateOfBirth())) {
+        LocalDate movedInOn = resident.getMovedInOn();
+        if (body.has("movedInOn")) {
+            movedInOn = readDate(body.get("movedInOn"), "movedInOn",
+                    "Ngày chuyển đến");
+        }
+        boolean movedInChanged = !Objects.equals(movedInOn,
+                resident.getMovedInOn());
+        if (movedInChanged) {
+            checkMovedInOn(movedInOn, events.today(), profile.dateOfBirth());
+            LocalDate firstRegistration = registrations.earliestStart(
+                    resident.getId());
+            if (firstRegistration != null
+                    && movedInOn.isAfter(firstRegistration)) {
+                throw ApiException.validation("movedInOn",
+                        "Ngày chuyển đến không được sau ngày bắt đầu khai báo tạm trú/tạm vắng đã có.");
+            }
+        }
+        if (profile.dateOfBirth() != null && movedInOn != null
+                && movedInOn.isBefore(profile.dateOfBirth())) {
             throw ApiException.validation("dateOfBirth",
                     "Ngày sinh không được sau ngày chuyển đến.");
         }
         requireUniqueIdNumber(profile.idNumber(), resident.getId());
 
-        boolean profileChanged = !Objects.equals(fullName,
-                resident.getFullName())
+        boolean profileChanged = movedInChanged
+                || !Objects.equals(fullName, resident.getFullName())
                 || !Objects.equals(phone, resident.getPhone())
                 || !profile.equals(new Profile(resident.getGender(),
                         resident.getDateOfBirth(), resident.getIdNumber(),
                         resident.getRelationship()));
         boolean headChanged = head != resident.isHead();
+        String detail = movedInChanged
+                ? movedInDetail(resident.getMovedInOn(), movedInOn) : null;
 
         if (profileChanged || headChanged) {
             resident.setFullName(fullName);
@@ -157,13 +170,14 @@ public class ResidentService {
             resident.setHead(head);
             resident.setProfile(profile.gender(), profile.dateOfBirth(),
                     profile.idNumber(), profile.relationship());
+            resident.setMovedInOn(movedInOn);
             resident.bumpVersion();
         }
 
         ResidentDto saved = save(resident);
         if (profileChanged) {
             events.record(resident, "PROFILE_UPDATED", events.today(),
-                    null, actorId);
+                    detail, actorId);
         }
         if (headChanged) {
             events.record(resident,
@@ -233,6 +247,25 @@ public class ResidentService {
         registrations.endOpenForMoveOut(resident, movedOutOn, actorId);
         events.record(resident, "MOVED_OUT", movedOutOn, null, actorId);
         return saved;
+    }
+
+    private static void checkMovedInOn(LocalDate movedInOn, LocalDate today,
+                                       LocalDate dateOfBirth) {
+        if (movedInOn.isAfter(today)) {
+            throw ApiException.validation("movedInOn",
+                    "Ngày chuyển đến không được sau hôm nay.");
+        }
+        if (dateOfBirth != null && movedInOn.isBefore(dateOfBirth)) {
+            throw ApiException.validation("movedInOn",
+                    "Ngày chuyển đến không được trước ngày sinh.");
+        }
+    }
+
+    /** Lịch sử chỉ thêm, không sửa: giữ cả ngày cũ và ngày mới trong nội dung sự kiện. */
+    private static String movedInDetail(LocalDate before, LocalDate after) {
+        return "Sửa ngày chuyển đến từ "
+                + (before == null ? "chưa khai" : VN_DATE.format(before))
+                + " thành " + VN_DATE.format(after);
     }
 
     private void lockApartment(long apartmentId) {
@@ -309,7 +342,7 @@ public class ResidentService {
         return name;
     }
 
-    private String readPhone(JsonNode value) {
+    private String readPhone(JsonNode value, String current) {
         if (value == null || value.isNull()) {
             return null;
         }
@@ -327,7 +360,18 @@ public class ResidentService {
                     "Số điện thoại tối đa 20 ký tự.");
         }
 
-        return phone.isEmpty() ? null : phone;
+        if (phone.isEmpty()) {
+            return null;
+        }
+        // Giữ được số cũ chưa đúng dạng khi chỉ sửa trường khác.
+        long digits = phone.chars().filter(c -> c >= '0' && c <= '9').count();
+        if (!phone.equals(current)
+                && (!phone.matches("[+(]?[0-9][0-9 .()-]*")
+                    || digits < 8 || digits > 15)) {
+            throw ApiException.validation("phone",
+                    "Số điện thoại gồm 8 đến 15 chữ số.");
+        }
+        return phone;
     }
 
     private Profile readProfile(JsonNode body, Resident current) {

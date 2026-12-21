@@ -54,6 +54,10 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | QĐ-V2-06 | Khi cư dân chuyển đi, các khai báo còn mở tự kết thúc tại ngày chuyển đi, mỗi khai báo có sự kiện kết thúc, trong cùng giao dịch | B-11, E-20 |
 | QĐ-V2-07 | Hai người cùng sửa một bản ghi: căn hộ, cư dân (sửa, chuyển đi), loại phí và đơn giá, phạm vi kỳ có số phiên bản. Thao tác sửa gửi kèm phiên bản đã đọc; lệch thì server trả 409 `STALE_DATA`, giao diện giữ nội dung đang nhập và mời tải lại. Chốt ngày 20/12/2026 | E-05 (căn hộ, loại phí, đơn giá, phạm vi kỳ) [#150](https://github.com/chantrangcong0-boop/SE_Project/pull/150); E-06 (cư dân, chuyển đi) [#154](https://github.com/chantrangcong0-boop/SE_Project/pull/154) |
 | QĐ-V2-08 | Không cho tạo khai báo tạm trú/tạm vắng có ngày kết thúc bằng hoặc trước ngày bắt đầu (trả 400 tại `endsOn`; chỉ một ngày thì chọn ngày kết thúc là hôm sau). Khai báo chưa tới ngày bắt đầu bị hủy khi chuyển đi vẫn lưu `ends_on = starts_on`, ghi sự kiện `"Hủy tạm trú/tạm vắng dự kiến từ DD/MM/YYYY"` và giao diện hiện "Đã hủy, chưa có hiệu lực" / "Dự kiến từ …". Chốt ngày 21/12/2026 | F-03 [#174](https://github.com/chantrangcong0-boop/SE_Project/pull/174) |
+| QĐ-V2-09 | BQL hủy được khai báo tạm trú/tạm vắng chưa tới ngày bắt đầu. Khai báo vẫn được giữ lại với `ends_on = starts_on` và có sự kiện hủy trong lịch sử, giống QĐ-V2-08. Đề xuất 21/12/2026, **đã được nhóm xác nhận** | R-02 |
+| QĐ-V2-10 | BQL sửa được ngày chuyển đến khi nhập sai. Ngày mới không sau hôm nay, không trước ngày sinh, không sau khai báo sớm nhất chưa hủy. Lịch sử ghi ngày cũ và ngày mới. Đề xuất 21/12/2026, **đã được nhóm xác nhận** | R-03 |
+| QĐ-V2-11 | Chỉ tạo kỳ thu trong vòng 12 tháng tới, để tránh gõ nhầm năm. Đề xuất 21/12/2026, **đã được nhóm xác nhận** | R-08 |
+| QĐ-V2-12 | Chỉ ghi đóng góp từ ngày bắt đầu đến hết ngày kết thúc của đợt, theo giờ Việt Nam. Đợt không có ngày kết thúc nhận đến khi BQL kết thúc. Đề xuất 21/12/2026, **đã được nhóm xác nhận** | R-04 |
 
 ## 4. Thay đổi cần biết khi nâng cấp từ v1
 
@@ -86,6 +90,11 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 - `PATCH /api/v1/billing/periods/{p}/scope` bỏ căn đã có chỉ số thì trả 409 `READING_REMOVAL_CONFIRMATION_REQUIRED` kèm `readingRemovalCount`. Gửi lại với `confirmedReadingRemovalCount` bằng đúng số đó mới xóa; số lệch thì trả 409 với số mới (E-01).
 - `POST /api/v1/billing/periods/{p}/close` nhận thêm body tùy chọn `{ unissuedFeeIds }` là các phí BQL vừa thấy chưa phát hành. Danh sách lệch với hiện tại thì trả 409 `PERIOD_CLOSE_PREVIEW_CHANGED`, kỳ vẫn mở. Không gửi body thì giữ cách cũ (E-10).
 - `previewKey` tính cả các căn bị bỏ qua. Đổi phạm vi sau khi xem trước thì mã cũ trả 409 `PREVIEW_CHANGED` (C-05).
+- Thêm `POST /api/v1/registrations/{id}/cancel` để hủy khai báo chưa bắt đầu (R-02, QĐ-V2-09).
+- `PATCH` cư dân nhận thêm `movedInOn` (R-03, QĐ-V2-10). Số điện thoại phải có 8–15 chữ số; số cũ sai dạng vẫn giữ được nếu không sửa (R-06).
+- Ghi đóng góp trước ngày bắt đầu trả 409 `CAMPAIGN_NOT_STARTED`, sau ngày kết thúc trả 409 `CAMPAIGN_ENDED` (R-04, QĐ-V2-12).
+- Tạo kỳ thu quá 12 tháng tới trả 400 tại `periodCode` (R-08, QĐ-V2-11).
+- Giới hạn đăng nhập tính theo tài khoản tại một địa chỉ (30 lần/phút), thêm mức chung 120 lần/phút cho địa chỉ qua `app.auth.login-max-per-minute-per-address` (R-05).
 
 **Hành vi mới:**
 - Cư dân chuyển đi thì các khai báo tạm trú/tạm vắng còn mở tự kết thúc (B-11).
@@ -267,14 +276,29 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-32 | P2 | Đối chiếu US-10 và US-11 với phạm vi và kết quả kiểm thử thực tế | Tài liệu Sprint 1 vừa ghi chưa có luồng ghi, vừa ghi đạt toàn bộ (CX-16-03) | [#138](https://github.com/chantrangcong0-boop/SE_Project/pull/138) | Tiến Nam |
 | — | P2 | README và `agent.team/rules/database.md` liệt kê migration 15 trong thứ tự cài | Hướng dẫn cài thủ công dừng ở migration 13, làm theo sẽ thiếu cột 500 ký tự của B-01 (phát hiện khi soạn CHANGELOG) | [#111](https://github.com/chantrangcong0-boop/SE_Project/pull/111) | Hiển |
 
+### 5.9. Rà soát theo hai vai trò
+
+Đợt rà soát ngày 21/12/2026 đóng vai BQL và Kế toán trên bản dựng từ `345bba8`. Các dòng dưới chưa tính vào tổng ở mục 1.
+
+| Mã | Mức | Đã sửa | Vì sao | PR | Người làm |
+|---|---|---|---|---|---|
+| R-01 | P1 | Nhập chỉ số và phát hành cùng khóa kỳ thu trước, loại phí sau | Hai thao tác khóa ngược thứ tự nên khi chạy cùng lúc MySQL báo deadlock, máy chủ trả 500 | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-02 | P2 | Thêm nút **Hủy khai báo** cho khai báo chưa bắt đầu | Khai nhầm ngày tương lai thì phải đợi tới ngày đó mới kết thúc được | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-03 | P2 | Sửa được **Ngày chuyển đến** trong form cư dân | Nhập sai ngày thì không có cách sửa | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-04 | P2 | Chặn ghi đóng góp ngoài thời gian của đợt, form ghi rõ lý do | Ngày bắt đầu và kết thúc của đợt chỉ để hiển thị, không có tác dụng | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-05 | P2 | Giới hạn đăng nhập theo tài khoản, thêm mức chung cho địa chỉ | Một người nhập sai nhiều lần làm cả văn phòng dùng chung mạng không đăng nhập được | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-06 | P3 | Kiểm dạng số điện thoại khi thêm và sửa cư dân | Nhận cả chữ và ký hiệu | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-07 | P3 | Đưa **Báo cáo kỳ thu** vào nhóm Báo cáo trên menu | Báo cáo nằm ở hai nhóm khác nhau, khó tìm | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| R-08 | P3 | Chặn tạo kỳ thu quá 12 tháng tới | Gõ nhầm năm tạo được kỳ rất xa và không xóa được | [#187](https://github.com/chantrangcong0-boop/SE_Project/pull/187) | — |
+| — | P2 | Vẽ lại use case, sơ đồ lớp nghiệp vụ và thành phần theo bản 2.0; thêm Product Vision và Product Backlog vào `docs/final` | Sơ đồ dừng ở Sprint 1–2, thiếu 11 trên 18 nhóm chức năng; Vision và Backlog chỉ có ngoài repo | — | — |
+
 ## 6. Chưa làm và giới hạn đã biết
 
 **Đợt review chéo:** 59/59 việc đã merge, không còn việc chưa merge.
 
-**Đợt kiểm thử tự động, chưa merge:**
+**Đợt kiểm thử tự động:** E-18 đã merge ở [#181](https://github.com/chantrangcong0-boop/SE_Project/pull/181), E-19 ở [#182](https://github.com/chantrangcong0-boop/SE_Project/pull/182). Không còn việc mã E chưa merge.
 
-| Mã | Mức | Nội dung | Lỗi gốc | Người làm |
-|---|---|---|---|---|
+**Rà soát theo hai vai trò:** Nhóm đã xác nhận QĐ-V2-09 đến QĐ-V2-12.
 
 **Kiểm lại F-11 (Hiển):** cần bằng chứng chạy đúng ca gốc cho 20 lỗi đã có bản sửa; lần 2 kiểm lại các lỗi còn lại sau khi các việc F và E đã merge. Việc đối chiếu CHANGELOG này không thay thế kết quả kiểm thử đó.
 

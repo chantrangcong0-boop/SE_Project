@@ -475,20 +475,18 @@ export function ResidentList({
                 />
               </label>
 
-              {editor.mode === 'create' && (
-                <label>
-                  Ngày chuyển đến (mặc định hôm nay)
-                  <input
-                    type="date"
-                    max={today}
-                    value={form.movedInOn}
-                    disabled={saving}
-                    onChange={(event) =>
-                      changeField('movedInOn', event.target.value)
-                    }
-                  />
-                </label>
-              )}
+              <label>
+                {editor.mode === 'create' ? 'Ngày chuyển đến (mặc định hôm nay)' : 'Ngày chuyển đến'}
+                <input
+                  type="date"
+                  max={today}
+                  value={form.movedInOn}
+                  disabled={saving}
+                  onChange={(event) =>
+                    changeField('movedInOn', event.target.value)
+                  }
+                />
+              </label>
             </div>
           )}
 

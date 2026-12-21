@@ -81,6 +81,11 @@ export function createResidentRecordsApi(request = (...args) => authSession.requ
       if (row.id !== Number(registrationId) || row.endsOn !== endedOn) throw invalid()
       return row
     },
+    async cancel(registrationId) {
+      const row = parseRegistration(await write(`/api/v1/registrations/${positive(registrationId, 'registrationId')}/cancel`, {}))
+      if (row.id !== Number(registrationId) || row.endsOn !== row.startsOn) throw invalid()
+      return row
+    },
   }
 }
 

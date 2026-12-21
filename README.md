@@ -51,7 +51,7 @@ Phần chưa làm và lỗi còn mở được ghi ở [Giới hạn đã biết
 ## Chạy và kiểm thử
 
 - [Chạy trên máy mình](docs/van-hanh/chay-local.md): cần Node.js 24, JDK 25, MySQL 8.4.
-- [Kiểm thử](docs/final/KIEM_THU.md): 348 test backend và 167 test frontend đạt trên CI, cùng các kịch bản trên MySQL và trình duyệt thật.
+- [Kiểm thử](docs/final/KIEM_THU.md): 364 test backend và 191 test frontend, cùng các kịch bản trên MySQL và trình duyệt thật.
 - [CI/CD](docs/van-hanh/ci-cd.md): GitHub Actions chạy với mọi pull request.
 
 ## Bảo mật khi làm việc với repo

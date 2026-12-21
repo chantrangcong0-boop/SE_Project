@@ -195,6 +195,10 @@ class BillingConfigService {
     @Transactional
     public Period createPeriod(PeriodInput input) {
         YearMonth month = month(input.periodCode());
+        // QĐ-V2-11: chặn gõ nhầm năm, vì kỳ đã tạo không xóa được.
+        if (month.isAfter(YearMonth.now(clock.withZone(ZoneId.of("Asia/Ho_Chi_Minh"))).plusMonths(12))) {
+            throw ApiException.validation("periodCode", "Chỉ tạo kỳ thu trong vòng 12 tháng tới.");
+        }
         LocalDate start = date("startsOn", input.startsOn());
         LocalDate end = date("endsBefore", input.endsBefore());
         if (!start.equals(month.atDay(1))) {

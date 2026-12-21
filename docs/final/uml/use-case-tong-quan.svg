@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1232" width="900" height="1232" font-family="Segoe UI, Arial, sans-serif" font-size="14" role="img" aria-label="Use case An Cư: Tổng quan theo vai trò">
+<defs><marker id="a" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto"><path d="M1 1 10 5 1 9" fill="none" stroke="#475569" stroke-width="1.3"/></marker></defs>
+<rect width="900" height="1232" fill="#fff"/>
+<rect x="230" y="20" width="440" height="1202" fill="none" stroke="#334155" stroke-width="1.5"/><text x="450.0" y="46" text-anchor="middle" font-weight="700" fill="#0f172a">HỆ THỐNG AN CƯ</text>
+<rect x="250" y="70" width="400" height="178" rx="6" fill="#ede9fe"/><text x="450.0" y="89" text-anchor="middle" font-weight="600" font-size="13" fill="#334155">Tài khoản</text>
+<rect x="250" y="260" width="400" height="274" rx="6" fill="#e0f2fe"/><text x="450.0" y="279" text-anchor="middle" font-weight="600" font-size="13" fill="#334155">Hồ sơ</text>
+<rect x="250" y="546" width="400" height="370" rx="6" fill="#ecfdf5"/><text x="450.0" y="565" text-anchor="middle" font-weight="600" font-size="13" fill="#334155">Thu phí</text>
+<rect x="250" y="928" width="400" height="178" rx="6" fill="#fff7ed"/><text x="450.0" y="947" text-anchor="middle" font-weight="600" font-size="13" fill="#334155">Quỹ đóng góp</text>
+<rect x="250" y="1118" width="400" height="82" rx="6" fill="#fef9c3"/><text x="450.0" y="1137" text-anchor="middle" font-weight="600" font-size="13" fill="#334155">Báo cáo</text>
+<path d="M122.0 601 275 117" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M788.0 601 625 117" stroke="#c2410c" stroke-width="1.2"/>
+<path d="M122.0 601 275 165" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M788.0 601 625 165" stroke="#c2410c" stroke-width="1.2"/>
+<path d="M122.0 601 275 213" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M122.0 601 275 307" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M788.0 601 625 307" stroke="#c2410c" stroke-width="1.2"/>
+<path d="M122.0 601 275 355" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M122.0 601 275 403" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M122.0 601 275 451" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M122.0 601 275 499" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M122.0 601 275 593" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M122.0 601 275 641" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M122.0 601 275 689" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M788.0 601 625 689" stroke="#c2410c" stroke-width="1.2"/>
+<path d="M122.0 601 275 737" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M788.0 601 625 737" stroke="#c2410c" stroke-width="1.2"/>
+<path d="M122.0 601 275 785" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M788.0 601 625 785" stroke="#c2410c" stroke-width="1.2"/>
+<path d="M788.0 601 625 833" stroke="#c2410c" stroke-width="1.2"/>
+<path d="M788.0 601 625 881" stroke="#c2410c" stroke-width="1.2"/>
+<path d="M122.0 601 275 975" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M122.0 601 275 1023" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M788.0 601 625 1023" stroke="#c2410c" stroke-width="1.2"/>
+<path d="M788.0 601 625 1071" stroke="#c2410c" stroke-width="1.2"/>
+<path d="M122.0 601 275 1165" stroke="#1d4ed8" stroke-width="1.2"/>
+<path d="M788.0 601 625 1165" stroke="#c2410c" stroke-width="1.2"/>
+<ellipse cx="450.0" cy="117.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="122.0" text-anchor="middle" font-size="14" fill="#0f172a">Đăng nhập, đăng xuất</text>
+<ellipse cx="450.0" cy="165.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="170.0" text-anchor="middle" font-size="14" fill="#0f172a">Đổi mật khẩu của mình</text>
+<ellipse cx="450.0" cy="213.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="218.0" text-anchor="middle" font-size="14" fill="#0f172a">Quản lý tài khoản</text>
+<ellipse cx="450.0" cy="307.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="312.0" text-anchor="middle" font-size="14" fill="#0f172a">Tra cứu căn hộ, cư dân, xe</text>
+<ellipse cx="450.0" cy="355.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="360.0" text-anchor="middle" font-size="14" fill="#0f172a">Quản lý căn hộ</text>
+<ellipse cx="450.0" cy="403.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="408.0" text-anchor="middle" font-size="14" fill="#0f172a">Quản lý cư dân, chủ hộ, chuyển đi</text>
+<ellipse cx="450.0" cy="451.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="456.0" text-anchor="middle" font-size="14" fill="#0f172a">Khai báo tạm trú, tạm vắng</text>
+<ellipse cx="450.0" cy="499.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="504.0" text-anchor="middle" font-size="14" fill="#0f172a">Đăng ký, thôi gửi xe</text>
+<ellipse cx="450.0" cy="593.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="598.0" text-anchor="middle" font-size="14" fill="#0f172a">Cấu hình phí, đơn giá, kỳ thu</text>
+<ellipse cx="450.0" cy="641.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="646.0" text-anchor="middle" font-size="14" fill="#0f172a">Đóng kỳ thu</text>
+<ellipse cx="450.0" cy="689.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="694.0" text-anchor="middle" font-size="14" fill="#0f172a">Nhập chỉ số điện, nước</text>
+<ellipse cx="450.0" cy="737.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="742.0" text-anchor="middle" font-size="14" fill="#0f172a">Xem trước, phát hành khoản phải thu</text>
+<ellipse cx="450.0" cy="785.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="790.0" text-anchor="middle" font-size="14" fill="#0f172a">Xem công nợ, lịch sử, biên nhận</text>
+<ellipse cx="450.0" cy="833.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="838.0" text-anchor="middle" font-size="14" fill="#0f172a">Ghi nhận thanh toán</text>
+<ellipse cx="450.0" cy="881.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="886.0" text-anchor="middle" font-size="14" fill="#0f172a">Hủy lần thu ghi nhầm</text>
+<ellipse cx="450.0" cy="975.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="980.0" text-anchor="middle" font-size="14" fill="#0f172a">Mở, kết thúc đợt đóng góp</text>
+<ellipse cx="450.0" cy="1023.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="1028.0" text-anchor="middle" font-size="14" fill="#0f172a">Xem đợt và khoản đóng góp</text>
+<ellipse cx="450.0" cy="1071.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="1076.0" text-anchor="middle" font-size="14" fill="#0f172a">Ghi nhận đóng góp</text>
+<ellipse cx="450.0" cy="1165.0" rx="175.0" ry="19.0" fill="#fff" stroke="#334155"/><text x="450.0" y="1170.0" text-anchor="middle" font-size="14" fill="#0f172a">Xem báo cáo kỳ, xuất CSV, thống kê</text>
+<g stroke="#1d4ed8" stroke-width="2" fill="none"><circle cx="100" cy="568.0" r="11"/><path d="M100 579.0V614.0M78 592.0H122M100 614.0L82 640.0M100 614.0L118 640.0"/></g><text x="100" y="546.0" text-anchor="middle" font-weight="700" fill="#1d4ed8">Ban quản lý</text>
+<g stroke="#c2410c" stroke-width="2" fill="none"><circle cx="810" cy="568.0" r="11"/><path d="M810 579.0V614.0M788 592.0H832M810 614.0L792 640.0M810 614.0L828 640.0"/></g><text x="810" y="546.0" text-anchor="middle" font-weight="700" fill="#c2410c">Kế toán</text>
+</svg>

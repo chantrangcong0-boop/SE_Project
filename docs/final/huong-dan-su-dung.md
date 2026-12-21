@@ -9,7 +9,7 @@ Dành cho Ban quản lý (BQL) và Kế toán. Áp dụng cho bản 2.0 trên `r
 3. **Đăng xuất** ở menu tài khoản góc trên.
 4. **Đổi mật khẩu:** menu tài khoản → **Đổi mật khẩu**, nhập mật khẩu hiện tại, mật khẩu mới (ít nhất 12 ký tự, khác mật khẩu cũ) và nhập lại. Đổi xong phải đăng nhập lại; mọi phiên cũ trên máy khác cũng bị thoát.
 
-Menu bên trái chia theo nhóm: **Tổng quan**, **Căn hộ**, **Danh mục phí**, **Kỳ thu**, **Khoản phải thu**, **Báo cáo kỳ thu**, **Quỹ đóng góp**, **Thống kê**, và **Tài khoản** (chỉ BQL thấy). Ô **Tìm nhanh** (Ctrl K) mở trang hoặc căn hộ theo mã.
+Menu bên trái chia theo nhóm: **Tổng quan**; hồ sơ (**Căn hộ**); thu phí (**Danh mục phí**, **Kỳ thu**, **Khoản phải thu**, **Quỹ đóng góp**); báo cáo (**Báo cáo kỳ thu**, **Thống kê**); và quản trị (**Tài khoản**, chỉ BQL thấy). Ô **Tìm nhanh** (Ctrl K) mở trang hoặc căn hộ theo mã.
 
 Kế toán vẫn mở được các trang hồ sơ và cấu hình nhưng không thấy nút sửa. Nếu gọi thao tác không đủ quyền, hệ thống từ chối và dữ liệu giữ nguyên.
 
@@ -25,10 +25,11 @@ Kế toán vẫn mở được các trang hồ sơ và cấu hình nhưng không
 
 Trong trang chi tiết căn hộ:
 
-- **Thêm cư dân**: họ tên bắt buộc; có thể nhập số điện thoại, giới tính, ngày sinh, số CCCD 12 chữ số, quan hệ với chủ hộ, ngày chuyển đến. CCCD chỉ hiện 4 số cuối. Khi sửa hồ sơ, để trống ô CCCD nếu muốn giữ số cũ.
+- **Thêm cư dân**: họ tên bắt buộc; có thể nhập số điện thoại, giới tính, ngày sinh, số CCCD 12 chữ số, quan hệ với chủ hộ, ngày chuyển đến. CCCD chỉ hiện 4 số cuối. Khi sửa hồ sơ, để trống ô CCCD nếu muốn giữ số cũ. Số điện thoại cần 8 đến 15 chữ số.
+- **Sửa ngày chuyển đến** nếu trước đó nhập sai: mở form sửa cư dân, đổi **Ngày chuyển đến** rồi lưu. Ngày mới không được sau hôm nay, trước ngày sinh hoặc sau ngày bắt đầu của một khai báo tạm trú, tạm vắng.
 - **Đặt chủ hộ** / **Bỏ chủ hộ**: bấm nút, xem lại tên cư dân rồi bấm **Xác nhận**. Mỗi căn chỉ có một chủ hộ đang ở. Muốn đổi chủ hộ thì bỏ chủ hộ cũ trước.
 - **Đánh dấu chuyển đi**: ghi ngày chuyển đi, cư dân không còn tính là đang ở. Ngày chuyển đi không được sau hôm nay. Các khai báo tạm trú, tạm vắng còn mở tự kết thúc. Hồ sơ không bị xóa.
-- **Tạm trú, tạm vắng** → **Khai báo mới**: chọn loại, ngày bắt đầu, lý do; ngày kết thúc có thể để trống. Ngày bắt đầu ở tương lai được chấp nhận và hiện **Sắp hiệu lực**. Kết thúc khai báo bằng **Kết thúc hôm nay**.
+- **Tạm trú, tạm vắng** → **Khai báo mới**: chọn loại, ngày bắt đầu, lý do; ngày kết thúc có thể để trống. Ngày bắt đầu ở tương lai được chấp nhận và hiện **Sắp hiệu lực**. Kết thúc khai báo đang hiệu lực bằng **Kết thúc hôm nay**. Khai báo chưa tới ngày bắt đầu thì bấm **Hủy khai báo**.
 - **Lịch sử biến động nhân khẩu** tự ghi mọi thay đổi trên, mới nhất ở trên cùng.
 
 ### 2.3. Phương tiện
@@ -48,13 +49,13 @@ Trong trang chi tiết căn hộ:
 
 ### 2.5. Kỳ thu
 
-- **Kỳ thu** → **Tạo kỳ thu**: chọn tháng, các loại phí và các căn áp dụng cho từng phí.
+- **Kỳ thu** → **Tạo kỳ thu**: chọn tháng (trong vòng 12 tháng tới), các loại phí và các căn áp dụng cho từng phí.
 - **Sửa phạm vi** khi cần thêm hoặc bớt căn, chỉ khi kỳ còn mở và chưa phát hành khoản nào. Bỏ căn đã nhập chỉ số thì hệ thống hỏi xác nhận vì chỉ số đó sẽ bị xóa.
 - **Đóng kỳ** khi đã phát hành xong. Hộp xác nhận liệt kê các phí chưa phát hành. Kỳ đã đóng không phát hành thêm và không sửa phạm vi, nhưng Kế toán vẫn ghi thu cho các khoản cũ.
 
 ### 2.6. Quỹ đóng góp
 
-- **Quỹ đóng góp** → **Tạo đợt**: nhập tên, mô tả, ngày bắt đầu.
+- **Quỹ đóng góp** → **Tạo đợt**: nhập tên, mô tả, ngày bắt đầu và ngày kết thúc nếu có. Kế toán chỉ ghi được đóng góp trong khoảng ngày này.
 - **Kết thúc đợt** khi ngừng nhận. Đợt đã kết thúc không ghi nhận thêm.
 
 ### 2.7. Tài khoản
@@ -93,7 +94,9 @@ Ví dụ: A101 phải thu 490.000 đ. Thu 300.000 đ thì còn nợ 190.000 đ. 
 
 ### 3.5. Ghi nhận đóng góp
 
-**Quỹ đóng góp** → **Xem chi tiết** đợt đang mở → phần **Ghi nhận đóng góp**: chọn căn, số tiền, phương thức, tên người đóng nếu có.
+**Quỹ đóng góp** → **Xem chi tiết** đợt đang mở → phần **Ghi nhận đóng góp**: chọn căn, số tiền, phương thức, tên người đóng nếu có. Đợt chưa bắt đầu hoặc đã qua ngày kết thúc thì form bị khóa và ghi rõ lý do.
+
+**Kiểm kỹ trước khi ghi.** Khoản đóng góp đã ghi không sửa hoặc hủy được trong hệ thống.
 
 ## 4. Báo cáo và thống kê (cả hai vai trò)
 
@@ -112,6 +115,8 @@ Ví dụ: A101 phải thu 490.000 đ. Thu 300.000 đ thì còn nợ 190.000 đ. 
 | Thiếu chỉ số | Phí theo chỉ số chưa có chỉ số cho một số căn. | Nhập đủ chỉ số rồi xem trước lại. |
 | Kỳ đã đóng | Thao tác sửa phạm vi hoặc phát hành trên kỳ đã đóng. | Tạo kỳ mới nếu cần thu thêm. |
 | Dữ liệu đã được người khác thay đổi | Người khác đã lưu bản ghi này sau khi bạn mở form. | Nội dung đang nhập vẫn còn. Bấm **Tải lại dữ liệu mới**, kiểm tra rồi lưu lại. |
+| Đăng nhập quá nhiều lần | Một tài khoản bị thử quá 30 lần trong một phút. | Đợi một phút rồi thử lại. |
+| Đợt đóng góp chưa bắt đầu hoặc đã hết hạn | Hôm nay nằm ngoài thời gian của đợt. | Chờ đến ngày bắt đầu, hoặc nhờ BQL mở đợt mới. |
 | CCCD hoặc biển số đã tồn tại | Trùng với cư dân đang ở hoặc xe đang gửi. | Kiểm tra lại hồ sơ đang có. |
 
 ## 6. Nhập CSV báo cáo vào Excel mà vẫn giữ nguyên mã và tiền

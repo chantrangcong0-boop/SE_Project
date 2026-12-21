@@ -1,0 +1,117 @@
+---
+title: An Cư 2.0 · Sơ đồ lớp nghiệp vụ
+config:
+  theme: neutral
+---
+%% Nguồn: database/01, 05, 07, 08, 10, 12, 13, 15, 16, 17. Tên lớp theo nghiệp vụ, tên bảng ghi trong ngoặc.
+%% Liên kết tới Tài khoản chỉ vẽ cho phát hành và ghi thu; các bảng khác cũng lưu người ghi.
+%% Chỉ giữ thuộc tính quyết định nghiệp vụ. Danh sách cột đầy đủ ở SDD mục 4.
+classDiagram
+    direction TB
+
+    namespace HoSo {
+        class CanHo["Căn hộ (apartments)"] {
+            mã
+            diện tích m²
+            phiên bản
+        }
+        class CuDan["Cư dân (residents)"] {
+            họ tên, CCCD, SĐT
+            là chủ hộ
+            trạng thái
+            ngày chuyển đến
+            ngày chuyển đi
+        }
+        class KhaiBao["Khai báo tạm trú, tạm vắng (resident_registrations)"] {
+            loại
+            từ ngày
+            đến ngày
+            lý do
+        }
+        class BienDong["Biến động nhân khẩu (resident_events)"] {
+            loại sự kiện
+            ngày xảy ra
+            chi tiết
+        }
+        class Xe["Phương tiện (vehicles)"] {
+            loại xe
+            biển số
+            trạng thái
+        }
+    }
+
+    namespace ThuPhi {
+        class LoaiPhi["Loại phí (fee_types)"] {
+            mã, tên
+            cách tính
+            phiên bản
+        }
+        class DonGia["Đơn giá (fee_rates)"] {
+            đơn giá VNĐ
+            hiệu lực từ
+            hiệu lực đến
+        }
+        class KyThu["Kỳ thu (billing_periods)"] {
+            mã YYYY-MM
+            trạng thái mở, đóng
+            phiên bản
+        }
+        class PhiTrongKy["Phí áp dụng trong kỳ (billing_period_fees)"]
+        class ChiSo["Chỉ số điện, nước (utility_readings)"] {
+            số lượng
+        }
+        class PhaiThu["Khoản phải thu (receivables)"] {
+            số tiền VNĐ
+            đơn giá lúc phát hành
+            diện tích hoặc số lượng
+        }
+        class LanThu["Lần thu, biên nhận (receivable_payments)"] {
+            số tiền VNĐ
+            phương thức
+            mã biên nhận
+            mã chống gửi trùng
+        }
+        class HuyThu["Hủy lần thu (payment_voids)"] {
+            lý do
+        }
+    }
+
+    namespace QuyDongGop {
+        class DotQuy["Đợt đóng góp (donation_campaigns)"] {
+            mã, tên
+            từ ngày, đến ngày
+            trạng thái
+        }
+        class DongGop["Khoản đóng góp (donations)"] {
+            số tiền VNĐ
+            phương thức
+        }
+    }
+
+    class TaiKhoan["Tài khoản (app_users)"] {
+        tên đăng nhập
+        vai trò BQL hoặc Kế toán
+        đang hoạt động
+    }
+
+    CanHo "1" -- "0..*" CuDan : có
+    CanHo "1" -- "0..*" Xe : gửi
+    CuDan "1" -- "0..*" KhaiBao : khai báo
+    CuDan "1" -- "0..*" BienDong : phát sinh
+
+    LoaiPhi "1" *-- "0..*" DonGia : có giá theo thời gian
+    KyThu "1" *-- "0..*" PhiTrongKy : gồm
+    LoaiPhi "1" -- "0..*" PhiTrongKy : được áp dụng
+    PhiTrongKy "0..*" -- "1..*" CanHo : phạm vi thu (billing_targets)
+    PhiTrongKy "1" -- "0..*" ChiSo : nhập theo căn
+    PhiTrongKy "1" -- "0..*" PhaiThu : phát hành
+    CanHo "1" -- "0..*" ChiSo : có chỉ số
+    CanHo "1" -- "0..*" PhaiThu : phải nộp
+    PhaiThu "1" -- "0..*" LanThu : được thu
+    LanThu "1" -- "0..1" HuyThu : bị hủy bởi
+
+    DotQuy "1" -- "0..*" DongGop : nhận
+    CanHo "1" -- "0..*" DongGop : đóng
+
+    TaiKhoan "1" -- "0..*" PhaiThu : phát hành
+    TaiKhoan "1" -- "0..*" LanThu : ghi nhận

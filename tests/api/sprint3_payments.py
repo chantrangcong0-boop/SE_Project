@@ -1,6 +1,7 @@
 """Sprint 3 acceptance probes for a freshly provisioned, disposable localhost stack."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -241,6 +242,51 @@ class Scenario:
         expect(status, 201, "payment after concurrent void")
         expect(data["remainingVndExact"], "190000", "balance after recollection")
         print("PASS HT3.03 | concurrent void, balance restored once, recollection")
+        self.readings_and_issue_race()
+
+    def readings_and_issue_race(self):
+        """One role saves meter readings while the other issues the same fee: 200/201/409, never a deadlock 500."""
+        bql, accountant = self.sessions["BQL"], self.sessions["ACCOUNTANT"]
+
+        def write(path, payload, token=bql):
+            status, data = request("POST", path, token=token, payload=payload)
+            expect(status in (200, 201), True, f"POST {path} -> {status}")
+            return data
+
+        apartments = [row["id"] for row in get("/apartments", bql)]
+        fee = write("/billing/fees", {"code": "RACE-DIEN", "name": "Race", "calculationMethod": "per_unit",
+                                      "active": True})["id"]
+        write(f"/billing/fees/{fee}/rates", {"unitPriceVnd": 3500, "effectiveFrom": "2020-01-01", "version": 0})
+        taken = {row["periodCode"] for row in get("/billing/periods", bql)}
+        today = date.today()
+        months = [divmod(today.year * 12 + today.month - 1 + offset, 12) for offset in range(1, 13)]
+        rounds = 0
+        for year, index in months:
+            code = f"{year}-{index + 1:02d}"
+            if code in taken:
+                continue
+            following = f"{year + (index == 11)}-{(index + 1) % 12 + 1:02d}-01"
+            period = write("/billing/periods", {
+                "periodCode": code, "startsOn": code + "-01", "endsBefore": following,
+                "fees": [{"feeTypeId": fee, "apartmentIds": apartments}]})["id"]
+            path = f"/billing/periods/{period}/fees/{fee}/readings"
+            values = {"readings": [{"apartmentId": item, "quantity": "9"} for item in apartments]}
+            write(path, values, accountant)
+            barrier = Barrier(2, timeout=10)
+
+            def send(call):
+                barrier.wait()
+                return request("POST", call[0], token=call[1], payload=call[2])[0]
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                saved, issued = pool.map(send, [
+                    (path, accountant, values),
+                    ("/receivables/issue", bql, {"periodId": period, "feeTypeId": fee})])
+            expect(saved in (200, 409), True, f"readings during issue, {code} -> {saved}")
+            expect(issued, 201, f"issue during readings, {code}")
+            rounds += 1
+        expect(rounds >= 8, True, f"enough race rounds ({rounds})")
+        print(f"PASS readings and issue race | {rounds} rounds without a server error")
 
     def probe(self):
         ready = True

@@ -223,7 +223,9 @@ class PermissionMatrixTest {
             new Route("RESIDENT-HISTORY", "GET", "/api/v1/apartments/101/resident-events", null, 200, 200),
             new Route("REGISTRATION-CREATE", "POST", "/api/v1/residents/1001/registrations",
                     "{\"kind\":\"TEMP_ABSENCE\",\"startsOn\":\"2026-12-01\",\"reason\":\"Synthetic\"}", 201, 403),
-            new Route("REGISTRATION-END", "POST", "/api/v1/registrations/31/end", "{\"endedOn\":\"2026-12-05\"}", 200, 403)
+            new Route("REGISTRATION-END", "POST", "/api/v1/registrations/31/end", "{\"endedOn\":\"2026-12-05\"}", 200, 403),
+            // Khai báo 31 đã bắt đầu: qua được quyền rồi mới bị 409, Kế toán bị chặn 403.
+            new Route("REGISTRATION-CANCEL", "POST", "/api/v1/registrations/31/cancel", "{}", 409, 403)
         ));
     }
 

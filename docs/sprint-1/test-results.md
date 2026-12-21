@@ -33,6 +33,13 @@ Các kiểm tra bổ sung dùng DB demo tạm. Dùng [hợp đồng API](apartme
 
 ## US-10–11 · Kết quả Sprint 3 và đối chiếu v2
 
+### Kiểm lại ngày 21/12/2026 tại `345bba8`
+
+- Họ tên chỉ gồm U+00A0 trả 400 khi thêm và khi sửa (AC-10.2, AC-11.2, đã sửa ở E-22).
+- Hai phiên cùng sửa một cư dân: phiên lưu sau nhận 409 `STALE_DATA`, hồ sơ giữ thay đổi của phiên trước (đã sửa ở E-06).
+
+Phần dưới là kết quả của mốc trước, giữ để đối chiếu.
+
 ### Đối chiếu ngày 20/12/2026 trên `release/v2.0` tại `b5d104d` (E-32, CX-16-03)
 
 - **US-10 đạt một phần theo các AC đã kiểm.** BQL thêm được cư dân vào căn tồn tại. AC-10.2 còn lọt họ tên chỉ gồm dấu cách không ngắt. Đây là kết luận đối chiếu AC tại mốc trên.

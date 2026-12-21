@@ -4,7 +4,8 @@
 - Người rà: Trần Thái Minh
 - Baseline: 5eb9010
 - Nguồn: Decision Log, BR-S3-10, US-S3-09, migration 10.
-- Trạng thái: Chờ review hợp đồng, chưa nghiệm thu API.
+- Trạng thái tại baseline: Chờ review hợp đồng, chưa nghiệm thu API.
+- Cập nhật 21/12/2026: API đã triển khai và có `ResidentApiTest`, `ResidentRecordsApiTest` kiểm. Các trường và mã lỗi thêm sau ở [bluemoon-api](bluemoon-api.md#nhân-khẩu-ht313).
 
 ## 1. Quyền truy cập
 
@@ -26,7 +27,7 @@ Không cung cấp API xóa cư dân.
 | id | integer | ID cư dân |
 | apartmentId | integer | ID căn hộ |
 | fullName | string | Họ tên, tối đa 120 ký tự |
-| phone | string/null | Số điện thoại, tối đa 20 ký tự |
+| phone | string/null | Số điện thoại, tối đa 20 ký tự, 8–15 chữ số; cho phép `+` ở đầu, dấu cách, `.`, `-`, `( )` (R-06). Số cũ sai dạng được giữ nếu không sửa |
 | isHead | boolean | Có phải chủ hộ |
 | status | string | ACTIVE hoặc MOVED_OUT |
 | movedOutOn | string/null | Ngày chuyển đi, YYYY-MM-DD |

@@ -5,6 +5,7 @@ import java.sql.Statement;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
@@ -24,6 +25,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Service
 public class DonationService {
 
+    private static final ZoneId LOCAL_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final String SELECT_CAMPAIGNS = """
             SELECT c.id, c.code, c.name, c.description, c.starts_on, c.ends_on, c.status,
                 COUNT(d.id) AS donation_count, COALESCE(SUM(d.amount_vnd), 0) AS total_vnd,
@@ -148,6 +150,13 @@ public class DonationService {
         if (!jdbc.queryForList("SELECT id FROM donations WHERE campaign_id = ? AND client_request_id = ?",
                 Long.class, campaignId, input.clientRequestId()).isEmpty()) {
             throw duplicateRequest();
+        }
+        LocalDate today = LocalDate.now(clock.withZone(LOCAL_ZONE));
+        if (today.isBefore(campaign.startsOn())) {
+            throw new ApiException(HttpStatus.CONFLICT, "CAMPAIGN_NOT_STARTED", "Đợt đóng góp chưa bắt đầu.", null);
+        }
+        if (campaign.endsOn() != null && today.isAfter(campaign.endsOn())) {
+            throw new ApiException(HttpStatus.CONFLICT, "CAMPAIGN_ENDED", "Đợt đóng góp đã qua ngày kết thúc.", null);
         }
         var keys = new GeneratedKeyHolder();
         try {

@@ -27,16 +27,16 @@ const navigation = [
   { key: 'fees', name: 'Danh mục phí', icon: 'layers', Page: BillingConfigPage },
   { key: 'periods', name: 'Kỳ thu', icon: 'calendar', Page: BillingPeriodsPage },
   { key: 'receivables', name: 'Khoản phải thu', icon: 'receipt', Page: ReceivablesPage },
-  { key: 'reports', name: 'Báo cáo kỳ thu', icon: 'chart', Page: ReportsPage },
   { key: 'donations', name: 'Quỹ đóng góp', icon: 'users', Page: DonationsPage },
+  { key: 'reports', name: 'Báo cáo kỳ thu', icon: 'chart', Page: ReportsPage },
   { key: 'statistics', name: 'Thống kê', icon: 'database', Page: StatisticsPage },
   { key: 'accounts', name: 'Tài khoản', icon: 'user', Page: AccountsPage, adminOnly: true },
 ]
 const navigationGroups = [
   { name: 'Không gian làm việc', items: navigation.slice(0, 1) },
   { name: 'Hồ sơ', items: navigation.slice(1, 2) },
-  { name: 'Thu phí', items: navigation.slice(2, 7), billing: true },
-  { name: 'Báo cáo', items: navigation.slice(7, 8), billing: true },
+  { name: 'Thu phí', items: navigation.slice(2, 6), billing: true },
+  { name: 'Báo cáo', items: navigation.slice(6, 8), billing: true },
   { name: 'Quản trị', items: navigation.filter((item) => item.adminOnly), adminOnly: true },
 ]
 

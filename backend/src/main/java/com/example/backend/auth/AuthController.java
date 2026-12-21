@@ -31,7 +31,7 @@ public class AuthController {
     @PostMapping(value = "/login", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public LoginResponse login(@RequestBody LoginRequest request, HttpServletRequest http) {
-        attempts.check(http.getRemoteAddr());
+        attempts.check(http.getRemoteAddr(), request.username());
         return auth.login(request);
     }
 
@@ -40,7 +40,7 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@AuthenticationPrincipal UserDto actor, @RequestBody ChangePassword input,
             HttpServletRequest http) {
-        attempts.check(http.getRemoteAddr());
+        attempts.check(http.getRemoteAddr(), actor.username());
         accounts.changeOwnPassword(actor, input.currentPassword(), input.newPassword());
     }
 
