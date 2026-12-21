@@ -107,6 +107,12 @@ rõ và tải lại cả trạng thái đợt lẫn danh sách khoản đóng g�
 thúc và thông báo chưa rõ kết quả. Nếu vẫn là `OPEN`, giữ cảnh báo để người dùng kiểm
 tra trước khi chủ động thử lại. Phản hồi lỗi không tự được coi là kết thúc thành công.
 
+Nếu BQL chuyển từ A sang B trong lúc kết thúc đợt A, B vẫn dùng được. Khi quay lại A,
+giao diện chờ yêu cầu kết thúc A hoàn tất rồi đọc lại trạng thái và các khoản đóng góp.
+Trong lúc chờ, BQL không thể gửi thêm yêu cầu kết thúc A. Nếu chi tiết tải lỗi, dòng A
+vẫn hiển thị trạng thái từ danh sách vừa tải thành công. Phản hồi muộn của A không
+chuyển người dùng khỏi B hoặc hiện cảnh báo của A trong chi tiết B.
+
 ## Thống kê (HT3.15)
 
 `GET /api/v1/statistics/overview`, cả hai vai trò. Trả `asOf, apartmentCount, occupiedApartmentCount, residentCount`, các bảng đếm `residentsByGender` (`MALE, FEMALE, OTHER, UNKNOWN`), `residentsByAge` (`UNDER_18, FROM_18_TO_59, FROM_60, UNKNOWN`), `activeRegistrations` (chỉ cư dân `ACTIVE`, `startsOn <= asOf` và `endsOn` trống hoặc sau `asOf`, theo giờ Việt Nam), `activeVehicles`, danh sách `collection[]` (`periodId, periodCode, status, receivableCount, dueVndExact, paidVndExact`, không tính phiếu đã hủy) và `donations[]` (`campaignId, code, name, status, donationCount, totalVndExact`).
