@@ -4,22 +4,22 @@ File này ghi lại bản 2.0 đã sửa những gì so với bản 1.0 và vì 
 
 - **Bản 1.0** là commit `cf37e28` trên nhánh `main`. Nhánh `main` giữ nguyên làm bản nộp v1, không sửa thêm.
 - **Bản 2.0** được phát triển trên nhánh `release/v2.0`. Mọi thay đổi đi qua pull request, có test và CI.
-- Số liệu tính đến 20/12/2026, gồm các PR đã merge tới [#151](https://github.com/chantrangcong0-boop/SE_Project/pull/151), trừ [#148](https://github.com/chantrangcong0-boop/SE_Project/pull/148) (C-17) và [#149](https://github.com/chantrangcong0-boop/SE_Project/pull/149) (C-19) chưa được ghi vào file này. Bản 2.0 chưa chốt.
+- Số liệu trong bảng chi tiết cập nhật đến 21/12/2026, bổ sung trạng thái đã merge của [#155](https://github.com/chantrangcong0-boop/SE_Project/pull/155) (E-12) và [#156](https://github.com/chantrangcong0-boop/SE_Project/pull/156) (E-29). Các PR [#148](https://github.com/chantrangcong0-boop/SE_Project/pull/148) (C-17), [#149](https://github.com/chantrangcong0-boop/SE_Project/pull/149) (C-19), [#152](https://github.com/chantrangcong0-boop/SE_Project/pull/152) (E-04) và [#153](https://github.com/chantrangcong0-boop/SE_Project/pull/153) (E-17) đã merge nhưng chưa được bổ sung vào bảng chi tiết, nên chưa tính trong tổng dưới đây. Bản 2.0 chưa chốt.
 
 ## 1. Tóm tắt
 
-Đã merge **83 việc** qua PR [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#154](https://github.com/chantrangcong0-boop/SE_Project/pull/154): 57 việc từ đợt review chéo (mã `A`–`D`) và 26 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
+Mục 5 ghi nhận **85 việc đã merge** qua các PR từ [#64](https://github.com/chantrangcong0-boop/SE_Project/pull/64) đến [#156](https://github.com/chantrangcong0-boop/SE_Project/pull/156), theo phạm vi nêu ở đầu file. Trong đó có 57 việc từ đợt review chéo (mã `A`–`D`) và 28 việc từ đợt kiểm thử tự động (mã `E`). Ngoài ra có một PR tài liệu không gắn mã việc.
 
 | Mức | Số việc | Ý nghĩa |
 |---|---|---|
 | P0 | 3 | Chặn demo, hỏng dữ liệu, sai tiền, lộ dữ liệu hoặc sai phân quyền |
 | P1 | 17 | Chức năng chính chạy sai |
-| P2 | 43 | Ca biên, thông báo sai, tài liệu lệch code |
-| P3 | 17 | Lỗi nhỏ về giao diện hoặc hiển thị |
+| P2 | 44 | Ca biên, thông báo sai, tài liệu lệch code |
+| P3 | 18 | Lỗi nhỏ về giao diện hoặc hiển thị |
 | Test | 2 | Bổ sung test, không sửa hành vi |
 | Gợi ý | 1 | Cải thiện trải nghiệm do người review đề xuất |
 
-Còn 2 việc của đợt review chéo và 6 việc của đợt kiểm thử tự động chưa merge, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết).
+Còn 2 việc của đợt review chéo và 4 việc của đợt kiểm thử tự động chưa được ghi ở mục 5, xem [mục 6](#6-chưa-làm-và-giới-hạn-đã-biết). Danh sách này gồm cả bốn việc đã merge nêu ở đầu file.
 
 ## 2. Vì sao có bản 2.0
 
@@ -114,7 +114,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | A-09 | Gợi ý | Tự đổi mật khẩu thành công thì về ngay màn đăng nhập | Đổi mật khẩu thu hồi phiên, nhưng người dùng vẫn ở trang cũ, thao tác tiếp mới thấy báo hết phiên (gợi ý G2 vùng 1) | [#92](https://github.com/chantrangcong0-boop/SE_Project/pull/92) | Huy |
 | D-13 | P3 | Xác nhận khóa hoặc mở khóa tài khoản dùng hộp thoại, Esc để hủy, trả tiêu điểm về nút | Vùng xác nhận nằm trong trang, không hủy được bằng bàn phím (V7-06) | [#101](https://github.com/chantrangcong0-boop/SE_Project/pull/101) | Tiến Nam |
 | E-28 | P2 | Hiện xác nhận đổi mật khẩu thành công trên màn đăng nhập kể cả khi chuyển trang sớm | Yêu cầu của trang mới có thể nhận 401 trước phản hồi 204 nên người dùng chỉ thấy báo hết phiên (CX-15-01) | [#121](https://github.com/chantrangcong0-boop/SE_Project/pull/121) | Huy |
-| E-29 | P3 | Tiêu đề khóa, mở khóa và đặt lại mật khẩu cho tên tài khoản dài xuống dòng để hiển thị đủ ở 375 px | Tên liền 64 ký tự vượt chiều rộng tiêu đề và bị che phần đuôi, khó phân biệt tài khoản trước thao tác (CX-10-02) | Chờ duyệt trên nhánh `fix/v2-e29-hien-du-ten-tai-khoan` | Huy |
+| E-29 | P3 | Tiêu đề khóa, mở khóa và đặt lại mật khẩu cho tên tài khoản dài xuống dòng để hiển thị đủ ở 375 px | Tên liền 64 ký tự vượt chiều rộng tiêu đề và bị che phần đuôi, khó phân biệt tài khoản trước thao tác (CX-10-02) | [#156](https://github.com/chantrangcong0-boop/SE_Project/pull/156) | Huy |
 
 ### 5.2. Căn hộ, cư dân, tạm trú và tạm vắng
 
@@ -174,7 +174,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | A-12 | P2 | Form ghi thu nhận dạng `190.000`, dùng chung hàm của A-01 | Mỗi form tiền nhận một kiểu viết khác nhau (QĐ-V2-02) | [#106](https://github.com/chantrangcong0-boop/SE_Project/pull/106) | Huấn |
 | E-02 | P1 | Lần ghi thu chưa rõ kết quả giữ mã qua 401 và đăng nhập lại; mỗi người dùng có mã riêng | Lần thử lại sau khi hết phiên sinh mã mới, có thể thu trùng; đổi Kế toán trên cùng tab dùng lại mã cũ (CX-10-01, CX-6-01) | [#115](https://github.com/chantrangcong0-boop/SE_Project/pull/115) | Huấn |
 | E-03 | P1 | Giữ mã yêu cầu đóng góp theo từng tài khoản trong cùng tab, kể cả khi gặp 401 rồi đăng nhập lại | Mất mã sau 401 có thể ghi trùng khoản đã lưu (CX-10-01). Đổi Kế toán có thể dùng nhầm mã của người trước và bỏ sót khoản mới (CX-6-01) | [#119](https://github.com/chantrangcong0-boop/SE_Project/pull/119) | Huy |
-| E-12 | P2 | Chi tiết quỹ tính tổng tiền, số căn và số khoản từ cùng danh sách; đọc lại trạng thái đợt, chặn nhập khi tải hoặc tải lỗi, giữ bản nháp và cho tải lại | Chi tiết dùng tổng và trạng thái từ lần tải danh sách đợt trước đó nên có thể lệch bảng khoản đóng góp hoặc vẫn cho nhập khi đợt đã đóng (CX-3-01) | Chờ duyệt trên nhánh `fix/v2-e12-dong-bo-chi-tiet-quy` | Huy |
+| E-12 | P2 | Chi tiết quỹ tính tổng tiền, số căn và số khoản từ cùng danh sách; đọc lại trạng thái đợt, chặn nhập khi tải hoặc tải lỗi, giữ bản nháp và cho tải lại | Chi tiết dùng tổng và trạng thái từ lần tải danh sách đợt trước đó nên có thể lệch bảng khoản đóng góp hoặc vẫn cho nhập khi đợt đã đóng (CX-3-01) | [#155](https://github.com/chantrangcong0-boop/SE_Project/pull/155) | Huy |
 | E-07 | P1 | Đọc lại biên nhận từ server trước khi in; đọc lỗi thì không in | Phiếu đã bị hủy ở phiên khác vẫn in ra không có dấu hủy (CX-8-01) | [#116](https://github.com/chantrangcong0-boop/SE_Project/pull/116) | Huấn |
 | E-13 | P2 | “Tải lại” ở trang khoản thu và trong lịch sử đọc lại cả số còn nợ lẫn lịch sử, và bỏ thông báo ghi thu cũ | Sau khi người khác hủy lần thu, thông báo vẫn ghi số còn nợ cũ, và bảng không khớp lịch sử vừa tải (CX-3-02, CX-13-01) | [#140](https://github.com/chantrangcong0-boop/SE_Project/pull/140) | Huấn |
 | E-24 | P2 | Lý do hủy thu chỉ gồm khoảng trắng Unicode bị từ chối | API nhận lý do chỉ gồm khoảng trắng không ngắt, lần hủy không có lý do đọc được (CX-1-04) | [#117](https://github.com/chantrangcong0-boop/SE_Project/pull/117) | Huấn |
@@ -231,23 +231,21 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 
 ## 6. Chưa làm và giới hạn đã biết
 
-**Đợt review chéo, chưa merge:**
+**Các việc đợt review chéo chưa được ghi ở mục 5**
 
 | Mã | Mức | Nội dung | Người làm |
 |---|---|---|---|
 | C-17 | P2 | Không đưa mật khẩu vào đối số lệnh Docker | Chấn |
 | C-19 | P2 | Test sai mật khẩu không vượt 72 byte | Chấn |
 
-**Đợt kiểm thử tự động, chưa merge:**
+**Các việc đợt kiểm thử tự động chưa được ghi ở mục 5**
 
 | Mã | Mức | Nội dung | Lỗi gốc | Người làm |
 |---|---|---|---|---|
 | E-04 | P1 | Phần số của biển xe phải có chữ số | CX-7-03 | Dương |
-| E-12 | P2 | Chi tiết quỹ lấy tổng cùng lúc với danh sách. Đã sửa và kiểm thử, chờ duyệt và merge | CX-3-01 | Huy |
 | E-17 | P2 | Kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 | Dương |
 | E-18 | P2 | Tạo và tìm mã căn dùng cùng cách chuẩn hóa Unicode | CX-4-05, CX-10-03 | Dương |
 | E-19 | P2 | Form xe lấy ngày lúc bấm, tách lỗi hai form, không báo "0 xe" khi tải lỗi | CX-16-01, CX-16-02, CX-7-05 | Dương |
-| E-29 | P3 | Màn xác nhận tài khoản ở 375 px không che tên. Đã sửa và kiểm thử, chờ duyệt và merge | CX-10-02 | Huy |
 
 **Giới hạn đã biết:**
 - **Phạm vi kiểm phiên bản (QĐ-V2-07):** Căn hộ, cư dân (sửa và chuyển đi), loại phí, đơn giá và phạm vi kỳ đã kiểm phiên bản (E-05, E-06). Tài khoản, chỉ số điện nước và đóng kỳ không nằm trong phạm vi QĐ-V2-07.
