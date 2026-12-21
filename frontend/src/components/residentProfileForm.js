@@ -58,6 +58,14 @@ export function residentEditPatch(form, resident) {
   return patch
 }
 
+export function validateResidentIdNumber(value) {
+  const trimmed = String(value ?? '').trim()
+  if (trimmed && !/^\d{12}$/.test(trimmed)) {
+    return 'Số CCCD gồm đúng 12 chữ số.'
+  }
+  return ''
+}
+
 export function validateResidentDates(form, mode, resident, current) {
   if ((mode === 'create' || mode === 'edit') && form.dateOfBirth) {
     if (form.dateOfBirth < MIN_DATE_OF_BIRTH || form.dateOfBirth > current) {

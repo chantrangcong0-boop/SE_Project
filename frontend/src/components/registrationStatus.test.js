@@ -4,10 +4,13 @@ import {
   buildResidentLabels,
   canEndRegistrationToday,
   endRegistrationToday,
+  isRegistrationCancelledBeforeStart,
   isRegistrationOpen,
+  registrationPeriodLabel,
   registrationStatusLabel,
   todayInVietnam,
 } from './registrationStatus.js'
+import { dateLabel } from './billingPresentation.js'
 
 test('B-02: khai báo kết thúc đúng hôm nay chuyển sang Đã kết thúc và ẩn nút', () => {
   const endedToday = { startsOn: '2026-12-01', endsOn: '2026-12-19' }
@@ -49,11 +52,16 @@ test('B-03: khai báo có ngày bắt đầu tương lai hiện Sắp hiệu l�
   assert.equal(canEndRegistrationToday(upcomingBounded, '2026-12-19'), false)
 })
 
-test('E-20: khai báo chưa bắt đầu đã bị kết thúc khi chuyển đi (endsOn === startsOn) hiện Đã kết thúc', () => {
-  const closedUpcoming = { startsOn: '2027-01-10', endsOn: '2027-01-10' }
-  assert.equal(isRegistrationOpen(closedUpcoming, '2026-12-20'), false)
-  assert.equal(registrationStatusLabel(closedUpcoming, '2026-12-20'), 'Đã kết thúc')
-  assert.equal(canEndRegistrationToday(closedUpcoming, '2026-12-20'), false)
+test('F-03 / QĐ-V2-08: khai báo bị hủy trước ngày bắt đầu (endsOn <= startsOn) hiện Đã hủy, chưa có hiệu lực và Dự kiến từ ...', () => {
+  const cancelledUpcoming = { startsOn: '2026-12-28', endsOn: '2026-12-28' }
+  assert.equal(isRegistrationCancelledBeforeStart(cancelledUpcoming), true)
+  assert.equal(isRegistrationOpen(cancelledUpcoming, '2026-12-14'), false)
+  assert.equal(registrationStatusLabel(cancelledUpcoming, '2026-12-14'), 'Đã hủy, chưa có hiệu lực')
+  assert.equal(registrationPeriodLabel(cancelledUpcoming, dateLabel), 'Dự kiến từ 28/12/2026')
+  assert.equal(canEndRegistrationToday(cancelledUpcoming, '2026-12-14'), false)
+
+  assert.equal(registrationPeriodLabel({ startsOn: '2026-12-06', endsOn: '2026-12-13' }, dateLabel), '06/12/2026 → 13/12/2026')
+  assert.equal(registrationPeriodLabel({ startsOn: '2026-12-28', endsOn: null }, dateLabel), '28/12/2026 → chưa rõ')
 })
 
 test('E-21: nút Kết thúc hôm nay lấy ngày Việt Nam tại thời điểm bấm (không dùng ngày cũ qua nửa đêm)', async () => {

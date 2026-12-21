@@ -1,20 +1,33 @@
-// Quy tắc khoảng nửa mở [startsOn, endsOn) theo QĐ-V2-04 và TC-BM-04:
-// - endsOn <= startsOn (khai báo tương lai đã bị đóng khi chuyển đi) hoặc endsOn <= current: Đã kết thúc
+// Quy tắc khoảng nửa mở [startsOn, endsOn) theo QĐ-V2-04, QĐ-V2-08 và TC-BM-04:
+// - endsOn <= startsOn (khai báo bị hủy trước khi có hiệu lực): Đã hủy, chưa có hiệu lực
+// - endsOn <= current: Đã kết thúc
 // - startsOn > current: Sắp hiệu lực
 // - startsOn <= current && (endsOn == null || endsOn > current): Đang hiệu lực
 export function todayInVietnam(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(now)
 }
 
+export function isRegistrationCancelledBeforeStart(row) {
+  return row.endsOn !== null && row.endsOn <= row.startsOn
+}
+
 export function isRegistrationOpen(row, current) {
-  if (row.endsOn !== null && row.endsOn <= row.startsOn) return false
+  if (isRegistrationCancelledBeforeStart(row)) return false
   return row.endsOn === null || row.endsOn > current
 }
 
 export function registrationStatusLabel(row, current) {
+  if (isRegistrationCancelledBeforeStart(row)) return 'Đã hủy, chưa có hiệu lực'
   if (!isRegistrationOpen(row, current)) return 'Đã kết thúc'
   if (row.startsOn > current) return 'Sắp hiệu lực'
   return 'Đang hiệu lực'
+}
+
+export function registrationPeriodLabel(row, formatDate) {
+  if (isRegistrationCancelledBeforeStart(row)) {
+    return `Dự kiến từ ${formatDate(row.startsOn)}`
+  }
+  return `${formatDate(row.startsOn)} → ${row.endsOn ? formatDate(row.endsOn) : 'chưa rõ'}`
 }
 
 export function canEndRegistrationToday(row, current) {

@@ -11,6 +11,7 @@ import {
   residentProfilePayload,
   residentReloadSummary,
   validateResidentDates,
+  validateResidentIdNumber,
 } from './residentProfileForm.js'
 
 const todayVn = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
@@ -143,10 +144,12 @@ export function ResidentList({
       return
     }
 
-    if ((mode === 'create' || mode === 'edit') &&
-        form.idNumber.trim() && !/^\d{12}$/.test(form.idNumber.trim())) {
-      setError('Số CCCD gồm đúng 12 chữ số.')
-      return
+    if (mode === 'create' || mode === 'edit') {
+      const idError = validateResidentIdNumber(form.idNumber)
+      if (idError) {
+        setError(idError)
+        return
+      }
     }
 
     const dateError = validateResidentDates(form, mode, resident, todayVn())
@@ -394,7 +397,6 @@ export function ResidentList({
                 Họ và tên
                 <input
                   value={form.fullName}
-                  maxLength={120}
                   required
                   disabled={saving}
                   onChange={(event) =>
@@ -411,7 +413,6 @@ export function ResidentList({
                 <input
                   type="tel"
                   value={form.phone}
-                  maxLength={20}
                   disabled={saving}
                   onChange={(event) =>
                     changeField(
@@ -461,7 +462,6 @@ export function ResidentList({
                 <input
                   inputMode="numeric"
                   value={form.idNumber}
-                  maxLength={12}
                   disabled={saving}
                   onChange={(event) =>
                     changeField('idNumber', event.target.value)
@@ -478,7 +478,6 @@ export function ResidentList({
                 Quan hệ với chủ hộ
                 <input
                   value={form.relationship}
-                  maxLength={40}
                   placeholder="Ví dụ: Vợ, Con, Bố"
                   disabled={saving}
                   onChange={(event) =>
