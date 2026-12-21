@@ -94,6 +94,10 @@ Ví dụ 404:
 
 ## Cấu hình DB và chạy backend
 
+> **Cài bản 2.0** theo [hướng dẫn chạy trên máy cá nhân](../../van-hanh/chay-local.md).
+> Các bước dưới đây chỉ dành cho Sprint 1. Hai tệp 01 và 02 chưa đủ để đăng nhập
+> bản 2.0. Cần chạy đủ migration và tạo hai tài khoản demo.
+
 Không đặt credentials vào Git. Cần MySQL 8.0.16+ và DB demo mới:
 
 ```powershell
