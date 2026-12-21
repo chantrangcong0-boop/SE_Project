@@ -152,6 +152,7 @@ function CampaignDetail({ api, campaign, role, onChanged, onLoaded }) {
   }, campaign.id, (data) => onLoaded(data.campaign))
   const [error, setError] = useState(null)
   const [closing, setClosing] = useState(false)
+  const [closeOutcomeUnknown, setCloseOutcomeUnknown] = useState(false)
   const current = detail.data?.campaign
   const rows = detail.data?.donations ?? []
   const ready = !!current && !detail.loading && !detail.error
@@ -176,17 +177,23 @@ function CampaignDetail({ api, campaign, role, onChanged, onLoaded }) {
           if (!window.confirm(`Kết thúc đợt ${campaign.code}? Sau đó không ghi nhận thêm được.`)) return
           setClosing(true)
           setError(null)
+          setCloseOutcomeUnknown(false)
           try {
             await api.closeCampaign(campaign.id)
             refresh()
           } catch (failure) {
             if (failure?.code === 'CAMPAIGN_CLOSED') refresh()
-            else setError(failure)
+            else if (isDonationOutcomeUnknown(failure)) {
+              setCloseOutcomeUnknown(true)
+              refresh()
+            } else setError(failure)
           } finally {
             setClosing(false)
           }
         }}>Kết thúc đợt</button>}</div></div>
       {error && <BillingNotice error={error} />}
+      {closeOutcomeUnknown && !(ready && current.status === 'CLOSED') &&
+        <BillingNotice>Chưa rõ kết quả yêu cầu kết thúc đợt. Hãy kiểm tra trạng thái mới trước khi thử lại.</BillingNotice>}
       {ready && current.status === 'CLOSED' &&
         <BillingNotice>Đợt đóng góp đã kết thúc, không thể ghi nhận thêm.</BillingNotice>}
       {role === 'ACCOUNTANT' && current?.status === 'OPEN' &&

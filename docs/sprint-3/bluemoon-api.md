@@ -89,6 +89,13 @@ Trong lúc tải lại, nút tạo và các ô nhập tạm khóa. Tải danh s�
 lần đọc. Giao diện không tự gửi lại yêu cầu tạo và không coi lần đọc danh sách là xác
 nhận tạo thành công. Lỗi 4xx vẫn hiển thị theo phản hồi của API.
 
+Khi kết thúc đợt gặp lỗi mạng hoặc phản hồi 5xx, giao diện báo kết quả yêu cầu chưa
+rõ và tải lại cả trạng thái đợt lẫn danh sách khoản đóng góp. Trong lúc tải hoặc khi
+đọc lỗi, không cho kết thúc tiếp; có thể thử lại lần đọc mà không gửi lại POST. Khi
+đọc được trạng thái `CLOSED`, danh sách và chi tiết cùng hiện đã kết thúc, ẩn nút kết
+thúc và thông báo chưa rõ kết quả. Nếu vẫn là `OPEN`, giữ cảnh báo để người dùng kiểm
+tra trước khi chủ động thử lại. Phản hồi lỗi không tự được coi là kết thúc thành công.
+
 ## Thống kê (HT3.15)
 
 `GET /api/v1/statistics/overview`, cả hai vai trò. Trả `asOf, apartmentCount, occupiedApartmentCount, residentCount`, các bảng đếm `residentsByGender` (`MALE, FEMALE, OTHER, UNKNOWN`), `residentsByAge` (`UNDER_18, FROM_18_TO_59, FROM_60, UNKNOWN`), `activeRegistrations` (chỉ cư dân `ACTIVE`, `startsOn <= asOf` và `endsOn` trống hoặc sau `asOf`, theo giờ Việt Nam), `activeVehicles`, danh sách `collection[]` (`periodId, periodCode, status, receivableCount, dueVndExact, paidVndExact`, không tính phiếu đã hủy) và `donations[]` (`campaignId, code, name, status, donationCount, totalVndExact`).
