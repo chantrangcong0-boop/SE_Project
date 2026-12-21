@@ -251,6 +251,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | C-20 | P2 | `AGENTS.md` và `agent.team/rules/*.md` mô tả đúng phạm vi Sprint 3 và v2: quyền, API, cách tính phí, CI cho `release/**` | Hướng dẫn cho agent còn ghi các chức năng đã làm là "chưa có" (V6-chan-10, V1-huan-04) | [#135](https://github.com/chantrangcong0-boop/SE_Project/pull/135) | Chấn |
 | C-21 | P2 | Hướng dẫn sử dụng: đổi bộ lọc thì bấm **Áp dụng bộ lọc** trước khi xuất, **Tải lại** chỉ cập nhật theo bộ lọc đã áp dụng | Hướng dẫn bảo bấm **Tải lại** sau khi đổi bộ lọc, làm theo sẽ xuất sai dữ liệu (V6-chan-12, V5-tiennam-06) | [#136](https://github.com/chantrangcong0-boop/SE_Project/pull/136) | Chấn |
 | C-22 | P3 | Mục lục cuối kỳ ghi đúng commit bàn giao `8574e65`, bỏ việc đã xong khỏi danh sách còn mở | Mục lục ghi commit trước bản bàn giao và còn nhắc việc triển khai lại đã làm (V6-chan-14) | [#137](https://github.com/chantrangcong0-boop/SE_Project/pull/137) | Chấn |
+| F-08, F-09 | P2 | Dẫn tới hướng dẫn cài bản 2.0 và kiểm thử mẫu JSON khoản phải thu bằng `parseBillingResponse` | Cài theo tài liệu cũ thiếu migration và tài khoản (CX-20-01). Mẫu JSON cũ thiếu trường bắt buộc (CX-23-01). | [#176](https://github.com/chantrangcong0-boop/SE_Project/pull/176) | Chấn |
 | E-30 | P2 | Seed 11 tôn trọng việc bỏ chủ hộ. Seed 14 tạo hoặc bổ sung sự kiện tạm vắng mẫu của A102 | Nạp lại tự gán chủ hộ và khai báo mẫu thiếu lịch sử (CX-9-02, CX-9-03) | [#113](https://github.com/chantrangcong0-boop/SE_Project/pull/113) | Công Minh |
 | E-31 | P3 | Hướng dẫn nhập CSV vào Excel giữ nguyên mã và số tiền | Excel tự đổi kiểu khi mở CSV làm mất số 0 đầu mã và làm tròn tiền dài (CX-2-02) | [#129](https://github.com/chantrangcong0-boop/SE_Project/pull/129) | Tiến Nam |
 | E-32 | P2 | Đối chiếu US-10 và US-11 với phạm vi và kết quả kiểm thử thực tế | Tài liệu Sprint 1 vừa ghi chưa có luồng ghi, vừa ghi đạt toàn bộ (CX-16-03) | [#138](https://github.com/chantrangcong0-boop/SE_Project/pull/138) | Tiến Nam |
@@ -266,13 +267,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 |---|---|---|---|---|
 | E-18 | P2 | Tạo và tìm mã căn dùng cùng cách chuẩn hóa Unicode; ô tìm giữ nguyên chuỗi dán để kiểm sau chuẩn hóa | CX-4-05, CX-10-03, CX-4-02 (ô tìm) | Dương |
 | E-19 | P2 | Form xe lấy ngày lúc bấm, giữ bản nháp, tách lỗi hai form, không báo "0 xe" khi tải lỗi và không cắt biển số | CX-16-01, CX-16-02, CX-7-05, CX-4-02 (biển số) | Dương |
-
-**Đợt 3, chưa merge:** F-10 đã merge ở [#165](https://github.com/chantrangcong0-boop/SE_Project/pull/165), đã ghi tại mục 5.5; còn các việc dưới đây.
-
-| Mã | Mức | Nội dung | Lỗi gốc | Người làm |
-|---|---|---|---|---|
-| F-08 | P2 | Script và hướng dẫn cài đặt cũ dẫn tới README hiện tại, đủ migration và tài khoản | CX-20-01 | Chấn |
-| F-09 | P2 | Hai mẫu JSON khoản phải thu có đủ trường để qua `parseBillingResponse` | CX-23-01 | Chấn |
 
 **Kiểm lại F-11 (Hiển):** cần bằng chứng chạy đúng ca gốc cho 20 lỗi đã có bản sửa; lần 2 kiểm lại các lỗi còn lại sau khi các việc F và E đã merge. Việc đối chiếu CHANGELOG này không thay thế kết quả kiểm thử đó.
 

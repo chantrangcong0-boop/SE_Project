@@ -20,6 +20,10 @@ Thông tin đăng nhập hai tài khoản ứng dụng lấy từ README.md tron
 
 ## Chạy trên máy thành viên khác
 
+> **Cài bản 2.0** theo [hướng dẫn chạy trên máy cá nhân](../../van-hanh/chay-local.md).
+> Các bước dưới đây chỉ dành cho Sprint 1. Hai tệp 01 và 02 chưa đủ để đăng nhập
+> bản 2.0. Cần chạy đủ migration và tạo hai tài khoản demo.
+
 Cần JDK 25, MySQL 8.0.16+ và Node phù hợp package frontend hiện có. Giữ nguyên Spring Boot 4.0.9 của skeleton.
 
 Trên **DB demo mới**, dùng MySQL client nạp lần lượt:

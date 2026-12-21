@@ -1,6 +1,6 @@
 # Hợp đồng API khoản phải thu Sprint 2
 
-Cả BQL và Kế toán có thể gọi các đường dẫn dưới đây theo [ma trận quyền demo](policy-input.md#s2-permissions). Dùng `Authorization: Bearer <token>` lấy từ `POST /api/v1/auth/login`. Xem tài khoản tổng hợp trong [T7 Handover](../lich-su/sprint-1/ban-giao-can-ho-cu-dan-t7.md).
+Cả BQL và Kế toán có thể gọi các đường dẫn dưới đây theo [ma trận quyền demo](policy-input.md#s2-permissions). Dùng `Authorization: Bearer <token>` lấy từ `POST /api/v1/auth/login`. Xem [cách tạo tài khoản demo](../van-hanh/chay-local.md#dựng-mysql-thủ-công).
 
 ## Điểm gọi API
 
@@ -121,22 +121,14 @@ Lỗi dùng chung `code`, `message` và `field` khi có. Ví dụ `409 {"code":"
 
 ## Chạy demo trên MySQL
 
-1. Dùng DB demo MySQL 8.0.16+ riêng. Chạy schema 01, seed 02, migration 05 và 07, rồi seed 06. Migration 05, 07 và seed 06 dùng database đang được chọn. Tạo tài khoản mẫu với mật khẩu mới qua runner. [Hướng dẫn repo](../van-hanh/chay-local.md#dựng-mysql-thủ-công)
-2. Cấp quyền ghi và quyền đọc cần thiết theo [bảng quyền DB](integration.md#dựng-bản-demo). Bản tích hợp dùng tài khoản ứng dụng riêng.
-3. Đặt `DB_URL`, `DB_USER`, `DB_PASSWORD` như [README](../../README.md), chạy backend rồi đăng nhập bằng BQL và Kế toán demo. `backend\mvnw.cmd -B verify` chạy bộ unit/HTTP test tự động trên H2. Có thể chạy riêng bằng `-Dtest=FeeCalculationTest,ReceivableApiTest test`.
-4. Gọi preview rồi issue với `{"periodId":1,"feeTypeId":1}`. So sánh A101 với 490.000 đ. Gọi list kỳ 1 để đọc snapshot, rồi gọi issue lần hai để thấy 409. Kỳ 2 vẫn độc lập. Phần giao diện có thể dùng hợp đồng này cho việc 2.6.
+Dùng MySQL 8.4 trên một DB thử riêng. Làm theo [hướng dẫn chạy trên Windows](../van-hanh/chay-local.md#cách-nhanh-trên-windows)
+hoặc [dựng MySQL thủ công](../van-hanh/chay-local.md#dựng-mysql-thủ-công).
+Nếu dựng thủ công, chạy đủ migration, nạp seed 02 và 06 trên DB demo mới, tạo hai tài khoản
+bằng `DemoAccountSql` và cấp quyền cho tài khoản MySQL riêng của backend.
+Với DB đã có dữ liệu, sao lưu trước và chỉ áp dụng migration còn thiếu.
 
-Từ gốc repo, mở MySQL CLI với tài khoản có quyền dựng DB thử. Trên một DB sạch, chạy:
+1. Đăng nhập lần lượt bằng `demo_bql` và `demo_ketoan`. Mỗi vai trò phải mở được căn A101 và thấy hai cư dân mẫu.
+2. Trên bộ dữ liệu 02 và 06 chưa phát hành, gọi `POST /api/v1/receivables/preview` với `{"periodId":1,"feeTypeId":1}`. Đối chiếu A101 là 490.000 đ và tổng hai căn là 927.500 đ.
+3. Gọi `POST /api/v1/receivables/issue` với hai ID trên và `previewKey` vừa nhận. Đọc lại bằng `GET /api/v1/receivables?periodId=1`. Phát hành lại cùng kỳ và phí phải trả `409 ALREADY_ISSUED`.
 
-```sql
-SOURCE database/01_schema.sql
-SOURCE database/02_seed_demo.sql
-USE an_cu_sprint1;
-SOURCE database/05_sprint2_receivables.sql
-SOURCE database/07_account_active.sql
-SOURCE database/06_seed_sprint2_demo.sql
-SELECT code, area_m2 FROM apartments WHERE code = 'A101';
-SELECT id, period_code FROM billing_periods ORDER BY id;
-```
-
-Nếu đã có DB Sprint 1 với dữ liệu cần giữ, sao lưu, chọn đúng cơ sở dữ liệu, áp dụng 05 và 07. Seed 06 dành cho DB demo. [Cách chạy smoke test](test-results.md)
+Từ gốc repo, chạy `node --test frontend/src/api/receivablesDocs.test.js` để kiểm tra các mẫu JSON trong tài liệu bằng `parseBillingResponse`. Xem thêm [kiểm thử API](test-results.md).
