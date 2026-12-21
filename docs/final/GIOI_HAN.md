@@ -18,7 +18,6 @@ Mã `E` và `F` là việc đã phân công. Mã `CX` trong ngoặc là phát hi
 | F-03 (CX-1-03) | P2 | Khai báo chưa bắt đầu bị kết thúc do cư dân chuyển đi | Ngày kết thúc ở bảng khai báo lệch với lịch sử biến động. |
 | F-06 (CX-21-01) | P2 | Phản hồi tạo căn đến muộn tự mở căn vừa tạo | Nếu đang sửa căn khác thì mất số đang nhập. Dữ liệu đã lưu không đổi. |
 | F-03 (CX-22-01) | P2 | Khai báo tạm trú/tạm vắng có ngày bắt đầu trùng ngày kết thúc | Được nhận hay bị từ chối tùy thứ tự nhập. |
-| F-07 (CX-22-02) | P2 | Kết thúc khai báo của một người đóng luôn form khai báo đang nhập | Mất bản nháp của người khác trong cùng căn. |
 
 Tình trạng từng việc của bản 2.0 ở [CHANGELOG mục 6](../../CHANGELOG.md#6-chưa-làm-và-giới-hạn-đã-biết).
 

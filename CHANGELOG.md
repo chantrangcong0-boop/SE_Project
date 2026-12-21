@@ -144,6 +144,7 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | E-21 | P2 | Ghi sự kiện `HEAD_ASSIGNED` khi tạo mới theo `movedInOn` và chặn chuyển đi trước ngày đặt chủ hộ; nút "Kết thúc hôm nay" lấy ngày Việt Nam tại thời điểm bấm | Tạo chủ hộ với ngày chuyển đến lùi về quá khứ hoặc chuyển đi lùi có thể khiến sự kiện đặt chủ hộ nằm sau ngày chuyển đi; tab mở qua nửa đêm gửi ngày hôm qua khi bấm kết thúc (CX-14-01, CX-7-02) | [#125](https://github.com/chantrangcong0-boop/SE_Project/pull/125) | Thái Minh |
 | E-22 | P2 | Chặn ngày chuyển đến trước ngày sinh (và sửa ngày sinh sau ngày chuyển đến), chặn khai báo tạm trú/tạm vắng bắt đầu trước ngày chuyển đến; từ chối họ tên và lý do chỉ gồm khoảng trắng Unicode (`U+00A0`, `U+3000`, `U+FEFF`) | Cho phép tạo mốc thời gian cư trú nghịch lý và lưu tên/lý do trống bằng khoảng trắng Unicode (CX-1-06, CX-1-04) | [#143](https://github.com/chantrangcong0-boop/SE_Project/pull/143) | Thái Minh |
 | E-23 | P2 | Khi căn hộ có hai cư dân trùng tên, hiển thị thêm ngày sinh, 4 số cuối CCCD (hoặc `#id` nếu vẫn trùng) trong danh sách chọn khai báo, bảng tạm trú/tạm vắng và lịch sử biến động | Hai cư dân cùng họ tên không phân biệt được khi khai báo hoặc bấm kết thúc (CX-7-01) | [#144](https://github.com/chantrangcong0-boop/SE_Project/pull/144) | Thái Minh |
+| F-07 | P2 | Giữ bản nháp và lỗi riêng của biểu mẫu khi kết thúc khai báo khác | Thao tác kết thúc đóng biểu mẫu đang nhập hoặc hiện lỗi trong biểu mẫu đó (CX-22-02) | [#171](https://github.com/chantrangcong0-boop/SE_Project/pull/171) | Tiến Nam |
 
 ### 5.3. Phương tiện
 
@@ -268,7 +269,6 @@ Cột "Vì sao" ở [mục 5](#5-chi-tiết-từng-thay-đổi) mô tả lỗi �
 | F-01 | P1 | Ô CCCD giữ nguyên chuỗi dán, báo lỗi khi quá 12 số; các ô cư dân kiểm độ dài sau khi bỏ khoảng trắng | CX-4-02 (cư dân) | Thái Minh |
 | F-03 | P2 | Khai báo bị hủy trước ngày bắt đầu hiện đúng; từ chối tạo khai báo có ngày kết thúc bằng ngày bắt đầu theo QĐ-V2-08 | CX-1-03, CX-22-01 | Thái Minh |
 | F-06 | P2 | Phản hồi tạo căn về muộn không tự chuyển khỏi căn đang xem hoặc làm mất số đang nhập | CX-21-01 | Tiến Nam |
-| F-07 | P2 | Kết thúc khai báo của cư dân này giữ nguyên bản nháp và lỗi riêng của form khai báo người khác | CX-22-02 | Tiến Nam |
 | F-08 | P2 | Script và hướng dẫn cài đặt cũ dẫn tới README hiện tại, đủ migration và tài khoản | CX-20-01 | Chấn |
 | F-09 | P2 | Hai mẫu JSON khoản phải thu có đủ trường để qua `parseBillingResponse` | CX-23-01 | Chấn |
 
