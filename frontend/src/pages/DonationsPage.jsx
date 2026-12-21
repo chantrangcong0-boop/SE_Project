@@ -115,21 +115,34 @@ function DonationForm({ onRecord, busy, failure, disabled }) {
   )
 }
 
-function CampaignDetail({ api, campaign, role, pendingRecords, onChanged, onLoaded }) {
-  const [recording, setRecording] = useState(false)
+function CampaignDetail({ api, campaign, role, pendingWrites, onChanged, onLoaded }) {
+  const [action, setAction] = useState(null)
+  const recording = action === 'record'
+  const closing = action === 'close'
   const [recordFailure, setRecordFailure] = useState(null)
+  const [error, setError] = useState(null)
+  const [closeOutcomeUnknown, setCloseOutcomeUnknown] = useState(false)
+
+  function showCloseFailure(failure) {
+    if (failure?.code === 'CAMPAIGN_CLOSED') return
+    if (isDonationOutcomeUnknown(failure)) setCloseOutcomeUnknown(true)
+    else setError(failure)
+  }
+
   const detail = useLoad(async (signal) => {
     // A previous detail may still be saving. Read both snapshots only after that write settles.
-    const pending = pendingRecords.current.get(campaign.id)
+    const pending = pendingWrites.current.get(campaign.id)
     if (pending) {
-      setRecording(true)
+      setAction(pending.kind)
       try {
-        await pending
+        await pending.request
       } catch (failure) {
-        if (!signal.aborted) setRecordFailure(failure)
+        signal.throwIfAborted()
+        if (pending.kind === 'close') showCloseFailure(failure)
+        else setRecordFailure(failure)
       }
       signal.throwIfAborted()
-      setRecording(false)
+      setAction(null)
     }
     const [campaigns, donations] = await Promise.all([api.campaigns(signal), api.donations(campaign.id, signal)])
     const current = campaigns.find((row) => row.id === campaign.id)
@@ -140,9 +153,6 @@ function CampaignDetail({ api, campaign, role, pendingRecords, onChanged, onLoad
       totalVndExact: donations.reduce((sum, row) => sum + BigInt(row.amountVndExact), 0n).toString() }
     return { campaign: summary, donations }
   }, campaign.id, (data) => onLoaded(data.campaign))
-  const [error, setError] = useState(null)
-  const [closing, setClosing] = useState(false)
-  const [closeOutcomeUnknown, setCloseOutcomeUnknown] = useState(false)
   const current = detail.data?.campaign
   const rows = detail.data?.donations ?? []
   const ready = !!current && !detail.loading && !detail.error
@@ -151,23 +161,40 @@ function CampaignDetail({ api, campaign, role, pendingRecords, onChanged, onLoad
     detail.reload()
     onChanged()
   }
+  async function trackWrite(kind, request) {
+    setAction(kind)
+    pendingWrites.current.set(campaign.id, { kind, request })
+    try {
+      await request
+    } finally {
+      pendingWrites.current.delete(campaign.id)
+      setAction(null)
+    }
+  }
+  async function closeCampaign() {
+    if (!ready || closing || pendingWrites.current.has(campaign.id)) return
+    if (!window.confirm(`Kết thúc đợt ${campaign.code}? Sau đó không ghi nhận thêm được.`)) return
+    setError(null)
+    setCloseOutcomeUnknown(false)
+    try {
+      await trackWrite('close', api.closeCampaign(campaign.id))
+    } catch (failure) {
+      showCloseFailure(failure)
+      if (failure?.code !== 'CAMPAIGN_CLOSED' && !isDonationOutcomeUnknown(failure)) return
+    }
+    refresh()
+  }
   async function record(form) {
-    if (!ready || recording || pendingRecords.current.has(campaign.id)) return
-    setRecording(true)
+    if (!ready || recording || pendingWrites.current.has(campaign.id)) return
     setRecordFailure(null)
     try {
-      const request = api.record(campaign.id, Object.fromEntries(new FormData(form)))
-      pendingRecords.current.set(campaign.id, request)
-      await request
+      await trackWrite('record', api.record(campaign.id, Object.fromEntries(new FormData(form))))
       form.reset()
       refresh()
     } catch (failure) {
       setRecordFailure(failure)
       if (isDonationRecorded(failure)) form.reset()
       if (isDonationRecorded(failure) || isDonationOutcomeUnknown(failure) || failure?.code === 'CAMPAIGN_CLOSED') refresh()
-    } finally {
-      pendingRecords.current.delete(campaign.id)
-      setRecording(false)
     }
   }
   return (
@@ -181,25 +208,7 @@ function CampaignDetail({ api, campaign, role, pendingRecords, onChanged, onLoad
       <button className="button button--secondary" type="button" disabled={detail.loading || closing || recording}
         onClick={refresh}>Tải lại</button>
       {role === 'BQL' && ready && current.status === 'OPEN' && <button className="button button--secondary" type="button"
-        disabled={closing}
-        onClick={async () => {
-          if (!window.confirm(`Kết thúc đợt ${campaign.code}? Sau đó không ghi nhận thêm được.`)) return
-          setClosing(true)
-          setError(null)
-          setCloseOutcomeUnknown(false)
-          try {
-            await api.closeCampaign(campaign.id)
-            refresh()
-          } catch (failure) {
-            if (failure?.code === 'CAMPAIGN_CLOSED') refresh()
-            else if (isDonationOutcomeUnknown(failure)) {
-              setCloseOutcomeUnknown(true)
-              refresh()
-            } else setError(failure)
-          } finally {
-            setClosing(false)
-          }
-        }}>Kết thúc đợt</button>}</div></div>
+        disabled={closing} onClick={closeCampaign}>Kết thúc đợt</button>}</div></div>
       {error && <BillingNotice error={error} />}
       {closeOutcomeUnknown && !(ready && current.status === 'CLOSED') &&
         <BillingNotice>Chưa rõ kết quả yêu cầu kết thúc đợt. Hãy kiểm tra trạng thái mới trước khi thử lại.</BillingNotice>}
@@ -208,6 +217,7 @@ function CampaignDetail({ api, campaign, role, pendingRecords, onChanged, onLoad
       {role === 'ACCOUNTANT' && current?.status === 'OPEN' &&
         <DonationForm onRecord={record} busy={recording} failure={recordFailure} disabled={!ready} />}
       {detail.error ? <BillingNotice error={detail.error} onRetry={refresh} />
+        : detail.loading && closing ? <BillingNotice>Đang kết thúc đợt…</BillingNotice>
         : detail.loading && recording ? <BillingNotice>Đang ghi nhận đóng góp…</BillingNotice>
         : detail.loading ? <BillingNotice>Đang tải chi tiết đợt đóng góp…</BillingNotice>
         : rows.length === 0 ? <BillingNotice>Chưa có khoản đóng góp.</BillingNotice>
@@ -226,10 +236,16 @@ function CampaignDetail({ api, campaign, role, pendingRecords, onChanged, onLoad
 // HT3.16: đợt đóng góp tự nguyện. BQL mở và kết thúc đợt, kế toán ghi nhận khoản đóng góp.
 export function DonationsPage({ role, api = donationApi }) {
   const campaigns = useLoad((signal) => api.campaigns(signal), api)
-  const pendingRecords = useRef(new Map())
+  const pendingWrites = useRef(new Map())
   const [creating, setCreating] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
   const [selectedSummary, setSelectedSummary] = useState(null)
+  function selectCampaign(id) {
+    if (id === selectedId) return
+    // Only the current detail can override a fresh list response, even on a quick A → B → A.
+    setSelectedSummary(null)
+    setSelectedId(id)
+  }
   // A separate list refresh may finish later. Keep the selected row on the displayed detail's summary.
   const listedCampaigns = campaigns.data?.map((row) => row.id === selectedId && selectedSummary?.id === row.id
     ? selectedSummary : row)
@@ -245,7 +261,7 @@ export function DonationsPage({ role, api = donationApi }) {
         {creating && <CampaignForm api={api} refreshing={campaigns.loading} onOutcomeUnknown={campaigns.reload}
           onCancel={() => setCreating(false)} onSaved={(row) => {
           setCreating(false)
-          setSelectedId(row.id)
+          selectCampaign(row.id)
           campaigns.reload()
         }} />}
         {campaigns.error ? <BillingNotice error={campaigns.error} onRetry={campaigns.reload} />
@@ -259,10 +275,10 @@ export function DonationsPage({ role, api = donationApi }) {
                 {row.status === 'OPEN' ? 'Đang mở' : 'Đã kết thúc'}</span></td>
               <td className="billing-money">{money(row.totalVndExact)}</td>
               <td><button className="button button--secondary" type="button" aria-pressed={row.id === selectedId}
-                onClick={() => setSelectedId(row.id)}>Xem chi tiết</button></td></tr>)}</tbody>
+                onClick={() => selectCampaign(row.id)}>Xem chi tiết</button></td></tr>)}</tbody>
           </table></div>}
       </section>
-      {selected && <CampaignDetail key={selected.id} api={api} campaign={selected} role={role} pendingRecords={pendingRecords}
+      {selected && <CampaignDetail key={selected.id} api={api} campaign={selected} role={role} pendingWrites={pendingWrites}
         onLoaded={(summary) => {
           setSelectedSummary(summary)
           campaigns.updateData((rows) => rows?.map((row) => row.id === summary.id ? summary : row))
