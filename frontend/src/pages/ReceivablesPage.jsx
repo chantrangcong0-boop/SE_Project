@@ -190,6 +190,7 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
   const balances = useBillingData(period ? `${billingRoutes.balances}?periodId=${period.id}` : null)
   const canIssue = role === 'BQL' || role === 'ACCOUNTANT'
   const [calculation, setPreview] = useState(null)
+  const [readingsRevision, setReadingsRevision] = useState(0)
   const [hasPendingReadings, setHasPendingReadings] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
@@ -210,6 +211,12 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
     setPreview(null)
     setError(null)
     setNotice('')
+  }
+
+  function refreshPeriod() {
+    clearSelectionResult()
+    periods.reload()
+    setReadingsRevision((current) => current + 1)
   }
 
   async function send(action) {
@@ -293,12 +300,12 @@ export function ReceivablesPage({ role, selectedPeriodId, selectedFeeId, onSelec
         </div>}
       </section>
       {fee?.calculationMethod === 'per_unit' && period && <UtilityReadingsPanel key={`${period.id}-${fee.id}`}
-        periodId={period.id} feeTypeId={fee.id} editable={eligible}
+        periodId={period.id} feeTypeId={fee.id} editable={eligible} refreshRevision={readingsRevision}
         onPendingChange={setHasPendingReadings} onSaved={() => setPreview(null)} />}
       {preview && <Preview data={preview} pending={pending}
         onIssue={eligible && !hasPendingReadings ? () => dialog.current.showModal() : null} />}
       {period && <ReceivablesList key={period.id} resource={rows} balances={balances} code={period.periodCode} role={role}
-        refreshing={!!pending || periods.loading} onRefreshPeriod={() => { clearSelectionResult(); periods.reload() }} />}
+        refreshing={!!pending || periods.loading} onRefreshPeriod={refreshPeriod} />}
       <dialog ref={dialog} className="billing-dialog" aria-labelledby="issue-confirmation"
         onCancel={(event) => { if (inFlight.current) event.preventDefault() }}>
         <h2 id="issue-confirmation">Xác nhận phát hành</h2>

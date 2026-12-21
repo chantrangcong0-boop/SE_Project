@@ -1,55 +1,74 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { billingActionsApi, utilityReadingDraft } from '../api/billingActionsApi.js'
 import { BillingNotice } from './BillingFields.jsx'
 
+function refreshReadings(current, rows, request) {
+  const previousRows = new Map(current.rows.map((row) => [row.apartmentId, row]))
+  const values = Object.fromEntries(rows.map((row) => {
+    const previous = previousRows.get(row.apartmentId)
+    const hasDraft = previous && utilityReadingDraft([previous], current.values).hasPendingChanges
+    return [row.apartmentId, hasDraft ? current.values[row.apartmentId] : row.quantity ?? '']
+  }))
+  const serverChanged = rows.length !== current.rows.length
+    || rows.some((row) => previousRows.get(row.apartmentId)?.quantity !== row.quantity)
+  const updatedElsewhere = (current.updatedElsewhere || serverChanged) && utilityReadingDraft(rows, values).hasPendingChanges
+  return { request, rows, values, error: null, updatedElsewhere, saved: false }
+}
+
 // HT3.16: nhập chỉ số (điện, nước...) cho loại phí per_unit trước khi xem trước và phát hành.
-export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, onPendingChange, api = billingActionsApi }) {
-  const [state, setState] = useState({ loading: true, rows: [], error: null })
-  const [values, setValues] = useState({})
+export function UtilityReadingsPanel({
+  periodId, feeTypeId, editable, refreshRevision, onSaved, onPendingChange, api = billingActionsApi,
+}) {
+  const [state, setState] = useState({
+    request: null, rows: [], values: {}, error: null, updatedElsewhere: false, saved: false,
+  })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const [notice, setNotice] = useState('')
   const [revision, setRevision] = useState(0)
+  const request = useMemo(() => ({ periodId, feeTypeId, refreshRevision, revision, api }),
+    [periodId, feeTypeId, refreshRevision, revision, api])
+  const loading = state.request !== request
+  const loadError = loading ? null : state.error
 
   useEffect(() => {
+    if (!loading || busy) return
     const controller = new AbortController()
-    api.readings(periodId, feeTypeId, controller.signal).then((rows) => {
+    request.api.readings(request.periodId, request.feeTypeId, controller.signal).then((rows) => {
       if (controller.signal.aborted) return
-      setState({ loading: false, rows, error: null })
-      setValues(Object.fromEntries(rows.map((row) => [row.apartmentId, row.quantity ?? ''])))
+      setState((current) => refreshReadings(current, rows, request))
     }, (failure) => {
-      if (!controller.signal.aborted) setState({ loading: false, rows: [], error: failure })
+      if (!controller.signal.aborted) setState((current) => ({ ...current, request, error: failure }))
     })
     return () => controller.abort()
-  }, [periodId, feeTypeId, revision, api])
+  }, [request, loading, busy])
 
-  const { changes, hasClearedReading, hasPendingChanges } = utilityReadingDraft(state.rows, values)
+  const { changes, hasClearedReading, hasPendingChanges } = utilityReadingDraft(state.rows, state.values)
   useEffect(() => {
     onPendingChange?.(hasPendingChanges)
     return () => onPendingChange?.(false)
   }, [hasPendingChanges, onPendingChange])
 
   function changeReading(apartmentId, value) {
-    setValues((current) => ({ ...current, [apartmentId]: value }))
-    setNotice('')
+    setState((current) => {
+      const values = { ...current.values, [apartmentId]: value }
+      const updatedElsewhere = current.updatedElsewhere && utilityReadingDraft(current.rows, values).hasPendingChanges
+      return { ...current, values, updatedElsewhere, saved: false }
+    })
   }
 
   function retryReadings() {
-    setState({ loading: true, rows: [], error: null })
     setRevision((value) => value + 1)
   }
 
   async function save(event) {
     event.preventDefault()
-    if (!editable || busy || !changes.length || hasClearedReading) return
+    if (!editable || busy || loading || loadError || !changes.length || hasClearedReading) return
     setBusy(true)
     setError(null)
-    setNotice('')
     try {
       const rows = await api.saveReadings(periodId, feeTypeId, changes)
-      setState({ loading: false, rows, error: null })
-      setValues(Object.fromEntries(rows.map((row) => [row.apartmentId, row.quantity ?? ''])))
-      setNotice('Đã lưu chỉ số. Hãy xem trước lại trước khi phát hành.')
+      const values = Object.fromEntries(rows.map((row) => [row.apartmentId, row.quantity ?? '']))
+      setState({ request, rows, values, error: null, updatedElsewhere: false, saved: true })
       onSaved?.()
     } catch (failure) {
       setError(failure)
@@ -64,18 +83,21 @@ export function UtilityReadingsPanel({ periodId, feeTypeId, editable, onSaved, o
   return (
     <section className="content-card" aria-labelledby="readings-title">
       <div className="card-header"><div><h2 id="readings-title">Chỉ số tiêu thụ trong kỳ</h2>
-        {!state.loading && !state.error && <p>{summary}</p>}</div></div>
+        {!loading && !loadError && <p>{summary}</p>}</div></div>
       {hasPendingChanges ? <BillingNotice>{hasClearedReading
         ? 'Có chỉ số đã lưu bị để trống. Nhập giá trị hợp lệ hoặc điền lại chỉ số cũ trước khi tiếp tục.'
         : 'Có chỉ số chưa lưu. Bản xem trước dùng chỉ số đã lưu. Hãy lưu trước khi phát hành.'}</BillingNotice>
-        : notice && <BillingNotice>{notice}</BillingNotice>}
-      {state.error ? <BillingNotice error={state.error} onRetry={retryReadings} />
-        : state.loading ? <BillingNotice>Đang tải…</BillingNotice>
+        : !loading && !loadError && state.saved && <BillingNotice>Đã lưu chỉ số. Hãy xem trước lại trước khi phát hành.</BillingNotice>}
+      {!loading && !loadError && state.updatedElsewhere && (
+        <BillingNotice>Có dữ liệu mới trên máy chủ. Các chỉ số đang nhập dở được giữ lại.</BillingNotice>
+      )}
+      {loadError ? <BillingNotice error={loadError} onRetry={retryReadings} />
+        : loading ? <BillingNotice>Đang tải…</BillingNotice>
         : <form className="readings-form" onSubmit={save}><div className="table-scroll"><table className="data-table billing-table">
           <thead><tr><th scope="col">Căn hộ</th><th scope="col">Chỉ số tiêu thụ</th></tr></thead>
           <tbody>{state.rows.map((row) => <tr key={row.apartmentId}><th scope="row">{row.apartmentCode}</th>
             <td>{editable ? <input aria-label={`Chỉ số ${row.apartmentCode}`} inputMode="decimal"
-              value={values[row.apartmentId] ?? ''} disabled={busy}
+              value={state.values[row.apartmentId] ?? ''} disabled={busy}
               onChange={(event) => changeReading(row.apartmentId, event.target.value)} />
               : row.quantity ?? '—'}</td></tr>)}</tbody>
         </table></div>
