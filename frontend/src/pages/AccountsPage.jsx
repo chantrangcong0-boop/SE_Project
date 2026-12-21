@@ -4,7 +4,7 @@ import { authSession, roleLabels } from '../auth/authSession.js'
 import { BillingNotice, DataState, Field } from '../components/BillingFields.jsx'
 import './AccountsPage.css'
 
-function AccountForm({ editor, busy, error, onSave, onCancel }) {
+function AccountForm({ editor, busy, refreshing, error, onSave, onCancel }) {
   const firstField = useRef(null)
   useEffect(() => { firstField.current?.focus() }, [])
   function submit(event) {
@@ -18,7 +18,7 @@ function AccountForm({ editor, busy, error, onSave, onCancel }) {
     <form className="billing-form" onSubmit={submit} aria-labelledby="account-editor-title">
       <h3 id="account-editor-title">{editor.user ? `Đặt lại mật khẩu · ${editor.user.username}` : 'Tạo tài khoản'}</h3>
       {editor.user && <p>Các phiên đăng nhập của tài khoản này sẽ bị thu hồi. Trạng thái khóa được giữ nguyên.</p>}
-      <fieldset disabled={busy} className="billing-grid">
+      <fieldset disabled={busy || refreshing} className="billing-grid">
         {!editor.user && <>
           <Field label="Tên đăng nhập" name="username" error={error}>{props =>
             <input {...props} ref={firstField} required autoComplete="off" />}</Field>
@@ -33,7 +33,7 @@ function AccountForm({ editor, busy, error, onSave, onCancel }) {
       <p id="account-password-help">Ít nhất 12 ký tự, tối đa 72 byte UTF-8. Chuyển mật khẩu cho người nhận qua kênh riêng.</p>
       {error && <BillingNotice error={error} />}
       <div className="billing-actions">
-        <button className="button button--primary" disabled={busy}>{busy ? 'Đang lưu…' : editor.user ? 'Đặt lại mật khẩu' : 'Lưu tài khoản'}</button>
+        <button className="button button--primary" disabled={busy || refreshing}>{busy ? 'Đang lưu…' : editor.user ? 'Đặt lại mật khẩu' : 'Lưu tài khoản'}</button>
         <button className="button button--secondary" type="button" disabled={busy} onClick={onCancel}>Hủy</button>
       </div>
     </form>
@@ -48,6 +48,8 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
+  const [createOutcomeUnknown, setCreateOutcomeUnknown] = useState(false)
+  const createBlocked = resource.loading || (createOutcomeUnknown && !!resource.error)
   const inFlight = useRef(false)
   const mounted = useRef(false)
   const trigger = useRef(null)
@@ -101,15 +103,21 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
     trigger.current = event.currentTarget.id
     setNotice('')
     setError(null)
+    setCreateOutcomeUnknown(false)
     setEditor(next)
   }
 
   async function mutate(operation, message, resetsOwnPassword = false) {
-    if (inFlight.current) return
+    const creatingAccount = !!editor && !editor.user
+    if (inFlight.current || (creatingAccount && createBlocked)) return
     const sessionAtSubmit = authSession.getSnapshot()
     inFlight.current = true
     setBusy(true)
     setError(null)
+    if (creatingAccount) {
+      setCreateOutcomeUnknown(false)
+      setNotice('')
+    }
     try {
       await operation()
       if (resetsOwnPassword) {
@@ -123,7 +131,14 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
       setNotice(message)
       reload()
     } catch (failure) {
-      if (mounted.current) setError(failure)
+      if (mounted.current) {
+        setError(failure)
+        if (creatingAccount && !(failure?.status >= 400 && failure?.status < 500)) {
+          setCreateOutcomeUnknown(true)
+          setNotice('Chưa rõ tài khoản đã được tạo hay chưa. Hãy kiểm tra danh sách bên dưới trước khi gửi lại.')
+          reload()
+        }
+      }
     } finally {
       inFlight.current = false
       if (mounted.current) setBusy(false)
@@ -144,7 +159,8 @@ export function AccountsPage({ role, currentUserId, api = accountApi }) {
             onClick={event => begin(event, {})}>Tạo tài khoản</button>
         </div></div>
         {notice && <BillingNotice>{notice}</BillingNotice>}
-        {editor && <AccountForm key={editor.user?.id ?? 'new'} editor={editor} busy={busy} error={error}
+        {editor && <AccountForm key={editor.user?.id ?? 'new'} editor={editor} busy={busy}
+          refreshing={!editor.user && createBlocked} error={error}
           onCancel={() => { setEditor(null); setError(null) }} onSave={input => {
             mutate(() => editor.user ? api.resetPassword(editor.user.id, input.password) : api.create(input),
               editor.user ? 'Đã đặt lại mật khẩu và thu hồi các phiên cũ.' : 'Đã tạo tài khoản.',

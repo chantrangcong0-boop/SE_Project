@@ -73,6 +73,13 @@ Giữ cấu trúc chung `code`, `message` và `field` khi có.
 
 Không trả thành công giả khi mạng lỗi. Client chỉ gửi một thao tác ghi tại một thời điểm, giữ lỗi 401/403/409, tải lại danh sách sau thành công; không tự gửi lại thao tác tạo chỉ do chưa nhận được phản hồi.
 
+Khi tạo tài khoản gặp lỗi mạng, phản hồi 5xx hoặc phản hồi thành công sai DTO, giao
+diện giữ bản nháp, báo kết quả chưa rõ và tải lại danh sách để kiểm tra. Không coi tài
+khoản tìm thấy trong lần đọc là xác nhận yêu cầu tạo đã thành công. Trong lúc tải hoặc
+khi lần đọc này lỗi, các ô nhập và nút lưu tạm khóa; nút Thử lại chỉ gửi GET. Sau khi
+đọc thành công, người dùng có thể kiểm tra rồi chủ động thử tạo lại. Lỗi 4xx giữ cách
+hiển thị hiện có. Hủy biểu mẫu vẫn được phép khi không còn thao tác ghi đang chạy.
+
 ## Phối hợp SecurityConfig và DB
 
 Chấn là người rà/gộp `SecurityConfig`. PR HT3.06 đề xuất **chỉ matcher cho các route tài khoản của Huy**:
